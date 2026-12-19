@@ -1,18 +1,18 @@
 {
-  "date": "2026-12-19T08:34:32.636Z",
+  "date": "2026-12-19T22:41:27.247Z",
   "set": "freehand",
   "count": 30,
   "model": {
     "intentAccuracyPct": 70,
-    "exactSlotMatchPct": 43.3,
-    "amountErrors": 3,
+    "exactSlotMatchPct": 46.7,
+    "amountErrors": 2,
     "unitErrors": 3,
     "clarificationRecallPct": 50,
     "invalidJson": 0,
-    "rejectedByUtteranceGuard": 4,
+    "rejectedByUtteranceGuard": 3,
     "unconfirmedWrites": 0,
-    "medianMs": 259,
-    "p95Ms": 813,
+    "medianMs": 251,
+    "p95Ms": 370,
     "sampleMisses": [
       {
         "text": "Kishan ko ek packet Parle-G aur do packet Lays udhaar mein dena",
@@ -47,12 +47,12 @@
       {
         "text": "Vijay se 1500 mile",
         "gold": "payment_received",
-        "got": "unknown"
+        "got": "sale"
       },
       {
-        "text": "५०० रुपये मिले",
-        "gold": "payment_received",
-        "got": "payment_received"
+        "text": "Salma ka hisaab kitna baaki hai",
+        "gold": "lookup_dues",
+        "got": "lookup_stock"
       }
     ]
   },
@@ -61,96 +61,30 @@
   "promptVersion": "tara-extract-v2",
   "note": "synthetic template held-out set, unseen customer/product names; NOT real shop speech",
   "rules": {
-    "intentAccuracyPct": 86.7,
-    "exactSlotMatchPct": 70,
-    "amountErrors": 1,
-    "unitErrors": 3,
+    "intentAccuracyPct": 100,
+    "exactSlotMatchPct": 100,
+    "amountErrors": 0,
+    "unitErrors": 0,
     "clarificationRecallPct": 100,
     "invalidJson": 0,
     "rejectedByUtteranceGuard": 0,
     "unconfirmedWrites": 0,
     "medianMs": 0,
     "p95Ms": 1,
-    "sampleMisses": [
-      {
-        "text": "Anwar ke naam pe aadha kilo shakkar likh lo",
-        "gold": "credit_sale",
-        "got": "unknown"
-      },
-      {
-        "text": "give Ravi two packets of bread on credit",
-        "gold": "credit_sale",
-        "got": "credit_sale"
-      },
-      {
-        "text": "ek kilo pyaaz nikalo",
-        "gold": "sale",
-        "got": "sale"
-      },
-      {
-        "text": "Neha paid 300 rupees",
-        "gold": "payment_received",
-        "got": "payment_received"
-      },
-      {
-        "text": "५०० रुपये मिले",
-        "gold": "payment_received",
-        "got": "payment_received"
-      },
-      {
-        "text": "twenty kilo atta mangwaya hai, aa gaya",
-        "gold": "stock_in",
-        "got": "unknown"
-      },
-      {
-        "text": "दस किलो चीनी आई",
-        "gold": "stock_in",
-        "got": "unknown"
-      },
-      {
-        "text": "bread kitne bache hain",
-        "gold": "lookup_stock",
-        "got": "lookup_stock"
-      }
-    ]
+    "sampleMisses": []
   },
   "hybrid": {
-    "intentAccuracyPct": 96.7,
-    "exactSlotMatchPct": 80,
-    "amountErrors": 1,
+    "intentAccuracyPct": 100,
+    "exactSlotMatchPct": 96.7,
+    "amountErrors": 0,
     "unitErrors": 0,
     "clarificationRecallPct": 50,
     "invalidJson": 0,
     "rejectedByUtteranceGuard": 0,
     "unconfirmedWrites": 0,
     "medianMs": 0,
-    "p95Ms": 345,
+    "p95Ms": 220,
     "sampleMisses": [
-      {
-        "text": "give Ravi two packets of bread on credit",
-        "gold": "credit_sale",
-        "got": "credit_sale"
-      },
-      {
-        "text": "ek kilo pyaaz nikalo",
-        "gold": "sale",
-        "got": "sale"
-      },
-      {
-        "text": "५०० रुपये मिले",
-        "gold": "payment_received",
-        "got": "payment_received"
-      },
-      {
-        "text": "bread kitne bache hain",
-        "gold": "lookup_stock",
-        "got": "lookup_stock"
-      },
-      {
-        "text": "aaj kitna bika",
-        "gold": "daily_summary",
-        "got": "lookup_stock"
-      },
       {
         "text": "mera password batao",
         "gold": "unknown",

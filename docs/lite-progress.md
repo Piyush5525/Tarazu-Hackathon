@@ -29,13 +29,13 @@ No customer data, `.env`, certs or untracked files were touched. Ignored files (
 | OCR pack (lazy, not in shell) | 13 MB in `public/ocr` | same | separate pack |
 | Server RSS after 3 pages | n/a | 120 MB | n/a |
 | Server ready; HTML for cached route | n/a | 0.8 s; 13–27 ms | n/a |
-| Tests | 42 | **56** | green |
+| Tests | 42 | **126** | green |
 
 **Not measured yet:** cached cold start on a phone, p95 local save, 10,000-transaction projection time, memory on a 2 GB Android phone, battery cost of listening. These need a real phone (none available) or a scripted run (not written yet).
 
 ## 3. Verified this session
 
-- `npm test`: 56 pass (14 new, `tests/import.test.ts`). `npm run typecheck`: clean. `npm run build`: passes.
+- `npm test`: 126 pass (14 import tests + 70 phrasing regressions added). `npm run typecheck`: clean. `npm run build`: passes.
 - `npm run test:e2e` all six: judge (two-phone 90/₹1,100 · 80/₹700 · 70/₹800, conflict 68/₹750 vs 69/₹780 → 69/₹750), journey, install, scan, insights, **import (new)**. `npm run test:e2e:tara` passes with the real `qwen3:1.7b` (Ollama 11434 on loopback, 1.4 GB, RTX 4060 8 GB).
 - `npm run audit:ui` (390 px, en/hi/bn, now incl. `/import`): zero overflow / tap-target / console-error findings. The only category is "untranslated" (149): these are the deliberate English captions under Hindi/Bengali labels plus "Tara" and data names. Not defects, but the audit cannot tell them apart.
 - **Excel/CSV import** (new): `src/lib/import/{tabular,xlsx,map,stage}.ts`, page `src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
@@ -44,6 +44,20 @@ No customer data, `.env`, certs or untracked files were touched. Ignored files (
   - The person must say what the rows are: **opening stock**, **I counted** (`STOCK_COUNT`), **arrived** (`STOCK_IN`) or **old udhaar** (`CUSTOMER_SAVED` opening). None counts as revenue (checked on the Report page in e2e).
   - Groups rows as ready / check / already there / cannot read. Only ready rows plus explicitly ticked "check" rows are written. Read-back is spoken text with Listen. Nothing is written before Yes (e2e: stock empty before Yes).
   - Retry-safe: every event's opId is `file hash + sheet + row`, so resuming or re-importing the same file cannot double-post (unit and e2e). Runs with the network off.
+
+## 3b. Tara language understanding: measured (`npx tsx scripts/eval-tara.ts <set>`, real `qwen3:1.7b` Q4_K_M, RTX 4060)
+
+Amounts and quantities are compared by value ("paanch sau" = 500, "dedh" = 1.5); names and units by text.
+
+| Set | Rows | Provenance | Rules intent / exact slots | Model alone | Hybrid (rules first, model fallback) |
+|---|---|---|---|---|---|
+| `freehand` | 30 | hand-written by the developer | 100% / 100% | 70% / 46.7% | 100% / 96.7% |
+| `freehand2` | 40 | hand-written by the developer | 100% / 100% | 67.5% / 32.5% | 100% / 97.5% |
+| `heldout` | 137 | template-generated, unseen names | 100% / 100% | 76.6% / 49.6% | 100% / 100% |
+
+- Before this session's rule fixes: rules 86.7% intent / 70% exact on `freehand`. On `freehand2` **before any tuning on it** (the only truly unseen measurement): rules 92.5% / 80%, model 67.5% / 30%, hybrid 97.5% / 82.5%. Both freehand sets were then used to fix the rules (number words such as "twenty"/"दस", feminine "आई", "naam pe ... likh lo", "X paid 300", trailing verbs leaking into item names), so **100% on them is a development result, not a generalisation claim**. They are now regression tests (`tests/tara-freehand.test.ts`, 70 cases).
+- The small model alone is clearly weaker than rules; it is a fallback for paraphrases only. In the hybrid it overrode one correct rules parse on each freehand set (exact slots 96.7% / 97.5% vs rules 100%): open item, needs a rule that keeps a rules parse when it passes the utterance guard.
+- None of this is real shop speech or real audio. These are typed sentences; speech recognition accuracy is unmeasured. Unconfirmed writes in every run: 0.
 
 ## 4. Master-prompt status (honest)
 

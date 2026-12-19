@@ -4,13 +4,17 @@ import { parseRules } from "../src/lib/tara/rules";
 import { extract, status, config, PROMPT_VERSION } from "../src/server/tara-model";
 import { verifyAgainstUtterance } from "../src/lib/tara/guard";
 import type { Parsed } from "../src/lib/tara/schema";
+import { amountPaise, quantityMilli } from "../src/lib/tara/normalize";
 
 type Row = { text: string; gold: Parsed; family: string };
 const SET = process.argv[2] ?? "heldout";
 const rows: Row[] = fs.readFileSync(`ml/tara/data/${SET}.jsonl`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const n = (s: string | null | undefined) => (s ?? "").toLowerCase().trim();
-const slotsEqual = (a: Parsed, b: Parsed) => a.intent === b.intent && n(a.customerText) === n(b.customerText) && n(a.amountText) === n(b.amountText) &&
-  a.items.length === b.items.length && a.items.every((x, i) => n(x.productText) === n(b.items[i]?.productText) && n(x.quantityText) === n(b.items[i]?.quantityText) && n(x.unit) === n(b.items[i]?.unit));
+/** amounts and quantities are compared by VALUE ("paanch sau" == "500", "dedh" == "1.5"), names and units by text */
+const av = (s?: string | null) => (s ? String(amountPaise(s) ?? "?" + n(s)) : "");
+const qv = (s?: string | null) => (s ? String(quantityMilli(s) ?? "?" + n(s)) : "");
+const slotsEqual = (a: Parsed, b: Parsed) => a.intent === b.intent && n(a.customerText) === n(b.customerText) && av(a.amountText) === av(b.amountText) &&
+  a.items.length === b.items.length && a.items.every((x, i) => n(x.productText) === n(b.items[i]?.productText) && qv(x.quantityText) === qv(b.items[i]?.quantityText) && n(x.unit) === n(b.items[i]?.unit));
 const pct = (x: number, d: number) => (d ? Math.round((1000 * x) / d) / 10 : 0);
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
 
@@ -35,7 +39,7 @@ async function main() {
   for (const [name, ps] of Object.entries(preds)) {
     if (name !== "rules" && !st.available) { out[name] = "model unavailable"; continue; }
     const ok = ps.map((p, i) => !!p.p && p.p.intent === rows[i].gold.intent), ex = ps.map((p, i) => !!p.p && slotsEqual(p.p, rows[i].gold));
-    const amtErr = ps.filter((p, i) => rows[i].gold.amountText && n(p.p?.amountText) !== n(rows[i].gold.amountText)).length;
+    const amtErr = ps.filter((p, i) => rows[i].gold.amountText && av(p.p?.amountText) !== av(rows[i].gold.amountText)).length;
     const unitErr = ps.filter((p, i) => rows[i].gold.items.some((it, k) => n(it.unit) !== n(p.p?.items[k]?.unit))).length;
     const lat = ps.map((p) => p.ms);
     out[name] = {

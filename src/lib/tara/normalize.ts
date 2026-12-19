@@ -59,6 +59,9 @@ const W: Record<string, number> = {
 const FRAC: Record<string, number> = { aadha: 500, adha: 500, aadhi: 500, half: 500, "आधा": 500, "आधी": 500, "आधे": 500, paav: 250, pav: 250, "पाव": 250, dedh: 1500, "डेढ़": 1500, "डेढ": 1500, dhai: 2500, adhai: 2500, "ढाई": 2500, sawa: 1250, "सवा": 1250, quarter: 250 };
 const MULT: Record<string, number> = { sau: 100, "सौ": 100, hundred: 100, hazaar: 1000, hazar: 1000, "हज़ार": 1000, "हजार": 1000, thousand: 1000 };
 
+/** true for any word quantityMilli understands (number words, fractions, multipliers, digits) */
+export const isQtyWord = (w: string) => /^\d+([.,]\d+)?$/.test(w) || W[w] !== undefined || FRAC[w] !== undefined || MULT[w] !== undefined;
+
 /** "do" -> 2000, "aadha" -> 500, "1.5" -> 1500, "paanch sau" -> 500000 (thousandths). null if not a quantity. */
 export function quantityMilli(text: string | null | undefined): number | null {
   if (!text) return null;
