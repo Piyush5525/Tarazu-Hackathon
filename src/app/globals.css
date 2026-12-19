@@ -125,3 +125,8 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-he
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* one short entrance, no library; honoured only when the person has not asked for reduced motion */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

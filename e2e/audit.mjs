@@ -55,7 +55,7 @@ try {
   const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
   for (const lang of ["en", "hi", "bn"]) {
     await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
-    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan"]) {
+    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan", "/import"]) {
       ctxName = `${lang}${route}`; await page.goto(BASE + route); await sleep(900); await check(`${lang}${route === "/" ? "/home" : route}`);
     }
     // counter flows

@@ -11,7 +11,7 @@
     "dev:https": "node server.mjs --dev",
     "cert": "node scripts/make-cert.mjs",
     "test:model": "tsx scripts/model-smoke.ts",
-    "test:e2e": "node e2e/judge.mjs && node e2e/journey.mjs && node e2e/install.mjs && node e2e/scan.mjs && node e2e/insights.mjs",
+    "test:e2e": "node e2e/judge.mjs && node e2e/journey.mjs && node e2e/install.mjs && node e2e/scan.mjs && node e2e/insights.mjs && node e2e/import.mjs",
     "test:e2e:tara": "node e2e/tara.mjs",
     "audit:ui": "node e2e/audit.mjs",
     "icons": "node scripts/make-icons.mjs",
@@ -20,13 +20,12 @@
     "scan:calibrate": "node e2e/scan-calibrate.mjs"
   },
   "dependencies": {
-    "@noble/ed25519": "^2.2.3",
     "@noble/hashes": "^1.7.1",
     "@tesseract.js-data/ben": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/hin": "^1.0.0",
     "dexie": "^4.4.7",
-    "framer-motion": "^14.14.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.72.0",
     "next": "^15.5.29",
     "qrcode": "^1.5.4",

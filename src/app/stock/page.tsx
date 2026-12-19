@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { AlertTriangle, ClipboardList, Pencil, Plus, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ClipboardList, FileSpreadsheet, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { command } from "@/lib/retail/client";
 import { describe } from "@/lib/retail/describe";
@@ -27,6 +28,7 @@ export default function Stock() {
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex gap-2"><div className="min-w-0 flex-1"><SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search item", hi: "सामान खोजो", bn: "জিনিস খোঁজো" })} /></div>
         <button className="btn btn-gold shrink-0" onClick={() => setForm("new")}><Plus size={22} />{t({ en: "Item", hi: "सामान", bn: "জিনিস" })}</button></div>
+      {role === "owner" && <Link href="/import" className="btn btn-ghost"><FileSpreadsheet size={22} />{t({ en: "Bring in Excel / CSV", hi: "Excel / CSV से लाओ", bn: "Excel / CSV থেকে আনো" })}</Link>}
       {items.length === 0 && <p className="rounded-2xl bg-ivory-2 p-4 text-lg">{t({ en: "No items yet. Tap “Item” to add your first one.", hi: "अभी कोई सामान नहीं। पहला सामान जोड़ने के लिए “सामान” दबाओ।", bn: "এখনো জিনিস নেই। প্রথম জিনিস যোগ করতে “জিনিস” চাপো।" })}</p>}
       {items.map((it) => {
         const s = book.stock.get(it.productId), v = s?.value ?? it.openingBase ?? 0, low = v <= it.lowStockBase;

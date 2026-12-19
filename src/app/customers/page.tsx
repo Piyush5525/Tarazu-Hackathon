@@ -1,12 +1,13 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Banknote, BookUser, Pencil, Plus, TriangleAlert, UserPlus } from "lucide-react";
+import { Banknote, BookUser, FileSpreadsheet, Pencil, Plus, TriangleAlert, UserPlus } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { command } from "@/lib/retail/client";
 import { describe } from "@/lib/retail/describe";
 import { uid } from "@/lib/retail/device";
 import { useFmt } from "@/lib/retail/fmt";
-import { useBook } from "@/lib/retail/hooks";
+import { useBook, useRole } from "@/lib/retail/hooks";
 import { parseRupees } from "@/lib/retail/money";
 import { useStore } from "@/lib/store";
 import { Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
@@ -15,7 +16,7 @@ import { useTxn } from "@/components/retail/Txn";
 import { Speak } from "@/components/ui";
 
 export default function Customers() {
-  const t = useT(), book = useBook(), { money } = useFmt();
+  const t = useT(), book = useBook(), role = useRole(), { money } = useFmt();
   const [q, setQ] = useState(""), [owing, setOwing] = useState(false), [add, setAdd] = useState(false), [sel, setSel] = useState<string | null>(null);
   const rows = useMemo(() => {
     if (!book) return [];
@@ -33,6 +34,7 @@ export default function Customers() {
       </div>
       <div className="flex gap-2"><div className="min-w-0 flex-1"><SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search name or phone", hi: "नाम या फ़ोन खोजो", bn: "নাম বা ফোন খোঁজো" })} /></div>
         <button className="btn btn-gold" onClick={() => setAdd(true)}><UserPlus size={22} />{t({ en: "New", hi: "नया", bn: "নতুন" })}</button></div>
+      {role === "owner" && <Link href="/import" className="btn btn-ghost"><FileSpreadsheet size={22} />{t({ en: "Bring in Excel / CSV", hi: "Excel / CSV से लाओ", bn: "Excel / CSV থেকে আনো" })}</Link>}
       <button onClick={() => setOwing(!owing)} aria-pressed={owing} className={`min-h-12 rounded-full border-2 px-4 font-bold ${owing ? "border-bahi bg-bahi/10 text-bahi" : "border-line bg-white"}`}>{t({ en: "Only those who owe", hi: "सिर्फ़ जिनका बाकी है", bn: "শুধু যাদের বাকি আছে" })}</button>
       {rows.length === 0 && <p className="rounded-2xl bg-ivory-2 p-4 text-lg">{t({ en: "No customers here yet.", hi: "यहाँ अभी कोई ग्राहक नहीं।", bn: "এখানে এখনো গ্রাহক নেই।" })}</p>}
       {rows.map(({ c, st }) => { const v = st?.value ?? 0; return (

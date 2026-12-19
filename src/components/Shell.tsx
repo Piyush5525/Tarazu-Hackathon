@@ -2,7 +2,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff, TrendingUp, ScanLine } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
@@ -125,9 +124,9 @@ export default function Shell({ children }: { children: ReactNode }) {
               {open > 0 && <span className="absolute right-3 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-terracotta px-1 text-[11px] text-white" aria-label={`${open} to review`}>{open}</span>}
             </button>
           </div>
-          <AnimatePresence>
+          <>
             {more && (
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} className="card absolute inset-x-3 bottom-[76px] grid grid-cols-1 gap-2 !bg-[#fbf8f1] p-3 shadow-2xl">
+              <div className="rise card absolute inset-x-3 bottom-[76px] grid grid-cols-1 gap-2 !bg-[#fbf8f1] p-3 shadow-2xl">
                 {rest.map((n) => (
                   <Link key={n.href} href={n.href} className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 font-bold ${active(n.href) ? "bg-ink text-ivory" : "bg-ivory-2/70"}`}><n.icon size={22} />{t(n.label)}
                     {n.href === "/review" && open > 0 && <span className="ml-auto rounded-full bg-terracotta px-2 text-xs text-white">{open}</span>}</Link>
@@ -135,9 +134,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <button onClick={() => setAutoRead(!autoRead)} aria-pressed={autoRead} className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left font-bold ${autoRead ? "bg-verdigris text-white" : "border border-line bg-white"}`}>
                   <Volume2 size={22} /><span className="flex-1">{readLabel}</span>
                 </button>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </>
         </nav>
       )}
       {phase === "ready" && <TaraLocal />}

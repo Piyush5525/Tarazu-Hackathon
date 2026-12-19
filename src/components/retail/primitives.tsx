@@ -1,5 +1,4 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
 import { Check, Delete, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT, type LT } from "@/lib/i18n";
@@ -19,21 +18,20 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
     return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
   }, [open, onClose]);
   return (
-    <AnimatePresence>
+    <>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/55 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} onClick={onClose}>
-          <motion.div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-            initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
-            className={`safe-b flex max-h-[94dvh] w-full flex-col rounded-t-[28px] bg-paper shadow-2xl outline-none sm:rounded-[28px] ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"}`}>
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/55 sm:items-center" onClick={onClose}>
+          <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
+            className={`rise safe-b flex max-h-[94dvh] w-full flex-col rounded-t-[28px] bg-paper shadow-2xl outline-none sm:rounded-[28px] ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"}`}>
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
               <h2 className="flex-1 text-xl font-semibold">{title}</h2>
               <button onClick={onClose} className="grid h-12 w-12 place-items-center rounded-full bg-ivory-2" aria-label={t({ en: "Close", hi: "बंद करो", bn: "বন্ধ করো" })}><X size={22} /></button>
             </div>
             <div className="overflow-y-auto overscroll-contain p-4">{children}</div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 
