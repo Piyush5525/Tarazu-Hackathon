@@ -4,21 +4,22 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "demo": "next dev",
     "build": "next build && node scripts/gen-sw.mjs",
-    "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "serve": "node server.mjs",
     "dev:https": "node server.mjs --dev",
     "cert": "node scripts/make-cert.mjs",
-    "test:model": "tsx scripts/model-smoke.ts"
+    "test:model": "tsx scripts/model-smoke.ts",
+    "test:e2e": "node e2e/judge.mjs && node e2e/journey.mjs && node e2e/install.mjs",
+    "test:e2e:tara": "node e2e/tara.mjs",
+    "audit:ui": "node e2e/audit.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "start:shop": "powershell -ExecutionPolicy Bypass -File scripts/start-shop.ps1"
   },
   "dependencies": {
     "@noble/ed25519": "^2.2.3",
     "@noble/hashes": "^1.7.1",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "dexie": "^4.4.7",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.72.0",
@@ -26,7 +27,6 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -36,7 +36,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.10.2",
     "playwright-core": "^1.66.1",
@@ -45,5 +44,6 @@
     "tsx": "^4.23.16",
     "typescript": "5.9",
     "vitest": "^5.1.0"
-  }
+  },
+  "description": "Tarazu: an offline-first shop book (sales, stock, udhaar, payments) for two phones, with a local on-device-style assistant."
 }

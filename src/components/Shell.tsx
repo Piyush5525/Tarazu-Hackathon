@@ -8,11 +8,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { LANGS, useT, type LT } from "@/lib/i18n";
 import { speak, stopSpeaking } from "@/lib/voice";
-import { PAGE_HELP } from "@/lib/tara";
 import { boot, getCore, syncSoon, useShop } from "@/lib/retail/client";
 import TaraLocal from "./TaraLocal";
-
-const LEGACY = ["/agents", "/demo", "/jeweller", "/karigar", "/ledger", "/passport", "/track"];
 
 const NAV: { href: string; icon: typeof Store; label: LT; owner?: boolean }[] = [
   { href: "/counter", icon: ShoppingBasket, label: { en: "Counter", hi: "काउंटर", bn: "কাউন্টার" } },
@@ -54,19 +51,17 @@ export function SyncChip() {
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const t = useT();
-  const { lang, setLang, autoRead, setAutoRead, initPrefs, init, ready: legacyReady } = useStore();
+  const { lang, setLang, autoRead, setAutoRead, initPrefs } = useStore();
   const role = useShop((s) => s.creds?.role), phase = useShop((s) => s.phase), rev = useShop((s) => s.rev);
-  const legacy = LEGACY.some((p) => path.startsWith(p));
   const [more, setMore] = useState(false);
 
   useEffect(() => { initPrefs(); void boot(); }, [initPrefs]);
-  useEffect(() => { if (legacy) init(); }, [legacy, init]);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(() => setMore(false), [path]);
   useEffect(() => {
-    const h = HELP[path] ?? (PAGE_HELP[path] as LT | undefined);
+    const h = HELP[path];
     if (!autoRead || !h) return;
     const id = setTimeout(() => speak(h[lang] ?? h.en, lang), 700);
     return () => { clearTimeout(id); stopSpeaking(); };
@@ -78,7 +73,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const tabs = items.slice(0, 4), rest = items.slice(4);
   const active = (href: string) => path.startsWith(href);
   const readLabel = t({ en: "Read every screen to me", hi: "हर पन्ना पढ़कर सुनाओ", bn: "প্রতিটা পাতা পড়ে শোনাও" });
-  const showNav = !legacy && phase === "ready";
+  const showNav = phase === "ready";
 
   return (
     <>
@@ -111,7 +106,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto min-h-[70vh] max-w-[1560px] px-3 pb-36 pt-4 sm:px-6 sm:pt-6 xl:pb-24">{legacy && !legacyReady ? <div className="grid min-h-[50vh] place-items-center"><Image src="/assets/logo-tarazu.svg" alt="" width={72} height={72} /></div> : children}</main>
+      <main className="mx-auto min-h-[70vh] max-w-[1560px] px-3 pb-36 pt-4 sm:px-6 sm:pt-6 xl:pb-24">{children}</main>
 
       {showNav && (
         <nav className={`safe-b fixed inset-x-0 bottom-0 border-t ${more ? "z-[55]" : "z-40"} border-line bg-paper/95 backdrop-blur xl:hidden`} aria-label="Main">
@@ -141,7 +136,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </AnimatePresence>
         </nav>
       )}
-      {phase === "ready" && !legacy && <TaraLocal />}
+      {phase === "ready" && <TaraLocal />}
     </>
   );
 }

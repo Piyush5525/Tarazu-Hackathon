@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/assets/logo-tarazu.svg" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Tarazu", statusBarStyle: "default" },
-  openGraph: { title: "Tarazu", description: "The gold ledger both sides sign.", images: ["/assets/og-image.png"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F6F1E7" };

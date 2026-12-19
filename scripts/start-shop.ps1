@@ -4,7 +4,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 if (-not (Test-Path node_modules)) { npm install }
 if (-not (Test-Path .next/BUILD_ID)) { npm run build }
 if (-not (Test-Path certs/server.pem)) { npm run cert }
-$port = if ($env:PORT) { $env:PORT } else { "3000" }
+$port = if ($env:PORT) { $env:PORT } else { "3443" }
 $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notmatch '^(127|169)\.' } | Select-Object -ExpandProperty IPAddress
 Write-Host "`nOpen on each phone (same Wi-Fi / hotspot):" -ForegroundColor Green
 foreach ($ip in $ips) { Write-Host "   https://$ip`:$port" }

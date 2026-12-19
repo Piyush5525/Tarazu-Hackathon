@@ -3,7 +3,7 @@
 Branch `ps3-kirana` (nothing committed, nothing pushed). Spec: `TARAZU_PS3_MASTER_PROMPT.md`.
 
 ## Verified (run on this laptop)
-- `npx tsc --noEmit` clean. `npm test`: 5 files, 43 tests pass (retail core, 100 random 3-device worlds, sync over real SQLite, Tara rules, legacy ledger).
+- `npx tsc --noEmit` clean. `npm test`: 4 files, 30 tests pass (retail core, 100 random 3-device worlds, sync over real SQLite, Tara rules).
 - `npm run build` passes; `public/sw.js` generated post-build.
 - `node e2e/judge.mjs`: real Chrome, two isolated profiles, real production server, real offline mode. Judge scenario numbers pass (90/₹1,100 · 80/₹700 · 70/₹800 · sales ₹300 · cash ₹500 · conflict 68/₹750 vs 69/₹780 → resolved 69/₹750 · restart keeps data).
 - `node e2e/tara.mjs`: real `qwen3:1.7b` via Ollama: preview correct, cancel writes 0, confirm writes exactly 1; Ollama unreachable → honest fallback message and rules-only label.

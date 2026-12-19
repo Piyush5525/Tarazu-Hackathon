@@ -6,7 +6,7 @@ Starting point: Tarazu, a gold ledger for karigars and jewellers (Next.js 15, Zu
 | Area | Decision |
 |---|---|
 | Next.js, Tailwind, framer-motion, lucide, i18n (`useT`) | Reused. `LT` type added so `bn` is optional on new strings. **Bengali is incomplete on the new retail screens** (CLAUDE.md asks for en/hi/bn). |
-| Legacy gold ledger (`src/lib/ledger`, `tests/ledger.test.ts`) | Untouched, still passes. Routes still render but are unlinked from the nav. |
+| Legacy gold ledger, karigar/jeweller screens, 3D scene, old Tara, their tests and assets | **Removed** in the cleanup commit to keep the repo aligned with PS3. Recoverable from git history (commit `bfe95d8`). |
 | Old Tara (Gemini route, 3D avatar) | Retired. `/api/tara` rewritten: rules + local Ollama only. Old files left unused. |
 | Storage | Was in-memory/localStorage with no server. Replaced for retail by Dexie (`tarazu-retail-v1`) + SQLite on the laptop. |
 | Shell | Rewritten with retail nav + sync chip + service-worker registration. |
