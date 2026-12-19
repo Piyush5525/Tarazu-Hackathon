@@ -22,6 +22,10 @@ type State = {
   rebalance: "none" | "requested" | "accepted";
   lastFinal: string | null; // id of the event that most recently became FINAL (drives the chain "snap")
   init: () => void;
+  /** language and read-aloud preference only; the retail app never builds the legacy jewellery seed */
+  initPrefs: () => void;
+  digits: "latin" | "native";
+  setDigits: (d: "latin" | "native") => void;
   reset: () => void;
   setLang: (l: Lang) => void;
   setMe: (id: string) => void;
@@ -53,6 +57,13 @@ export const useStore = create<State>((set, get) => {
     tamper: null, rebalance: "none", lastFinal: null,
     autoRead: false,
     setAutoRead: (autoRead) => { try { localStorage.setItem("tarazu-autoread", autoRead ? "1" : ""); } catch {} set({ autoRead }); },
+    digits: "latin",
+    setDigits: (digits) => { try { localStorage.setItem("tarazu-digits", digits); } catch {} set({ digits }); },
+    initPrefs: () => {
+      let autoRead = false, digits: "latin" | "native" = "latin";
+      try { autoRead = localStorage.getItem("tarazu-autoread") === "1"; digits = localStorage.getItem("tarazu-digits") === "native" ? "native" : "latin"; } catch {}
+      set({ lang: savedLang(), autoRead, digits });
+    },
     init: () => {
       if (get().ready) return;
       let autoRead = false;

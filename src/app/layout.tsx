@@ -10,10 +10,11 @@ const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], variable: "--font-beng
 const deva = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-deva", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Tarazu — the gold ledger both sides sign",
-  description: "Gold moves on trust. Tarazu makes it move on proof, and gives the karigar the same book as the jeweller.",
+  title: "Tarazu — Shop Book",
+  description: "A shop book for two phones that works without internet: sales, stock, udhaar and payments.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/assets/logo-tarazu.svg" },
+  icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/assets/logo-tarazu.svg" }], apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Tarazu", statusBarStyle: "default" },
   openGraph: { title: "Tarazu", description: "The gold ledger both sides sign.", images: ["/assets/og-image.png"] },
 };
 

@@ -5,3 +5,16 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 .next-prod
+data/
+certs/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+ml/tara/.venv/
+ml/tara/out/
+test-results/
+playwright-report/
+public/sw.js
+
+docs/ollama-*.log
+docs/ollama-*.err

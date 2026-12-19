@@ -3,163 +3,149 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, Home, Store, Users, Link2, CalendarHeart, BadgeCheck, Play, MoreHorizontal, Mic, Ear, PenLine, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { useStore, type Lang } from "@/lib/store";
-import { LANGS, useT, type L } from "@/lib/i18n";
+import { Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useStore } from "@/lib/store";
+import { LANGS, useT, type LT } from "@/lib/i18n";
 import { speak, stopSpeaking } from "@/lib/voice";
 import { PAGE_HELP } from "@/lib/tara";
-import { Volume2 } from "lucide-react";
-import Tara from "./Tara";
+import { boot, getCore, syncSoon, useShop } from "@/lib/retail/client";
+import TaraLocal from "./TaraLocal";
 
-const NAV: { href: string; icon: typeof Home; label: L }[] = [
-  { href: "/", icon: Home, label: { en: "Home", hi: "घर", bn: "হোম" } },
-  { href: "/karigar", icon: BookOpen, label: { en: "My Book", hi: "मेरा खाता", bn: "আমার খাতা" } },
-  { href: "/jeweller", icon: Store, label: { en: "Shop", hi: "दुकान", bn: "দোকান" } },
-  { href: "/ledger", icon: Link2, label: { en: "Ledger", hi: "बही", bn: "বড় খাতা" } },
-  { href: "/agents", icon: Users, label: { en: "Agent Room", hi: "पंचायत", bn: "বৈঠক" } },
-  { href: "/track", icon: CalendarHeart, label: { en: "Wedding", hi: "शादी", bn: "বিয়ে" } },
-  { href: "/passport", icon: BadgeCheck, label: { en: "Passport", hi: "पासपोर्ट", bn: "পাসপোর্ট" } },
-  { href: "/demo", icon: Play, label: { en: "Demo", hi: "डेमो", bn: "ডেমো" } },
+const LEGACY = ["/agents", "/demo", "/jeweller", "/karigar", "/ledger", "/passport", "/track"];
+
+const NAV: { href: string; icon: typeof Store; label: LT; owner?: boolean }[] = [
+  { href: "/counter", icon: ShoppingBasket, label: { en: "Counter", hi: "काउंटर", bn: "কাউন্টার" } },
+  { href: "/stock", icon: Boxes, label: { en: "Stock", hi: "माल", bn: "মাল" } },
+  { href: "/customers", icon: Users, label: { en: "Udhaar", hi: "उधार", bn: "বাকি" } },
+  { href: "/history", icon: History, label: { en: "History", hi: "हिसाब", bn: "হিসাব" } },
+  { href: "/review", icon: ClipboardCheck, label: { en: "Review", hi: "जाँच", bn: "যাচাই" } },
+  { href: "/owner", icon: LineChart, label: { en: "Owner", hi: "मालिक", bn: "মালিক" }, owner: true },
+  { href: "/devices", icon: Smartphone, label: { en: "Phones & backup", hi: "फ़ोन और बैकअप", bn: "ফোন ও ব্যাকআপ" } },
 ];
 
-function Onboarding({ onDone }: { onDone: () => void }) {
-  const { lang, setLang } = useStore();
+const HELP: Record<string, LT> = {
+  "/counter": { en: "This is the counter. Four big buttons: sell, stock arrived, give credit, payment received.", hi: "यह काउंटर है। चार बड़े बटन: बेचा, माल आया, उधार दिया, पैसे मिले।", bn: "এটা কাউন্টার। চারটে বড় বোতাম: বিক্রি, মাল এলো, বাকি দেওয়া, টাকা পাওয়া।" },
+  "/stock": { en: "Your goods and how many are left.", hi: "आपका माल और कितना बचा है।" },
+  "/customers": { en: "Customers and who owes how much.", hi: "ग्राहक और किसका कितना उधार बाकी है।" },
+  "/history": { en: "Every entry: who wrote it, on which phone, and whether it reached the shop computer.", hi: "हर एंट्री: किसने लिखी, किस फ़ोन से, और दुकान के कंप्यूटर तक पहुँची या नहीं।" },
+  "/review": { en: "Entries that need the owner to decide.", hi: "वो एंट्री जिन पर मालिक को फ़ैसला करना है।" },
+};
+
+export function SyncChip() {
   const t = useT();
-  const [step, setStep] = useState(0);
-  const choose = (l: Lang, hello: string) => { setLang(l); speak(hello, l); setStep(1); };
-  const steps: { icon: typeof Mic; title: L; body: L; color: string }[] = [
-    { icon: Mic, color: "#1f6f5c", title: { en: "1. Speak", hi: "1. बोलो", bn: "১. বলো" }, body: { en: "Press the big microphone and say what gold you got.", hi: "बड़ा माइक दबाओ और बताओ कितना सोना मिला।", bn: "বড় মাইক টিপে বলো কত সোনা পেলে।" } },
-    { icon: Ear, color: "#c9a24b", title: { en: "2. Listen", hi: "2. सुनो", bn: "২. শোনো" }, body: { en: "The app reads it back to you. Say yes only if it is right.", hi: "ऐप तुम्हें पढ़कर सुनाएगा। सही हो तभी हाँ बोलो।", bn: "অ্যাপ তোমাকে পড়ে শোনাবে। ঠিক হলে তবেই হ্যাঁ বলো।" } },
-    { icon: PenLine, color: "#8e1b1b", title: { en: "3. Both sign", hi: "3. दोनों के दस्तख़त", bn: "৩. দুজনের সই" }, body: { en: "You sign. The jeweller signs. Then nobody can change it.", hi: "तुम दस्तख़त करो। सेठ दस्तख़त करे। फिर कोई नहीं बदल सकता।", bn: "তুমি সই করো। মালিক সই করে। তারপর কেউ বদলাতে পারে না।" } },
-  ];
+  const s = useShop((x) => x.sync), phase = useShop((x) => x.phase);
+  if (phase !== "ready") return null;
+  const tm = s.lastOkAt ? new Date(s.lastOkAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : null;
+  let Icon = CloudCheck, cls = "chip-ok", text: string, suffix = "";
+  if (s.state === "revoked") { Icon = TriangleAlert; cls = "chip-warn"; text = t({ en: "This phone was removed by the owner", hi: "मालिक ने इस फ़ोन को हटा दिया", bn: "মালিক এই ফোন সরিয়েছে" }); }
+  else if (s.state === "syncing") { Icon = RefreshCw; cls = "chip-gold"; text = t({ en: "Syncing…", hi: "भेज रहे हैं…", bn: "পাঠানো হচ্ছে…" }); }
+  else if (s.pending > 0) { Icon = CloudOff; cls = "chip-gold"; text = t({ en: `Saved on this phone · ${s.pending} waiting`, hi: `फ़ोन में सेव · ${s.pending} भेजना बाकी`, bn: `ফোনে সেভ · ${s.pending} পাঠানো বাকি` }); }
+  else if (s.rejected > 0) { Icon = TriangleAlert; cls = "chip-warn"; text = t({ en: `${s.rejected} entries need a look`, hi: `${s.rejected} एंट्री देखनी हैं`, bn: `${s.rejected}টি এন্ট্রি দেখুন` }); }
+  else if (s.serverReachable === false) { Icon = s.online ? CloudOff : WifiOff; cls = "chip-gold"; text = s.online ? t({ en: "Shop computer not reachable · all saved here", hi: "दुकान का कंप्यूटर नहीं मिला · सब यहाँ सेव है", bn: "দোকানের কম্পিউটার পাওয়া যাচ্ছে না · সব এখানে সেভ" }) : t({ en: "No network · all saved here", hi: "नेटवर्क नहीं · सब यहाँ सेव है", bn: "নেটওয়ার্ক নেই · সব এখানে সেভ" }); }
+  else { text = t({ en: "All saved", hi: "सब सेव है", bn: "সব সেভ" }); if (tm) suffix = ` · ${tm}`; }
   return (
-    <motion.div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-ink/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }} className="card relative w-full max-w-md bg-paper p-6 sm:p-8">
-        <button onClick={onDone} className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full text-ink-3" aria-label="Skip"><X /></button>
-        <Image src="/assets/logo-tarazu.svg" alt="" width={64} height={64} className="mx-auto" />
-        {step === 0 ? (
-          <>
-            <h2 className="mt-3 text-center text-2xl font-semibold">अपनी भाषा चुनो</h2>
-            <p className="text-center text-ink-2">ভাষা বেছে নাও · Choose your language</p>
-            <div className="mt-5 grid gap-3">
-              {LANGS.map((l) => (
-                <button key={l.id} onClick={() => choose(l.id, l.hello)} className={`btn btn-xl w-full justify-between ${lang === l.id ? "btn-gold" : "btn-ghost"}`}>
-                  <span className="text-2xl">{l.label}</span><span className="text-base font-semibold opacity-70">{l.hello}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 className="mt-3 text-center text-2xl font-semibold">{t({ en: "Only three things to know", hi: "बस तीन बातें", bn: "শুধু তিনটে কথা" })}</h2>
-            <div className="mt-5 grid gap-3">
-              {steps.map((s, i) => (
-                <motion.button key={i} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.12 }} onClick={() => speak(`${t(s.title)}. ${t(s.body)}`, lang)}
-                  className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left">
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white" style={{ background: s.color }}><s.icon size={28} /></span>
-                  <span><span className="block text-lg font-bold">{t(s.title)}</span><span className="text-[15px] text-ink-2">{t(s.body)}</span></span>
-                </motion.button>
-              ))}
-            </div>
-            <p className="mt-4 text-center text-sm text-ink-3">{t({ en: "Stuck anywhere? Tap the gold face at the bottom right.", hi: "कहीं अटको तो नीचे दाईं तरफ़ सुनहरे चेहरे को दबाओ।", bn: "কোথাও আটকে গেলে নিচে ডানদিকে সোনালি মুখটা টিপো।" })}</p>
-            <button onClick={onDone} className="btn btn-gold btn-xl mt-4 w-full">{t({ en: "Start", hi: "शुरू करो", bn: "শুরু করো" })}</button>
-          </>
-        )}
-      </motion.div>
-    </motion.div>
+    <Link href="/devices" className={`chip ${cls} min-h-11 max-w-[56vw] truncate sm:max-w-none`} aria-live="polite" onClick={() => syncSoon()}>
+      <Icon size={15} className={s.state === "syncing" ? "animate-spin" : ""} /><span className="truncate">{text}{suffix && <span className="hidden min-[460px]:inline">{suffix}</span>}</span>
+    </Link>
   );
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const t = useT();
-  const { ready, init, lang, setLang, autoRead, setAutoRead } = useStore();
-  // Read-to-me mode: every screen introduces itself aloud as soon as it opens.
+  const { lang, setLang, autoRead, setAutoRead, initPrefs, init, ready: legacyReady } = useStore();
+  const role = useShop((s) => s.creds?.role), phase = useShop((s) => s.phase), rev = useShop((s) => s.rev);
+  const legacy = LEGACY.some((p) => path.startsWith(p));
+  const [more, setMore] = useState(false);
+
+  useEffect(() => { initPrefs(); void boot(); }, [initPrefs]);
+  useEffect(() => { if (legacy) init(); }, [legacy, init]);
   useEffect(() => {
-    if (!ready || !autoRead || !PAGE_HELP[path]) return;
-    const id = setTimeout(() => speak(PAGE_HELP[path][lang], lang), 700);
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+  useEffect(() => setMore(false), [path]);
+  useEffect(() => {
+    const h = HELP[path] ?? (PAGE_HELP[path] as LT | undefined);
+    if (!autoRead || !h) return;
+    const id = setTimeout(() => speak(h[lang] ?? h.en, lang), 700);
     return () => { clearTimeout(id); stopSpeaking(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, autoRead, ready]);
+  }, [path, autoRead]);
+
+  const open = useReviewCount(rev);
+  const items = NAV.filter((n) => !n.owner || role === "owner");
+  const tabs = items.slice(0, 4), rest = items.slice(4);
+  const active = (href: string) => path.startsWith(href);
   const readLabel = t({ en: "Read every screen to me", hi: "हर पन्ना पढ़कर सुनाओ", bn: "প্রতিটা পাতা পড়ে শোনাও" });
-  const [more, setMore] = useState(false);
-  const [welcome, setWelcome] = useState(false);
-
-  useEffect(() => {
-    init();
-    try { if (!localStorage.getItem("tarazu-welcomed")) setWelcome(true); } catch {}
-  }, [init]);
-  useEffect(() => setMore(false), [path]);
-  const doneWelcome = () => { try { localStorage.setItem("tarazu-welcomed", "1"); } catch {} setWelcome(false); };
-
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const tabs = NAV.slice(0, 4), rest = NAV.slice(4);
+  const showNav = !legacy && phase === "ready";
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-3 px-4 sm:px-6 2xl:h-[72px]">
-          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Tarazu home">
-            <Image src="/assets/logo-tarazu.svg" alt="" width={40} height={40} priority />
-            <span className="font-display text-2xl font-semibold tracking-tight">Tarazu</span>
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+          <Link href="/" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2" aria-label="Tarazu">
+            <Image src="/assets/logo-tarazu.svg" alt="" width={36} height={36} priority />
+            <span className="hidden font-display text-2xl font-semibold tracking-tight min-[420px]:inline">Tarazu</span>
           </Link>
-          <nav className="ml-6 hidden min-w-0 items-center gap-0.5 xl:flex 2xl:ml-10 2xl:gap-1.5" aria-label="Main">
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold transition 2xl:px-3.5 2xl:text-[15px] ${active(n.href) ? "bg-ink text-ivory" : "text-ink-2 hover:bg-ink/5"}`}>
-                <n.icon size={16} />{t(n.label)}
-              </Link>
-            ))}
-          </nav>
-          <button onClick={() => setAutoRead(!autoRead)} aria-pressed={autoRead} title={readLabel} aria-label={readLabel}
-            className={`ml-auto hidden h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold transition sm:flex ${autoRead ? "border-verdigris bg-verdigris text-white" : "border-line bg-white/70 text-ink-2"}`}>
-            <Volume2 size={18} /><span className="hidden whitespace-nowrap 2xl:inline">{autoRead ? t({ en: "Reading aloud", hi: "पढ़कर सुना रही हूँ", bn: "পড়ে শোনাচ্ছি" }) : t({ en: "Read to me", hi: "पढ़कर सुनाओ", bn: "পড়ে শোনাও" })}</span>
-          </button>
-          <div className="ml-auto flex items-center rounded-full border border-line bg-white/70 p-1 sm:ml-0" role="group" aria-label="Language">
-            {LANGS.map((l) => (
-              <button key={l.id} onClick={() => setLang(l.id)} className={`min-h-10 rounded-full px-3 text-sm font-bold transition ${lang === l.id ? "gold-fill text-ink shadow" : "text-ink-2"}`}>{l.id === "en" ? "EN" : l.label}</button>
-            ))}
+          {showNav && (
+            <nav className="ml-4 hidden min-w-0 items-center gap-1 xl:flex" aria-label="Main">
+              {items.map((n) => (
+                <Link key={n.href} href={n.href} className={`relative flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-bold transition ${active(n.href) ? "bg-ink text-ivory" : "text-ink-2 hover:bg-ink/5"}`}>
+                  <n.icon size={16} />{t(n.label)}
+                  {n.href === "/review" && open > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-terracotta px-1 text-[11px] text-white">{open}</span>}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <SyncChip />
+            <button onClick={() => setAutoRead(!autoRead)} aria-pressed={autoRead} title={readLabel} aria-label={readLabel}
+              className={`hidden h-11 w-11 shrink-0 place-items-center rounded-full border sm:grid ${autoRead ? "border-verdigris bg-verdigris text-white" : "border-line bg-white/70 text-ink-2"}`}><Volume2 size={18} /></button>
+            <div className="flex shrink-0 items-center rounded-full border border-line bg-white/70 p-0.5" role="group" aria-label="Language">
+              {LANGS.map((l) => (
+                <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`min-h-10 min-w-10 rounded-full px-2 text-[13px] font-bold transition sm:px-3 sm:text-sm ${lang === l.id ? "gold-fill text-ink shadow" : "text-ink-2"}`}>{l.id === "en" ? "EN" : l.label}</button>
+              ))}
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto min-h-[70vh] max-w-[1560px] px-4 pb-40 pt-6 sm:px-6 xl:pb-24">
-        {ready ? children : (
-          <div className="grid min-h-[60vh] place-items-center">
-            <div className="text-center"><Image src="/assets/logo-tarazu.svg" alt="" width={84} height={84} className="floaty mx-auto" /><p className="mt-3 font-semibold text-ink-3">Opening the book…</p></div>
+      <main className="mx-auto min-h-[70vh] max-w-[1560px] px-3 pb-36 pt-4 sm:px-6 sm:pt-6 xl:pb-24">{legacy && !legacyReady ? <div className="grid min-h-[50vh] place-items-center"><Image src="/assets/logo-tarazu.svg" alt="" width={72} height={72} /></div> : children}</main>
+
+      {showNav && (
+        <nav className={`safe-b fixed inset-x-0 bottom-0 border-t ${more ? "z-[55]" : "z-40"} border-line bg-paper/95 backdrop-blur xl:hidden`} aria-label="Main">
+          <div className="mx-auto grid max-w-lg grid-cols-5">
+            {tabs.map((n) => (
+              <Link key={n.href} href={n.href} className={`flex min-h-[64px] flex-col items-center justify-center gap-0.5 text-[12px] font-bold ${active(n.href) ? "text-bahi" : "text-ink-3"}`}>
+                <span className={`grid h-8 w-14 place-items-center rounded-full ${active(n.href) ? "bg-gold-2/50" : ""}`}><n.icon size={22} /></span>{t(n.label)}
+              </Link>
+            ))}
+            <button onClick={() => setMore((m) => !m)} className={`relative flex min-h-[64px] flex-col items-center justify-center gap-0.5 text-[12px] font-bold ${rest.some((r) => active(r.href)) || more ? "text-bahi" : "text-ink-3"}`} aria-expanded={more}>
+              <span className="grid h-8 w-14 place-items-center rounded-full"><MoreHorizontal size={22} /></span>{t({ en: "More", hi: "और", bn: "আরও" })}
+              {open > 0 && <span className="absolute right-3 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-terracotta px-1 text-[11px] text-white" aria-label={`${open} to review`}>{open}</span>}
+            </button>
           </div>
-        )}
-      </main>
-
-      {/* phone tab bar: four big targets + More */}
-      <nav className={`safe-b fixed inset-x-0 bottom-0 border-t ${more ? "z-[55]" : "z-40"} border-line bg-paper/95 backdrop-blur xl:hidden`} aria-label="Main">
-        <div className="mx-auto grid max-w-lg grid-cols-5">
-          {tabs.map((n) => (
-            <Link key={n.href} href={n.href} className={`flex min-h-[68px] flex-col items-center justify-center gap-1 text-[12px] font-bold ${active(n.href) ? "text-bahi" : "text-ink-3"}`}>
-              <span className={`grid h-9 w-14 place-items-center rounded-full transition ${active(n.href) ? "bg-gold-2/50" : ""}`}><n.icon size={24} /></span>{t(n.label)}
-            </Link>
-          ))}
-          <button onClick={() => setMore((m) => !m)} className={`flex min-h-[68px] flex-col items-center justify-center gap-1 text-[12px] font-bold ${rest.some((r) => active(r.href)) || more ? "text-bahi" : "text-ink-3"}`} aria-expanded={more}>
-            <span className="grid h-9 w-14 place-items-center rounded-full"><MoreHorizontal size={24} /></span>{t({ en: "More", hi: "और", bn: "আরও" })}
-          </button>
-        </div>
-        <AnimatePresence>
-          {more && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="card absolute inset-x-3 bottom-[80px] grid grid-cols-2 gap-2 !bg-[#fbf8f1] p-3 shadow-2xl">
-              {rest.map((n) => (
-                <Link key={n.href} href={n.href} className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 font-bold ${active(n.href) ? "bg-ink text-ivory" : "bg-ivory-2/70"}`}><n.icon size={22} />{t(n.label)}</Link>
-              ))}
-              <button onClick={() => setAutoRead(!autoRead)} aria-pressed={autoRead} className={`col-span-2 flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left font-bold ${autoRead ? "bg-verdigris text-white" : "border border-line bg-white"}`}>
-                <Volume2 size={22} /><span className="flex-1">{readLabel}</span>
-                <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${autoRead ? "bg-white/40" : "bg-line"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${autoRead ? "left-6" : "left-1"}`} /></span>
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </nav>
-
-      {ready && <Tara />}
-      <AnimatePresence>{welcome && ready && <Onboarding onDone={doneWelcome} />}</AnimatePresence>
+          <AnimatePresence>
+            {more && (
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} className="card absolute inset-x-3 bottom-[76px] grid grid-cols-1 gap-2 !bg-[#fbf8f1] p-3 shadow-2xl">
+                {rest.map((n) => (
+                  <Link key={n.href} href={n.href} className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 font-bold ${active(n.href) ? "bg-ink text-ivory" : "bg-ivory-2/70"}`}><n.icon size={22} />{t(n.label)}
+                    {n.href === "/review" && open > 0 && <span className="ml-auto rounded-full bg-terracotta px-2 text-xs text-white">{open}</span>}</Link>
+                ))}
+                <button onClick={() => setAutoRead(!autoRead)} aria-pressed={autoRead} className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left font-bold ${autoRead ? "bg-verdigris text-white" : "border border-line bg-white"}`}>
+                  <Volume2 size={22} /><span className="flex-1">{readLabel}</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </nav>
+      )}
+      {phase === "ready" && !legacy && <TaraLocal />}
     </>
   );
+}
+
+function useReviewCount(rev: number) {
+  return useMemo(() => getCore()?.book.conflicts.filter((c) => c.open).length ?? 0, [rev]); // eslint-disable-line react-hooks/exhaustive-deps
 }

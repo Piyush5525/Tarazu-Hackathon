@@ -1,0 +1,57 @@
+// One plain sentence per event, in the reader's language: who did what, to whom, how much.
+import type { Lang } from "@/lib/store";
+import { qty } from "./money";
+import { inr } from "./money";
+import type { Projection } from "./project";
+import type { Ev } from "./types";
+import { unitWord } from "./fmt";
+
+type Fmt = (s: string) => string;
+const pick = (lang: Lang, en: string, hi: string, bn: string) => (lang === "hi" ? hi : lang === "bn" ? bn : en);
+
+export function qtyText(book: Projection, productId: string, base: number, lang: Lang, nd: Fmt = (s) => s) {
+  const p = book.products.get(productId);
+  if (!p) return nd(String(base));
+  const raw = qty(p.baseUnit, base, p.unitLabel);
+  const m = /^(-?[\d.]+)\s*(.*)$/.exec(raw);
+  return m ? `${nd(m[1])} ${unitWord(m[2], lang)}` : raw;
+}
+const pname = (book: Projection, id: string, lang: Lang) => { const p = book.products.get(id); return !p ? "?" : lang === "hi" && p.nameHi ? p.nameHi : p.name; };
+const cname = (book: Projection, id?: string) => (id ? book.customers.get(id)?.name ?? "?" : "");
+
+export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => s): { title: string; detail?: string } {
+  const who = ev.actorName, m = (p: number) => nd(inr(p)), x = ev.data;
+  const items = (lines: { productId: string; qtyBase: number }[]) => lines.map((l) => `${qtyText(book, l.productId, l.qtyBase, lang, nd)} ${pname(book, l.productId, lang)}`).join(", ");
+  switch (x.k) {
+    case "SALE": {
+      const credit = x.totalPaise - x.paidPaise, c = cname(book, x.customerId);
+      const head = c
+        ? pick(lang, `${who} sold ${items(x.lines)} to ${c}`, `${who} ने ${c} को ${items(x.lines)} बेचा`, `${who} ${c}-কে ${items(x.lines)} বিক্রি করেছে`)
+        : pick(lang, `${who} sold ${items(x.lines)}`, `${who} ने ${items(x.lines)} बेचा`, `${who} ${items(x.lines)} বিক্রি করেছে`);
+      const tail = credit === 0 ? pick(lang, `${m(x.totalPaise)} paid`, `${m(x.totalPaise)} नकद मिले`, `${m(x.totalPaise)} নগদ পেয়েছে`)
+        : x.paidPaise === 0 ? pick(lang, `${m(x.totalPaise)} on credit`, `${m(x.totalPaise)} उधार`, `${m(x.totalPaise)} বাকি`)
+        : pick(lang, `${m(x.paidPaise)} paid, ${m(credit)} on credit`, `${m(x.paidPaise)} मिले, ${m(credit)} उधार`, `${m(x.paidPaise)} পেয়েছে, ${m(credit)} বাকি`);
+      return { title: head, detail: tail };
+    }
+    case "STOCK_IN": return { title: pick(lang, `${who} added stock: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`, `${who} ने माल जोड़ा: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`, `${who} মাল যোগ করেছে: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`) };
+    case "STOCK_ADJUST": {
+      const why = pick(lang, x.why === "return" ? "customer return" : x.why === "damaged" ? "damaged" : "adjustment", x.why === "return" ? "वापसी" : x.why === "damaged" ? "ख़राब माल" : "सुधार", x.why === "return" ? "ফেরত" : x.why === "damaged" ? "নষ্ট মাল" : "সংশোধন");
+      return { title: `${who}: ${pname(book, x.productId, lang)} ${x.deltaBase > 0 ? "+" : ""}${qtyText(book, x.productId, x.deltaBase, lang, nd)}`, detail: why };
+    }
+    case "CREDIT_GIVEN": return { title: pick(lang, `${who} gave ${cname(book, x.customerId)} ${m(x.amountPaise)} on credit`, `${who} ने ${cname(book, x.customerId)} को ${m(x.amountPaise)} उधार दिया`, `${who} ${cname(book, x.customerId)}-কে ${m(x.amountPaise)} ধার দিয়েছে`), detail: x.note };
+    case "PAYMENT": return { title: pick(lang, `${cname(book, x.customerId)} paid ${m(x.amountPaise)} (entered by ${who})`, `${cname(book, x.customerId)} से ${m(x.amountPaise)} मिले (${who} ने लिखा)`, `${cname(book, x.customerId)} ${m(x.amountPaise)} দিয়েছে (${who} লিখেছে)`), detail: x.ref };
+    case "STOCK_COUNT": return { title: pick(lang, `${who} counted ${pname(book, x.productId, lang)}: ${qtyText(book, x.productId, x.countedBase, lang, nd)}`, `${who} ने ${pname(book, x.productId, lang)} गिना: ${qtyText(book, x.productId, x.countedBase, lang, nd)}`, `${who} ${pname(book, x.productId, lang)} গুনেছে: ${qtyText(book, x.productId, x.countedBase, lang, nd)}`) };
+    case "BALANCE_SET": return { title: pick(lang, `${who} set ${cname(book, x.customerId)}'s balance to ${m(x.duePaise)}`, `${who} ने ${cname(book, x.customerId)} का बाकी ${m(x.duePaise)} किया`, `${who} ${cname(book, x.customerId)}-এর বাকি ${m(x.duePaise)} করেছে`) };
+    case "REVERSAL": {
+      const t = book.byId.get(x.targetId);
+      return { title: pick(lang, `${who} cancelled an entry${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} ने एक एंट्री रद्द की${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} একটি এন্ট্রি বাতিল করেছে`) };
+    }
+    case "RESOLUTION": {
+      const what = x.entity.startsWith("stock:") ? pname(book, x.entity.slice(6), lang) : x.entity.startsWith("due:") ? cname(book, x.entity.slice(4)) : "";
+      const isStock = x.entity.startsWith("stock:"), val = x.value === undefined ? "" : isStock ? qtyText(book, x.entity.slice(6), x.value, lang, nd) : m(x.value);
+      return { title: x.decision === "value" ? pick(lang, `Owner ${who} decided ${what} = ${val}`, `मालिक ${who} ने तय किया: ${what} = ${val}`, `মালিক ${who} ঠিক করেছে: ${what} = ${val}`) : pick(lang, `Owner ${who} reviewed ${what} and kept all entries`, `मालिक ${who} ने ${what} देखा, सब एंट्री रखीं`, `মালিক ${who} দেখে সব এন্ট্রি রেখেছে`) };
+    }
+    case "PRODUCT_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} item ${x.name}`, `${who} ने सामान ${x.isNew ? "जोड़ा" : "बदला"}: ${x.nameHi ?? x.name}`, `${who} জিনিস ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
+    case "CUSTOMER_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} customer ${x.name}`, `${who} ने ग्राहक ${x.isNew ? "जोड़ा" : "बदला"}: ${x.name}`, `${who} গ্রাহক ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
+  }
+}

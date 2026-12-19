@@ -3,13 +3,15 @@ import { useCallback } from "react";
 import { useStore, type Lang } from "./store";
 
 export type L = { en: string; hi: string; bn: string };
+/** Retail strings: bn is optional while Bengali coverage is completed; it falls back to English, never to a wrong word. */
+export type LT = { en: string; hi: string; bn?: string };
 
-export const tr = (lang: Lang, s: L) => s[lang] ?? s.en;
+export const tr = (lang: Lang, s: LT): string => s[lang] ?? s.en;
 
 /** const t = useT();  t({ en: "My gold", hi: "मेरा सोना", bn: "আমার সোনা" }) */
 export function useT() {
   const lang = useStore((s) => s.lang);
-  return useCallback((s: L) => tr(lang, s), [lang]);
+  return useCallback((s: LT) => tr(lang, s), [lang]);
 }
 
 export const LANGS: { id: Lang; label: string; hello: string }[] = [

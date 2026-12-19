@@ -1,0 +1,83 @@
+// UI sweep: every route + every counter flow, en/hi/bn, 390px. Reports overflow, tiny targets, clipped text, glitch strings, console errors, untranslated text.
+import fs from "node:fs";
+import { btn, launch, phone, sleep, startServer, BASE } from "./lib.mjs";
+const OUT = process.env.AUDIT_OUT || "docs/screenshots/audit"; fs.mkdirSync(OUT, { recursive: true });
+const server = await startServer(), browser = await launch();
+const issues = []; const note = (k, m) => { if (!issues.some((i) => i.k === k && i.m === m)) issues.push({ k, m }); };
+let ctxName = "";
+try {
+  const { page, ctx } = await phone(browser, "audit");
+  await ctx.addInitScript(() => { try { const f = sessionStorage.getItem("force-lang"); if (f) localStorage.setItem("tarazu-lang", f); } catch {} });
+  page.on("console", (m) => { if (m.type() === "error") note("console", `${ctxName}: ${m.text().slice(0, 160)}`); });
+  page.on("pageerror", (e) => note("pageerror", `${ctxName}: ${e.message.slice(0, 160)}`));
+  page.on("requestfailed", (r) => { if (!/fonts|_rsc|favicon/.test(r.url())) note("reqfail", `${ctxName}: ${r.url().slice(0, 100)}`); });
+  page.on("response", (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) note("http" + r.status(), `${ctxName}: ${r.url().slice(0, 100)}`); });
+  // seed
+  ctxName = "setup";
+  await page.goto(BASE + "/"); await btn(page, /I am the owner|owner/i).click();
+  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
+  await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
+  await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await page.getByText(/Ramesh/).first().waitFor();
+
+  const check = async (label) => {
+    const r = await page.evaluate(() => {
+      const out = { over: document.documentElement.scrollWidth - innerWidth, small: [], clip: [], bad: [], latin: [] };
+      const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight * 3; };
+      for (const e of document.querySelectorAll("button,a[href],input,select,textarea,[role=button]")) {
+        if (!vis(e)) continue; const b = e.getBoundingClientRect(); const txt = (e.innerText || e.getAttribute("aria-label") || e.placeholder || "").trim().slice(0, 30);
+        if (e.type === "checkbox" || e.type === "radio") continue;
+        if (b.height < 40 || b.width < 40) out.small.push(`${txt || e.tagName} ${Math.round(b.width)}x${Math.round(b.height)}`);
+      }
+      for (const e of document.querySelectorAll("body *")) {
+        if (!vis(e)) continue; const s = getComputedStyle(e);
+        if (e.children.length === 0 && e.scrollWidth > e.clientWidth + 2 && s.textOverflow !== "ellipsis" && (s.overflow !== "visible") ) out.clip.push((e.innerText || "").slice(0, 40));
+        const b = e.getBoundingClientRect(); if (e.children.length === 0 && (e.innerText || "").trim() && (b.right > innerWidth + 1 || b.left < -1)) out.clip.push("offscreen: " + e.innerText.slice(0, 40));
+      }
+      for (const e of document.querySelectorAll("body *")) { if (!vis(e)) continue; const b = e.getBoundingClientRect(); if (b.right > innerWidth + 0.5 && getComputedStyle(e).position !== "fixed" && !e.closest(".scroll-x")) out.clip.push("wide: " + e.tagName + "." + String(e.className).slice(0, 50) + " r=" + Math.round(b.right)); }
+      const body = document.body.innerText;
+      for (const re of [/undefined/, /NaN/, /\[object/, /\bnull\b/, /\{\{|\}\}/, /Infinity/]) { const m = body.match(re); if (m) out.bad.push(m[0]); }
+      const lang = localStorage.getItem("tarazu-lang");
+      if (lang !== "en") {
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t.length > 3 && /[A-Za-z]{4,}/.test(t) && !/[\u0900-\u097F\u0980-\u09FF]/.test(t) && n.parentElement && vis(n.parentElement) && !n.parentElement.closest("script,style")) out.latin.push(t.slice(0, 50)); }
+      }
+      return out;
+    });
+    ctxName = label;
+    if (r.over > 1) note("overflow-x", `${label}: ${r.over}px`);
+    for (const s of new Set(r.small)) note("small-target", `${label}: ${s}`);
+    for (const s of new Set(r.clip)) note("clipped", `${label}: ${s}`);
+    for (const s of new Set(r.bad)) note("glitch-text", `${label}: ${s}`);
+    for (const s of new Set(r.latin)) note("untranslated", `${label}: ${s}`);
+    await page.screenshot({ path: `${OUT}/${label.replace(/[^a-z0-9]+/gi, "_")}.png` });
+  };
+  const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
+  for (const lang of ["en", "hi", "bn"]) {
+    await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
+    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices"]) {
+      ctxName = `${lang}${route}`; await page.goto(BASE + route); await sleep(900); await check(`${lang}${route === "/" ? "/home" : route}`);
+    }
+    // counter flows
+    await page.goto(BASE + "/counter"); await sleep(700);
+    const tiles = page.locator("main button, main a").filter({ hasText: /./ });
+    for (let i = 0; i < 4; i++) {
+      await page.goto(BASE + "/counter"); await sleep(500);
+      const big = page.locator("main button").filter({ has: page.locator("svg") });
+      const n = await big.count(); if (i >= n) { note("flow", `${lang}: counter has only ${n} action buttons`); break; }
+      await big.nth(i).click().catch(() => note("flow", `${lang}: action ${i} not clickable`)); await sleep(600); await check(`${lang}_flow${i}_a`);
+      const first = page.locator('[class*="z-[70]"] button').filter({ hasText: /Maggi|मैगी|ম্যাগি|Ramesh|रमेश|রমেশ/ }).first();
+      if (await first.count()) { await first.click().catch(() => {}); await sleep(500); await check(`${lang}_flow${i}_b`); }
+      await page.keyboard.press("Escape");
+    }
+    // new item / customer forms and Tara panel
+    await page.goto(BASE + "/stock"); await sleep(500); await page.getByRole("button").filter({ hasText: /./ }).first().waitFor();
+    await page.goto(BASE + "/counter"); await sleep(500);
+    await page.getByRole("button", { name: "Tara", exact: true }).click().catch(() => note("flow", `${lang}: Tara button`)); await sleep(500); await check(`${lang}_tara`);
+    await page.keyboard.press("Escape");
+  }
+  console.log(`\nAUDIT: ${issues.length} issues`);
+  const by = {}; for (const i of issues) (by[i.k] ||= []).push(i.m);
+  for (const [k, v] of Object.entries(by)) { console.log(`\n## ${k} (${v.length})`); for (const m of v.slice(0, 40)) console.log("  - " + m); }
+  fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(issues, null, 1));
+} catch (e) { console.error("AUDIT CRASH:", e.message); process.exitCode = 1; } finally { await browser.close(); server.stop(); }

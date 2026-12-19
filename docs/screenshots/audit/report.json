@@ -1,0 +1,578 @@
+[
+ {
+  "k": "small-target",
+  "m": "en/devices: INPUT 1x1"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/home: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/home: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/home: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/home: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/home: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/counter: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/counter: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/counter: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/counter: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/counter: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/stock: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/stock: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/customers: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/customers: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/history: Meena"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/history: Owner phone"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/history: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/history: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/review: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/owner: Tara"
+ },
+ {
+  "k": "small-target",
+  "m": "hi/devices: INPUT 1x1"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/devices: Test Kirana"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/devices: Meena"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/devices: Owner phone"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi/devices: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow0_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow0_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow0_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow0_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow0_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow1_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow2_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_flow3_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_tara: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_tara: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_tara: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_tara: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "hi_tara: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/home: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/home: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/home: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/home: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/home: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/counter: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/counter: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/counter: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/counter: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/counter: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/stock: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/stock: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/customers: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/customers: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/history: Meena"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/history: Owner phone"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/history: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/history: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/review: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/owner: Tara"
+ },
+ {
+  "k": "small-target",
+  "m": "bn/devices: INPUT 1x1"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/devices: Test Kirana"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/devices: Meena"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/devices: Owner phone"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn/devices: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow0_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow0_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow0_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow0_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow0_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Maggi"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow1_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow2_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_a: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Ramesh"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_flow3_b: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Sale"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Stock in"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Gave credit"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Payment received"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Tara"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Ramesh ko do packet Maggi udhaar de do"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: Ramesh ka kitna baaki hai"
+ },
+ {
+  "k": "untranslated",
+  "m": "bn_tara: aaj ki bikri kitni hui"
+ }
+]

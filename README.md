@@ -1,3 +1,15 @@
+## PS3 build: offline kirana book (branch `ps3-kirana`)
+
+Two phones, one shop book, no internet needed. Owner and helper sell, restock, give udhaar and take payments offline, then reconcile exactly once on reconnect. Competing counts stay side by side until the owner decides. Tara Local (Ollama `qwen3:1.7b`, loopback only) turns a spoken or typed sentence into a preview that is saved only after "Yes".
+
+- Setup: [docs/setup-windows.md](docs/setup-windows.md) · Architecture: [docs/ps3-architecture.md](docs/ps3-architecture.md)
+- 3-minute demo: [docs/judge-script.md](docs/judge-script.md) · Phone checklist: [docs/two-phone-checklist.md](docs/two-phone-checklist.md)
+- Status and gaps: [docs/ps3-progress.md](docs/ps3-progress.md) · Model card: [docs/model-card.md](docs/model-card.md) · Disclosure: [docs/disclosure.md](docs/disclosure.md)
+
+Honest status: verified in desktop Chrome with two profiles (`node e2e/judge.mjs`, `node e2e/tara.mjs`) and 43 unit/property tests. **Not yet verified on physical phones.** The model is prompted, not fine-tuned.
+
+---
+
 <p align="center">
   <img src="docs/banner.svg" alt="Tarazu: the gold ledger both sides sign" width="100%">
 </p>

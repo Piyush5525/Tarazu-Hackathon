@@ -1,0 +1,67 @@
+"use client";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { CheckCircle2, Download, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
+import { useT } from "@/lib/i18n";
+import InstallCard from "@/components/retail/InstallCard";
+import { createInvite, exportBackup, listDevices, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/lib/retail/client";
+import { useRole } from "@/lib/retail/hooks";
+import { useStore } from "@/lib/store";
+
+type Dev = Awaited<ReturnType<typeof listDevices>>[number];
+export default function Devices() {
+  const t = useT(), role = useRole(), creds = useShop((s) => s.creds), sync = useShop((s) => s.sync), rev = useShop((s) => s.rev), { digits, setDigits } = useStore();
+  const [devs, setDevs] = useState<Dev[] | null>(null), [derr, setDerr] = useState(false), [inv, setInv] = useState<{ code: string; expiresAt: number; qr: string } | null>(null);
+  const [ready, setReady] = useState<Awaited<ReturnType<typeof readiness>>>([]), [msg, setMsg] = useState<string | null>(null);
+  const load = () => { if (role === "owner") listDevices().then((d) => { setDevs(d); setDerr(false); }).catch(() => setDerr(true)); };
+  useEffect(load, [role, sync.lastOkAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void readiness().then(setReady); }, [rev, sync.state]);
+  if (!creds) return null;
+  const invite = async () => {
+    try { const r = await createInvite("helper"); setInv({ ...r, qr: await QRCode.toDataURL(`${location.origin}/?code=${r.code}`, { margin: 1, width: 220 }) }); }
+    catch { setMsg(t({ en: "Cannot reach the shop computer right now. Invites need it.", hi: "अभी दुकान का कंप्यूटर नहीं मिल रहा। न्योते के लिए ज़रूरी है।", bn: "এখন দোকানের কম্পিউটার পাওয়া যাচ্ছে না। আমন্ত্রণের জন্য এটা লাগবে।" })); }
+  };
+  const detail = (c: { id: string; ok: boolean; detail: string }) => {
+    const n = c.detail.match(/\d+/)?.[0] ?? "";
+    switch (c.id) {
+      case "sw": return c.ok ? t({ en: "App files are saved on this phone", hi: "ऐप की फ़ाइलें इस फ़ोन में सेव हैं", bn: "অ্যাপের ফাইল এই ফোনে সেভ আছে" }) : t({ en: "Not saved yet. Open once while connected to the shop computer.", hi: "अभी सेव नहीं। एक बार दुकान के कंप्यूटर से जुड़कर खोलो।", bn: "এখনও সেভ হয়নি। একবার দোকানের কম্পিউটারের সঙ্গে যুক্ত হয়ে খোলো।" });
+      case "cache": return t({ en: `${n} files saved`, hi: `${n} फ़ाइलें सेव`, bn: `${n}টি ফাইল সেভ` });
+      case "data": return t({ en: `${n} entries on this phone`, hi: `इस फ़ोन में ${n} एंट्री`, bn: `এই ফোনে ${n}টি এন্ট্রি` });
+      case "persist": return c.ok ? t({ en: "The browser promised not to clear this data", hi: "ब्राउज़र ने यह डेटा न मिटाने का वादा किया है", bn: "ব্রাউজার এই ডেটা না মোছার প্রতিশ্রুতি দিয়েছে" }) : t({ en: "The browser may clear data when space is low. Install the app to prevent this.", hi: "जगह कम होने पर ब्राउज़र डेटा मिटा सकता है। ऐप इंस्टॉल करने से बचाव होता है।", bn: "জায়গা কম হলে ব্রাউজার ডেটা মুছতে পারে। অ্যাপ ইনস্টল করলে বাঁচবে।" });
+      case "space": return /unknown/.test(c.detail) ? t({ en: "Unknown", hi: "पता नहीं", bn: "জানা নেই" }) : t({ en: `${n} MB free`, hi: `${n} MB खाली`, bn: `${n} MB খালি` });
+      case "shop": return c.detail.replace(/\((owner|helper)\)$/, (_m, r) => `(${r === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })})`).replace(/^not paired$/, t({ en: "Not joined to a shop", hi: "दुकान से जुड़ा नहीं", bn: "দোকানের সঙ্গে যুক্ত নয়" }));
+      default: return c.detail;
+    }
+  };
+  const backup = async () => { const b = new Blob([await exportBackup()], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `tarazu-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setMsg(t({ en: "Backup saved to Downloads. Keep it somewhere safe; it holds your shop's records.", hi: "बैकअप डाउनलोड में सेव हुआ। सुरक्षित रखो; इसमें दुकान का हिसाब है।", bn: "ব্যাকআপ ডাউনলোডে সেভ হয়েছে। নিরাপদ জায়গায় রাখো; এতে দোকানের হিসাব আছে।" })); };
+  const restore = async (f: File | undefined) => { if (!f) return; try { const r = await restoreBackup(await f.text()); setMsg(t({ en: `Restored ${r.added}. Skipped ${r.duplicates} already here, ${r.foreign} from other phones, ${r.invalid} invalid.`, hi: `${r.added} वापस आए। ${r.duplicates} पहले से थे, ${r.foreign} दूसरे फ़ोन के, ${r.invalid} ख़राब।`, bn: `${r.added}টি ফেরানো হলো। ${r.duplicates}টি আগে থেকেই ছিল, ${r.foreign}টি অন্য ফোনের, ${r.invalid}টি খারাপ।` })); } catch (e) { setMsg((e as Error).message); } };
+  const ago = (ts: number | null) => (ts ? new Date(ts).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : t({ en: "never", hi: "कभी नहीं", bn: "কখনো না" }));
+  return (
+    <div className="mx-auto grid max-w-3xl gap-4">
+      <section className="card grid gap-2 p-4"><h1 className="text-2xl font-semibold">{creds.shopName}</h1>
+        <p className="text-ink-2">{creds.memberName} · {creds.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })} · {creds.deviceName}</p>
+        <p className="text-ink-2">{t({ en: "Last synced", hi: "आख़िरी बार भेजा", bn: "শেষ পাঠানো" })}: <b>{ago(sync.lastOkAt)}</b> · {t({ en: "waiting to send", hi: "भेजना बाकी", bn: "পাঠানো বাকি" })}: <b>{sync.pending}</b></p>
+        <p className="text-sm text-ink-3">{sync.serverReachable === false ? (sync.online ? t({ en: "Internet may be on, but the shop computer cannot be reached.", hi: "इंटरनेट चालू हो सकता है, पर दुकान का कंप्यूटर नहीं मिल रहा।", bn: "ইন্টারনেট চালু থাকতে পারে, কিন্তু দোকানের কম্পিউটার পাওয়া যাচ্ছে না।" }) : t({ en: "This phone has no network. Everything is saved here.", hi: "इस फ़ोन में नेटवर्क नहीं। सब यहीं सेव है।", bn: "এই ফোনে নেটওয়ার্ক নেই। সব এখানে সেভ আছে।" })) : t({ en: "Shop computer reachable.", hi: "दुकान का कंप्यूटर मिल रहा है।", bn: "দোকানের কম্পিউটার পাওয়া যাচ্ছে।" })}</p>
+        <button className="btn btn-gold" onClick={() => syncNow()} disabled={sync.state === "syncing"}><RefreshCw size={20} className={sync.state === "syncing" ? "animate-spin" : ""} />{t({ en: "Sync now", hi: "अभी भेजो", bn: "এখনই পাঠাও" })}</button></section>
+      <section className="card p-4"><h2 className="text-xl font-semibold">{t({ en: "Ready to work offline?", hi: "बिना इंटरनेट चलने को तैयार?", bn: "অফলাইনে চলতে তৈরি?" })}</h2>
+        <ul className="mt-2 grid gap-2">{ready.map((c) => <li key={c.id} className="flex items-start gap-2">{c.ok ? <CheckCircle2 className="mt-0.5 shrink-0 text-verdigris" size={22} /> : <XCircle className="mt-0.5 shrink-0 text-terracotta" size={22} />}<span><b>{{ sw: t({ en: "App saved on phone", hi: "ऐप फ़ोन में सेव", bn: "অ্যাপ ফোনে সেভ" }), cache: t({ en: "Files cached", hi: "फ़ाइलें सेव", bn: "ফাইল সেভ" }), shop: t({ en: "Shop paired", hi: "दुकान जुड़ी", bn: "দোকান যুক্ত" }), data: t({ en: "Shop data here", hi: "दुकान का डेटा यहाँ", bn: "ডেটা এখানে" }), persist: t({ en: "Protected from clearing", hi: "मिटने से सुरक्षित", bn: "মুছে যাওয়া থেকে সুরক্ষিত" }), space: t({ en: "Free space", hi: "खाली जगह", bn: "খালি জায়গা" }) }[c.id]}</b><span className="block text-sm text-ink-3">{detail(c)}</span></span></li>)}</ul>
+        <p className="mt-3 rounded-xl bg-gold-2/25 p-3 text-sm font-semibold">{t({ en: "Warning: clearing browser data, or losing this phone before it syncs, destroys entries that only exist here.", hi: "ध्यान: ब्राउज़र का डेटा मिटाने या भेजने से पहले फ़ोन खोने पर सिर्फ़ यहाँ की एंट्री ख़त्म हो जाती हैं।", bn: "সাবধান: ব্রাউজারের ডেটা মুছলে বা সিঙ্কের আগে ফোন হারালে শুধু এখানে থাকা এন্ট্রি নষ্ট হবে।" })}</p></section>
+      {role === "owner" && (
+        <section className="card grid gap-3 p-4"><h2 className="text-xl font-semibold">{t({ en: "Phones in this shop", hi: "इस दुकान के फ़ोन", bn: "এই দোকানের ফোন" })}</h2>
+          {derr && <p className="text-ink-3">{t({ en: "The device list needs the shop computer.", hi: "फ़ोन की सूची के लिए दुकान का कंप्यूटर चाहिए।", bn: "ফোনের তালিকার জন্য দোকানের কম্পিউটার লাগবে।" })}</p>}
+          {devs?.map((d) => <div key={d.id} className="flex items-center gap-2 rounded-xl border border-line bg-white p-3"><div className="min-w-0 flex-1"><p className="truncate font-bold">{d.name} <span className="font-normal text-ink-3">· {d.member} ({d.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })})</span></p><p className="text-sm text-ink-3">{t({ en: "last sync", hi: "आख़िरी भेजा", bn: "শেষ পাঠানো" })}: {ago(d.lastSyncAt)}</p></div>
+            {d.revoked ? <span className="chip chip-warn">{t({ en: "removed", hi: "हटाया", bn: "সরানো" })}</span> : d.id !== creds.deviceId && <button className="btn btn-no !min-h-12" onClick={async () => { if (confirm(t({ en: `Remove ${d.name}? It will stop syncing the next time it connects. Entries it already sent stay.`, hi: `${d.name} हटाएँ? अगली बार जुड़ने पर वो भेजना बंद कर देगा। जो भेज चुका वो रहेगा।` }))) { await revokeDevice(d.id); load(); } }}><ShieldOff size={18} />{t({ en: "Remove", hi: "हटाओ", bn: "সরাও" })}</button>}</div>)}
+          <button className="btn btn-gold" onClick={invite}><KeyRound size={20} />{t({ en: "Add a helper's phone", hi: "हेल्पर का फ़ोन जोड़ो", bn: "সহকারীর ফোন যোগ করো" })}</button>
+          {inv && <div className="grid place-items-center gap-2 rounded-2xl border-2 border-gold p-4 text-center"><p className="num text-4xl font-bold tracking-[0.25em]">{inv.code}</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={inv.qr} alt="QR" width={220} height={220} />
+            <p className="text-sm text-ink-2">{t({ en: "Works once, for 15 minutes. The helper opens this app on the shop Wi-Fi and enters it.", hi: "एक बार, 15 मिनट के लिए चलेगा। हेल्पर दुकान के वाई-फ़ाई पर ऐप खोलकर डाले।", bn: "একবারই চলবে, ১৫ মিনিট। সহকারী দোকানের ওয়াই-ফাইয়ে অ্যাপ খুলে এটা দেবে।" })}</p></div>}
+          <p className="text-sm text-ink-3">{t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
+      <InstallCard />
+      {role === "owner" && <section className="card grid gap-2 p-4"><h2 className="text-xl font-semibold">{t({ en: "Backup", hi: "बैकअप", bn: "ব্যাকআপ" })}</h2>
+        <button className="btn btn-ink" onClick={backup}><Download size={20} />{t({ en: "Save a backup file", hi: "बैकअप फ़ाइल सेव करो", bn: "ব্যাকআপ ফাইল সেভ" })}</button>
+        <label className="btn btn-ghost cursor-pointer"><Upload size={20} />{t({ en: "Restore from a backup file", hi: "बैकअप फ़ाइल से वापस लाओ", bn: "ব্যাকআপ থেকে ফেরাও" })}<input type="file" tabIndex={-1} accept="application/json" className="sr-only" onChange={(e) => restore(e.target.files?.[0])} /></label></section>}
+      <section className="card p-4"><h2 className="text-xl font-semibold">{t({ en: "Numbers", hi: "अंक", bn: "সংখ্যা" })}</h2>
+        <div className="mt-2 grid grid-cols-2 gap-2">{(["latin", "native"] as const).map((d) => <button key={d} onClick={() => setDigits(d)} aria-pressed={digits === d} className={`min-h-14 rounded-2xl border-2 font-bold ${digits === d ? "border-verdigris bg-verdigris/10" : "border-line bg-white"}`}>{d === "latin" ? "1 2 3" : "१ २ ३"}</button>)}</div></section>
+      {msg && <p role="status" className="rounded-2xl bg-ink p-3 text-center font-semibold text-ivory">{msg}</p>}
+    </div>
+  );
+}
