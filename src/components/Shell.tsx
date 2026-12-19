@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff } from "lucide-react";
+import { Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff, TrendingUp, ScanLine } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { LANGS, useT, type LT } from "@/lib/i18n";
@@ -15,6 +15,8 @@ const NAV: { href: string; icon: typeof Store; label: LT; owner?: boolean }[] = 
   { href: "/counter", icon: ShoppingBasket, label: { en: "Counter", hi: "काउंटर", bn: "কাউন্টার" } },
   { href: "/stock", icon: Boxes, label: { en: "Stock", hi: "माल", bn: "মাল" } },
   { href: "/customers", icon: Users, label: { en: "Udhaar", hi: "उधार", bn: "বাকি" } },
+  { href: "/insights", icon: TrendingUp, label: { en: "Report", hi: "रिपोर्ट", bn: "রিপোর্ট" } },
+  { href: "/scan", icon: ScanLine, label: { en: "Scan page", hi: "पन्ना स्कैन", bn: "পাতা স্ক্যান" } },
   { href: "/history", icon: History, label: { en: "History", hi: "हिसाब", bn: "হিসাব" } },
   { href: "/review", icon: ClipboardCheck, label: { en: "Review", hi: "जाँच", bn: "যাচাই" } },
   { href: "/owner", icon: LineChart, label: { en: "Owner", hi: "मालिक", bn: "মালিক" }, owner: true },
@@ -25,6 +27,8 @@ const HELP: Record<string, LT> = {
   "/counter": { en: "This is the counter. Four big buttons: sell, stock arrived, give credit, payment received.", hi: "यह काउंटर है। चार बड़े बटन: बेचा, माल आया, उधार दिया, पैसे मिले।", bn: "এটা কাউন্টার। চারটে বড় বোতাম: বিক্রি, মাল এলো, বাকি দেওয়া, টাকা পাওয়া।" },
   "/stock": { en: "Your goods and how many are left.", hi: "आपका माल और कितना बचा है।" },
   "/customers": { en: "Customers and who owes how much.", hi: "ग्राहक और किसका कितना उधार बाकी है।" },
+  "/insights": { en: "How the shop is doing: what sells well, what may run out, who owes you.", hi: "दुकान कैसी चल रही है: क्या ख़ूब बिकता है, क्या ख़त्म हो सकता है, किससे पैसे लेने हैं।", bn: "দোকান কেমন চলছে: কী ভালো বিক্রি হয়, কী শেষ হতে পারে, কার কাছে পাওনা।" },
+  "/scan": { en: "Take a photo of a paper list. I read it, you check it, then it goes in the book.", hi: "कागज़ की सूची की फ़ोटो लो। मैं पढ़ूँगी, आप जाँचो, फिर बही में चढ़ेगा।", bn: "কাগজের তালিকার ছবি তোলো। আমি পড়ব, তুমি দেখে নাও, তারপর খাতায় উঠবে।" },
   "/history": { en: "Every entry: who wrote it, on which phone, and whether it reached the shop computer.", hi: "हर एंट्री: किसने लिखी, किस फ़ोन से, और दुकान के कंप्यूटर तक पहुँची या नहीं।" },
   "/review": { en: "Entries that need the owner to decide.", hi: "वो एंट्री जिन पर मालिक को फ़ैसला करना है।" },
 };

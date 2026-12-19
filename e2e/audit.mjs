@@ -10,7 +10,7 @@ try {
   await ctx.addInitScript(() => { try { const f = sessionStorage.getItem("force-lang"); if (f) localStorage.setItem("tarazu-lang", f); } catch {} });
   page.on("console", (m) => { if (m.type() === "error") note("console", `${ctxName}: ${m.text().slice(0, 160)}`); });
   page.on("pageerror", (e) => note("pageerror", `${ctxName}: ${e.message.slice(0, 160)}`));
-  page.on("requestfailed", (r) => { if (!/fonts|_rsc|favicon/.test(r.url())) note("reqfail", `${ctxName}: ${r.url().slice(0, 100)}`); });
+  page.on("requestfailed", (r) => { if (/ERR_ABORTED/.test(r.failure()?.errorText || "")) return; if (!/fonts|_rsc|favicon/.test(r.url())) note("reqfail", `${ctxName}: ${r.url().slice(0, 100)}`); });
   page.on("response", (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) note("http" + r.status(), `${ctxName}: ${r.url().slice(0, 100)}`); });
   // seed
   ctxName = "setup";
@@ -26,7 +26,7 @@ try {
       const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight * 3; };
       for (const e of document.querySelectorAll("button,a[href],input,select,textarea,[role=button]")) {
         if (!vis(e)) continue; const b = e.getBoundingClientRect(); const txt = (e.innerText || e.getAttribute("aria-label") || e.placeholder || "").trim().slice(0, 30);
-        if (e.type === "checkbox" || e.type === "radio") continue;
+        if (e.type === "checkbox" || e.type === "radio" || e.classList.contains("sr-only")) continue;
         if (b.height < 40 || b.width < 40) out.small.push(`${txt || e.tagName} ${Math.round(b.width)}x${Math.round(b.height)}`);
       }
       for (const e of document.querySelectorAll("body *")) {
@@ -55,7 +55,7 @@ try {
   const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
   for (const lang of ["en", "hi", "bn"]) {
     await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
-    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices"]) {
+    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan"]) {
       ctxName = `${lang}${route}`; await page.goto(BASE + route); await sleep(900); await check(`${lang}${route === "/" ? "/home" : route}`);
     }
     // counter flows

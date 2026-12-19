@@ -19,3 +19,4 @@ public/sw.js
 docs/ollama-*.log
 docs/ollama-*.err
 docs/screenshots/audit/
+public/ocr/

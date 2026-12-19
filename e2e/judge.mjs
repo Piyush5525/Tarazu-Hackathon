@@ -60,6 +60,12 @@ try {
   await O.ctx.setOffline(false); await O.page.goto(BASE + "/devices"); await btn(O.page, /Sync now/).click(); await sleep(3500);
   await btn(H.page, /Sync now/).click().catch(() => {}); await H.page.goto(BASE + "/devices"); await btn(H.page, /Sync now/).click(); await sleep(3500);
   for (const P of [O, H]) { expectEq(`converged stock ${P.name}`, await stockOf(P), 70); expectEq(`converged due ${P.name}`, await dueOf(P), 800); }
+  // "what changed and who changed it": each phone is told what the OTHER person added, by name
+  for (const [P, other] of [[O, "Raju"], [H, "Meena"]]) {
+    await P.page.goto(BASE + "/counter"); await P.page.getByLabel("what changed").waitFor({ timeout: 10000 });
+    const banner = await P.page.getByLabel("what changed").innerText(); if (!banner.includes(other)) throw new Error(`${P.name} banner should name ${other}: ${banner}`);
+    log(`${P.name} sees: "${banner.split("\n")[0]}"`);
+  }
   await O.page.goto(BASE + "/history"); await O.page.locator("article").first().waitFor(); const hist = await O.page.locator("article").allInnerTexts();
   if (process.env.DEBUG_E2E) console.log(hist.join("\n---\n"));
   expectEq("sale by Raju appears once", hist.filter((x) => /Raju sold 20/.test(x)).length, 1);

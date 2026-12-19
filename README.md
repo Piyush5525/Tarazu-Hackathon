@@ -9,6 +9,9 @@ An owner and a helper run one kirana shop from two cheap Android phones. Both ca
 - **Works offline:** installable PWA, data in IndexedDB on the phone. Phones sync through the shop laptop over the local network (no cloud).
 - **Reconciles safely:** immutable events, vector-clock causality, movements merge exactly once, competing counts are kept side by side, duplicate payments and oversold items are flagged (never silently fixed).
 - **Tara Local:** type or speak "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". A small local model (Ollama `qwen3:1.7b`) or on-phone rules understand it, you check a preview, and only then is it saved. The app works fully with the model off.
+- **Scan a paper page:** photograph a written or printed list ("Maggi 3 / Sugar 2 kg"), the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi and Bengali), matches the items to your stock, and shows every line for you to fix before anything is saved. The photo never leaves the phone.
+- **Report page:** today's and this week's sales, what is selling well, what is not selling, what may run out soon (with how much to order) and who owes you the most. Plain arithmetic on your own entries, labelled as estimates.
+- **"While you were away":** each phone is told what the other person added and who they are.
 - **Hindi, English, Bengali** (Bengali is complete on the counter; see limitations).
 
 ## Quick start (Windows shop computer)
@@ -18,6 +21,8 @@ start-shop.cmd          # builds, makes certificates, starts the server, prints 
 ```
 On each phone (same hotspot/Wi-Fi): open the `https://…` address, install the certificate from `/ca.crt` once, then **More → Phones & backup → Install app**. Full steps: [docs/setup-windows.md](docs/setup-windows.md).
 
+The first time on a phone, **Scan page → Get scanner** downloads the reader (about 7 MB) from the shop computer; after that scanning needs no internet.
+
 Optional local model: `scripts/setup-ollama.ps1`, then `ollama pull qwen3:1.7b` (~1.4 GB, kept out of Git).
 
 ## The judge scenario
@@ -26,13 +31,15 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 ## Tests
 | Command | What it proves |
 |---|---|
-| `npm test` | 30 unit, property (random 3-device worlds) and sync tests, including a real SQLite store |
+| `npm test` | 42 unit, property (random 3-device worlds) and sync tests, including a real SQLite store |
 | `npm run test:e2e` | Real Chrome, two isolated profiles, real offline mode: judge scenario, Hindi user journey, installability |
 | `npm run test:e2e:tara` | Real `qwen3:1.7b`: preview, cancel writes nothing, confirm writes once, honest fallback when the model is off |
+| `node e2e/scan.mjs`, `node e2e/insights.mjs` | Photo of a list read offline and turned into a sale and a stock-in; the Report page against 12 days of entries |
 | `npm run audit:ui` | Every screen at 390 px in en/hi/bn: overflow, clipped text, tap targets, glitch strings |
 
 ## Honest status
 Verified: everything above, on one Windows laptop with desktop Chrome at phone width.
+**Reading quality:** printed and neat block writing reads well; rough joined-up handwriting does not (see [docs/scan-accuracy.md](docs/scan-accuracy.md)). That is why every scanned line is checked by a person. Tested only with rendered text, never with a real paper photo yet.
 **Not yet verified on physical Android phones**, nor the HTTPS certificate flow on a phone. The checklist is [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
 The model is *prompted, not fine-tuned*; the LoRA workspace in `ml/tara` is written but was not run. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
 
@@ -41,7 +48,8 @@ The model is *prompted, not fine-tuned*; the LoRA workspace in `ml/tara` is writ
 
 ## Layout
 ```
-src/lib/retail   events, projection (conflicts), commands, client sync loop
+src/lib/retail   events, projection (conflicts), insights (report), commands, client sync loop
+src/lib/scan     photo text -> items (OCR in the browser, matching)
 src/lib/tara     rules parser, guard, entity resolution, grounded answers
 src/server       SQLite store, HTTP guards, Ollama adapter
 src/app          counter, stock, customers, history, review, owner, devices + API routes

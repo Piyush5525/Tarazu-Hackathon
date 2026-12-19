@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import WhatChanged from "@/components/retail/WhatChanged";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Banknote, BookUser, PackagePlus, ShoppingBag, TriangleAlert } from "lucide-react";
+import { Banknote, BookUser, PackagePlus, ShoppingBag, TriangleAlert, ScanLine } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useShop } from "@/lib/retail/client";
 import { productName, useFmt } from "@/lib/retail/fmt";
@@ -28,6 +29,7 @@ export default function Counter() {
   }
   return (
     <div className="mx-auto grid max-w-3xl gap-4">
+      <WhatChanged />
       {openN > 0 && <Link href="/review" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-terracotta/50 bg-terracotta/10 px-4 font-bold text-terracotta"><TriangleAlert size={24} />{t({ en: `${openN} entries need the owner's decision`, hi: `${openN} एंट्री पर मालिक का फ़ैसला बाकी है`, bn: `${openN}টি এন্ট্রিতে মালিকের সিদ্ধান্ত বাকি` })}</Link>}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {A.map((a) => (
@@ -36,6 +38,7 @@ export default function Counter() {
           </button>
         ))}
       </div>
+      <Link href="/scan" className="flex min-h-16 items-center gap-3 rounded-3xl border-2 border-dashed border-gold bg-white/70 px-5 text-lg font-bold text-gold-deep active:scale-[0.99]"><ScanLine size={30} /><span className="flex-1">{t({ en: "Scan a paper page", hi: "कागज़ का पन्ना स्कैन करो", bn: "কাগজের পাতা স্ক্যান করো" })}<span className="block text-sm font-semibold text-ink-3">{t({ en: "Photo of your written list goes into the book", hi: "लिखी सूची की फ़ोटो से बही में चढ़ाओ", bn: "লেখা তালিকার ছবি থেকে খাতায় তোলো" })}</span></span></Link>
       {recentC.length > 0 && <section><h2 className="mb-2 text-lg font-semibold">{t({ en: "Recent customers", hi: "हाल के ग्राहक", bn: "সাম্প্রতিক গ্রাহক" })}</h2>
         <div className="scroll-x flex gap-2 pb-1">{recentC.map((id) => { const c = book.customers.get(id), due = book.due.get(id)?.value ?? 0; return c && (
           <button key={id} onClick={() => open("payment", { customerId: id })} className="min-h-16 shrink-0 rounded-2xl border border-line bg-white px-4 text-left"><span className="block font-bold">{c.name}</span><span className={`num text-sm ${due > 0 ? "text-bahi" : "text-ink-3"}`}>{due > 0 ? money(due) : "—"}</span></button>); })}</div></section>}

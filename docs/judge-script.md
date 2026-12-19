@@ -15,4 +15,6 @@ Seed: item Maggi ₹10 × 100; customer Ramesh owes ₹1,000.
 | 2:40 | Tara: say or type "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". | Read-back sheet: 3 packets, ₹30, udhaar. Press No: nothing written. |
 | 2:55 | Stop Ollama, ask again. | Honest message that the model is off; on-phone rules still understand. |
 
+Extra (30 s each): **Scan a paper page** (turn Wi-Fi off, photograph a handwritten "Maggi 3 / Biscuit 2" list, fix any line, confirm) and the **Report** page (what sells, what may run out, who owes). "Design choices" slide: `docs/design-choices.md`; research is a kit, not results.
+
 Automated equivalent: `node e2e/judge.mjs` and `node e2e/tara.mjs`.

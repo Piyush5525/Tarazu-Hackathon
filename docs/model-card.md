@@ -19,3 +19,6 @@
 Latency (RTX 4060 laptop, GPU): warm median ≈ 260–330 ms, p95 ≈ 470–810 ms, cold load ≈ 4–5 s. Not measured on any phone or CPU-only machine.
 Clarification recall is not reported: the held-out set has almost no clarification cases.
 Limits: n=30 is small; data is synthetic or written by the authors; Bengali not evaluated.
+
+## Scan a paper page (not a language model)
+Text is read by Tesseract OCR (classic LSTM OCR, runs in the browser, offline, no network). Matching is rule-based. See [scan-accuracy.md](scan-accuracy.md).

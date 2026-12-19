@@ -14,6 +14,9 @@ npm run serve            # https if certs/ exist; TARAZU_HTTP=1 forces http
 ```
 Recommended network: Windows **Mobile Hotspot** (laptop is 192.168.137.1, stable). Phones join the hotspot, open `https://192.168.137.1:PORT/ca.crt`, install the CA (Android: Settings → Security → Install certificate → CA), then open `https://192.168.137.1:PORT`. Never disable certificate checks. If the LAN IP changes, re-run `npm run cert`.
 
+## Scanner (reads photos of paper lists)
+`npm run build` copies the reader into `public/ocr` (from node_modules, no download). On each phone open **Scan page → Get scanner** once while connected to the shop computer (about 7 MB per language set). After that, scanning works with no internet.
+
 ## Local model (optional, app works without it)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup-ollama.ps1
