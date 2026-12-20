@@ -6,7 +6,7 @@ Hackathon problem statement 3 ("The App That Works Without Internet"); brief in 
 ## Non-negotiables
 
 - **No paid APIs, no cloud AI.** The only model is a local one through Ollama on loopback. Secrets live in `.env` only.
-- **The model never does arithmetic or writes.** Every number comes from `src/core/ledger`. A model only turns a sentence into a JSON parse that is validated, previewed and confirmed by a person.
+- **The model never does arithmetic or writes.** Every number comes from `shared/core/ledger`. A model only turns a sentence into a JSON parse that is validated, previewed and confirmed by a person.
 - **Ledger is integer-only**: paise and base units, half-up rounding (`mulDiv`). No floats.
 - **Events are append-only.** Corrections are new events (`REVERSAL`, `RESOLUTION`). `project(events)` is a pure function of the event set.
 - **Never clamp or hide a conflict.** Competing absolute edits stay side by side; only the owner resolves.

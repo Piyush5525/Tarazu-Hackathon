@@ -9,17 +9,17 @@ Open the https address in Chrome on the phone, go to **More → Phones & backup*
 npm install
 npm run build            # needs internet once (Google Fonts)
 npm run cert             # local CA + server cert (SANs: localhost, hostname, LAN IPs)
-powershell -ExecutionPolicy Bypass -File scripts/firewall.ps1   # admin; opens one port, Private profile, local subnet
+powershell -ExecutionPolicy Bypass -File backend/scripts/firewall.ps1   # admin; opens one port, Private profile, local subnet
 npm run serve            # https if certs/ exist; TARAZU_HTTP=1 forces http
 ```
 Recommended network: Windows **Mobile Hotspot** (laptop is 192.168.137.1, stable). Phones join the hotspot, open `https://192.168.137.1:PORT/ca.crt`, install the CA (Android: Settings → Security → Install certificate → CA), then open `https://192.168.137.1:PORT`. Never disable certificate checks. If the LAN IP changes, re-run `npm run cert`.
 
 ## Scanner (reads photos of paper lists)
-`npm run build` copies the reader into `public/ocr` (from node_modules, no download). On each phone open **Scan page → Get scanner** once while connected to the shop computer (about 7 MB per language set). After that, scanning works with no internet.
+`npm run build` copies the reader into `frontend/public/ocr` (from node_modules, no download). On each phone open **Scan page → Get scanner** once while connected to the shop computer (about 7 MB per language set). After that, scanning works with no internet.
 
 ## Local model (optional, app works without it)
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/setup-ollama.ps1
+powershell -ExecutionPolicy Bypass -File backend/scripts/setup-ollama.ps1
 ollama pull qwen3:1.7b      # ~1.4 GB
 ```
 Keep Ollama on 127.0.0.1; do not open port 11434. Uninstall: Windows Settings → Apps → Ollama; models are in `%USERPROFILE%\.ollama`.

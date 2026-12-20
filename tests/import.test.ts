@@ -142,14 +142,14 @@ describe("downloadable templates import cleanly into an empty shop", () => {
   const fs = require("node:fs") as typeof import("node:fs");
   const empty = () => project(new DeviceCore(ident("owner", "owner", "Meena"), () => 1).events.values());
   it("stock template, as opening stock", async () => {
-    const bytes = new Uint8Array(fs.readFileSync("public/templates/stock-template.csv"));
+    const bytes = new Uint8Array(fs.readFileSync("frontend/public/templates/stock-template.csv"));
     const [g] = await readTabular("stock-template.csv", bytes);
     const rows = stageRows(empty(), "stock_opening", g, autoMap(g.rows)!, fileId(bytes));
     expect(rows.map((r) => r.status)).toEqual(["valid", "valid", "valid", "valid"]);
     expect(rows[0].plan[0].data).toMatchObject({ baseUnit: "g", openingBase: 25000, ratePaise: 4400 });
   });
   it("udhaar template, as old balances", async () => {
-    const bytes = new Uint8Array(fs.readFileSync("public/templates/udhaar-template.csv"));
+    const bytes = new Uint8Array(fs.readFileSync("frontend/public/templates/udhaar-template.csv"));
     const [g] = await readTabular("udhaar-template.csv", bytes);
     const rows = stageRows(empty(), "dues_opening", g, autoMap(g.rows)!, fileId(bytes));
     expect(rows.map((r) => r.status)).toEqual(["valid", "valid", "valid"]);

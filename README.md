@@ -23,7 +23,7 @@ On each phone (same hotspot/Wi-Fi): open the `https://…` address, install the 
 
 The first time on a phone, **Scan page → Get scanner** downloads the reader (about 7 MB) from the shop computer; after that scanning needs no internet.
 
-Optional local model: `scripts/setup-ollama.ps1`, then `ollama pull qwen3:1.7b` (~1.4 GB, kept out of Git).
+Optional local model: `backend/scripts/setup-ollama.ps1`, then `ollama pull qwen3:1.7b` (~1.4 GB, kept out of Git).
 
 ## The judge scenario
 Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on credit, helper sells 20 cash and collects ₹300. After reconnecting both show **70 packets, ₹800 due, sales ₹300, cash ₹500**. Competing counts (68 / ₹750 vs 69 / ₹780) wait for the owner, who resolves to 69 / ₹750. Script: [docs/judge-script.md](docs/judge-script.md). Automated: `node e2e/judge.mjs`.
@@ -48,18 +48,21 @@ The model is *prompted, not fine-tuned*; LoRA training status is tracked in `doc
 
 ## Layout
 ```
-src/app            pages (frontend routes) + src/app/api (HTTP endpoints)
-src/components     frontend components (Shell, Tara panel, retail/ = counter forms, sheets, read-back)
-src/lib            frontend infrastructure: i18n (en/hi/bn), UI store
-src/core/ledger    the book: events, projection (conflicts), insights, commands, money, client sync loop
-src/core/import    Excel / CSV / XLSX reading, column mapping, staging rows before anything is saved
-src/ai/tara        language understanding: rules parser, guard, entity resolution, grounded answers
-src/ai/scan        photo of a paper list -> items (OCR in the browser, matching)
-src/ai/voice       speech output and microphone input (browser APIs)
-src/backend        SQLite store, HTTP guards, Ollama adapter (server side only)
-ml/tara            model workspace: datasets, LoRA training, adapter evaluation, run_training.ps1
-scripts/           build, certificates, evaluation (eval-tara.ts) and mass testing (mass-test.ts)
-e2e/  tests/       browser tests and unit tests
-docs/              architecture, progress (lite-progress.md), model card, research kit
+frontend/          the app people see (a Next.js project; build with `npm run build`)
+  src/app            pages and API routes          src/components   screens and UI parts
+  src/lib            i18n (en/hi/bn) and UI state  public/          icons, manifest, CSV templates, offline OCR pack
+  scripts/           service-worker generator, icon and OCR-pack builders
+backend/           the shop computer
+  server.mjs         one persistent HTTPS server (app + sync API)
+  src/               SQLite store, request guards, Ollama adapter
+  scripts/           certificates, firewall rule, one-click start, Ollama setup
+shared/            pure TypeScript used by both sides (no UI, no server)
+  core/ledger        events, projection and conflicts, money, insights, sync client
+  core/import        Excel / CSV / XLSX reading, column mapping, staged rows
+  ai/tara            rules parser, guard, entity resolution    ai/scan  photo list -> items    ai/voice  speech in/out
+ml/                models and data (nothing here ships to phones)
+  tara/              language model work: data/, results/, tools/ (eval, mass test), LoRA training, run_training.ps1
+  handwriting/       datasets/{raw,processed,manifests}, preprocessing, training, evaluation, checkpoints, exported_models
+tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   architecture, progress, research kit
 ```
 Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, Ollama.

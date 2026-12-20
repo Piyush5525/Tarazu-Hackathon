@@ -1,10 +1,10 @@
 // Benchmarks rules / base SLM / hybrid on the fixed held-out set. Reports measured values only. Needs Ollama for the model rows.
 import fs from "node:fs";
-import { parseRules, settled } from "../src/ai/tara/rules";
-import { extract, status, config, PROMPT_VERSION } from "../src/backend/tara-model";
-import { verifyAgainstUtterance } from "../src/ai/tara/guard";
-import type { Parsed } from "../src/ai/tara/schema";
-import { amountPaise, quantityMilli } from "../src/ai/tara/normalize";
+import { parseRules, settled } from "../../../shared/ai/tara/rules";
+import { extract, status, config, PROMPT_VERSION } from "../../../backend/src/tara-model";
+import { verifyAgainstUtterance } from "../../../shared/ai/tara/guard";
+import type { Parsed } from "../../../shared/ai/tara/schema";
+import { amountPaise, quantityMilli } from "../../../shared/ai/tara/normalize";
 
 type Row = { text: string; gold: Parsed; family: string };
 const SET = process.argv[2] ?? "heldout";
@@ -53,7 +53,7 @@ async function main() {
     const bad = rows.map((r, i) => ({ r, p: ps[i].p })).filter((x, i) => !ex[i]).slice(0, 8).map((x) => ({ text: x.r.text, gold: x.r.gold.intent, got: x.p?.intent ?? null }));
     (out[name] as Record<string, unknown>).sampleMisses = bad;
   }
-  fs.writeFileSync(`docs/tara-eval-${SET}.json`, JSON.stringify(out, null, 2));
+  fs.writeFileSync(`ml/tara/results/tara-eval-${SET}.json`, JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
 }
 main();

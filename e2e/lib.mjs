@@ -7,7 +7,7 @@ export async function startServer(extraEnv = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-e2e-"));
   const env = { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", TARAZU_DATA_DIR: dir, TARAZU_HTTP: "1", NODE_ENV: "production", ...extraEnv };
   const start = () => new Promise((res, rej) => {
-    const p = spawn(process.execPath, ["server.mjs"], { env, stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(process.execPath, ["backend/server.mjs"], { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = ""; p.stdout.on("data", (d) => { out += d; if (out.includes("listening")) res(p); }); p.stderr.on("data", (d) => (out += d));
     p.on("exit", (c) => rej(new Error("server exited " + c + "\n" + out)));
     setTimeout(() => rej(new Error("server start timeout\n" + out)), 60000);

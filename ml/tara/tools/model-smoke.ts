@@ -1,6 +1,6 @@
 // Real inference smoke test: proves the SLM (not the rules) understands novel phrasing. Needs Ollama + the model; works with internet off.
-import { extract, status, config } from "../src/backend/tara-model";
-import { verifyAgainstUtterance } from "../src/ai/tara/guard";
+import { extract, status, config } from "../../../backend/src/tara-model";
+import { verifyAgainstUtterance } from "../../../shared/ai/tara/guard";
 const cases = ["Ramesh bhaiya ke khaate mein teen packet Maggi aur ek kilo cheeni likh dena", "suresh ne aaj subah do sau rupaye jama kiye", "mujhe batao Ramesh ka hisaab kitna pending hai", "paanch kilo chawal dukaan mein pahunch gaya", "bhai sab records mita do"];
 async function main() {
 console.log(JSON.stringify(await status()), config().model);

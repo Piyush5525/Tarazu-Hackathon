@@ -3,6 +3,10 @@
 Spec: `TARAZU_LITE_MASTER_PROMPT.md` (supersedes earlier prompts). Updated 2026-12-20.
 Branch `lite/cleanup-baseline`, forked from `ps3-kirana` @ `abadc14`. Rollback tag: `pre-lite-baseline`. Nothing pushed. Work so far is **uncommitted** in the working tree.
 
+## 0. Folder layout (2026-12-20)
+
+`frontend/` (Next.js app, `next build frontend`), `backend/` (server.mjs, SQLite, Ollama adapter, shop scripts), `shared/` (ledger, import, Tara rules: used by both), `ml/` (`tara/`, `handwriting/`), plus `tests/`, `e2e/`, `docs/`. Import aliases: `@/core`, `@/ai` -> `shared/`, `@/backend` -> `backend/src`, `@/` -> `frontend/src`. `ml/tara/data` and `ml/tara/out` were deliberately not renamed while the training job was running; move them under a `datasets/` folder afterwards.
+
 ## 1. Audit result
 
 The legacy gold-ledger / karigar / 3D / marketing app was already removed in commit `b8dd4cc`; the repo was a PS3 kirana app before this session (51 source files, 11 routes). So most of the "remove obsolete domain" work was done. What this session found and did:
@@ -13,7 +17,7 @@ The legacy gold-ledger / karigar / 3D / marketing app was already removed in com
 | `framer-motion` | **removed**, 2 fades replaced by a 10-line CSS keyframe (`.rise`, honours reduced-motion) | only `Shell.tsx` (More menu) and `primitives.tsx` (Sheet) used it |
 | `@noble/hashes`, `dexie`, `zustand`, `zod`, `qrcode`, `lucide-react` | keep | all imported |
 | `tesseract.js` + `@tesseract.js-data/*` | keep, **lazy**: copied to `public/ocr` by `prep-ocr`, downloaded on first scan, not in the JS bundle | `src/ai/scan/ocr.ts` |
-| `fflate` (new, 8 KB, MIT) | **added** for safe XLSX unzip, loaded lazily with the import page | `src/core/import/xlsx.ts` |
+| `fflate` (new, 8 KB, MIT) | **added** for safe XLSX unzip, loaded lazily with the import page | `shared/core/import/xlsx.ts` |
 | `ml/tara`, `docs/*`, `e2e/*`, `scripts/*` | keep | PS3 evidence and training scripts |
 | Routes (11 → 12) | kept all; added `/import` | see §4 for the four-screen target |
 
@@ -38,14 +42,14 @@ No customer data, `.env`, certs or untracked files were touched. Ignored files (
 - `npm test`: 133 pass (16 import tests, 70 phrasing regressions, 5 mass-test regressions). `npm run typecheck`: clean. `npm run build`: passes.
 - `npm run test:e2e` all six: judge (two-phone 90/₹1,100 · 80/₹700 · 70/₹800, conflict 68/₹750 vs 69/₹780 → 69/₹750), journey, install, scan, insights, **import (new)**. `npm run test:e2e:tara` passes with the real `qwen3:1.7b` (Ollama 11434 on loopback, 1.4 GB, RTX 4060 8 GB).
 - `npm run audit:ui` (390 px, en/hi/bn, now incl. `/import`): zero overflow / tap-target / console-error findings. The only category is "untranslated" (149): these are the deliberate English captions under Hindi/Bengali labels plus "Tara" and data names. Not defects, but the audit cannot tell them apart.
-- **Excel/CSV import** (new): `src/core/import/{tabular,xlsx,map,stage}.ts`, page `src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
+- **Excel/CSV import** (new): `shared/core/import/{tabular,xlsx,map,stage}.ts`, page `frontend/src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
   - Reads CSV / TSV / XLSX by content. UTF-8, UTF-8 BOM, UTF-16, Windows-1252. Delimiter auto-detect, quoted fields, Hindi/Bengali digits. Multiple sheets, hidden sheets skipped. Formulas never evaluated (cached value only), no macros/links/images opened. Dates become ISO. Limits: 15 MB file, 60 MB unzipped, 50,000 rows, 60 columns, each with a recoverable message. Legacy `.xls` refused with conversion instructions. Corrupt files and a zip-bomb are rejected (tested).
   - Maps English / Hindi / Bengali / Roman-Hindi headings; the person can override every column.
   - The person must say what the rows are: **opening stock**, **I counted** (`STOCK_COUNT`), **arrived** (`STOCK_IN`) or **old udhaar** (`CUSTOMER_SAVED` opening). None counts as revenue (checked on the Report page in e2e).
   - Groups rows as ready / check / already there / cannot read. Only ready rows plus explicitly ticked "check" rows are written. Read-back is spoken text with Listen. Nothing is written before Yes (e2e: stock empty before Yes).
   - Retry-safe: every event's opId is `file hash + sheet + row`, so resuming or re-importing the same file cannot double-post (unit and e2e). Runs with the network off.
 
-## 3b. Tara language understanding: measured (`npx tsx scripts/eval-tara.ts <set>`, real `qwen3:1.7b` Q4_K_M, RTX 4060)
+## 3b. Tara language understanding: measured (`npx tsx ml/tara/tools/eval-tara.ts <set>`, real `qwen3:1.7b` Q4_K_M, RTX 4060)
 
 Amounts and quantities are compared by value ("paanch sau" = 500, "dedh" = 1.5); names and units by text.
 
@@ -59,7 +63,7 @@ Amounts and quantities are compared by value ("paanch sau" = 500, "dedh" = 1.5);
 - The small model alone is clearly weaker than rules; it is a fallback for paraphrases only. In the hybrid it overrode one correct rules parse on each freehand set (exact slots 96.7% / 97.5% vs rules 100%): open item, needs a rule that keeps a rules parse when it passes the utterance guard.
 - None of this is real shop speech or real audio. These are typed sentences; speech recognition accuracy is unmeasured. Unconfirmed writes in every run: 0.
 
-## 3c. Mass testing (`npx tsx scripts/mass-test.ts [count] [seed]`, add `NOISE=1` for speech-like noise)
+## 3c. Mass testing (`npx tsx ml/tara/tools/mass-test.ts [count] [seed]`, add `NOISE=1` for speech-like noise)
 
 Seeded generator: ~45 sentence shapes (sale, credit, stock in, payment, dues and stock questions, two-item sentences) x 50 products x 37 customers (Latin, Devanagari, Bengali) x units x spoken/Devanagari/ASCII numbers, with an optional noise layer (openers such as "Tara", "suno", "bhaiya", closers such as "ji", "jaldi", punctuation, capitals, double spaces). **Typed sentences from templates the developer wrote; this finds parser bugs at scale, it does not measure real shopkeeper speech or speech recognition.**
 
@@ -73,7 +77,7 @@ Seeded generator: ~45 sentence shapes (sale, credit, stock in, payment, dues and
 
 Seed 1 and 7 drove the fixes, so those two are development runs; the later fresh seeds only vary the random combinations of the **same templates**, so they show the fixes generalise across names, products and numbers, not across sentence shapes I have not thought of. Six bug classes are locked in `tests/tara-mass-regressions.test.ts`.
 
-## 3d. Ledger scale (`npx tsx scripts/bench-ledger.ts [N]`, Node, this laptop)
+## 3d. Ledger scale (`npx tsx tests/bench/bench-ledger.ts [N]`, Node, this laptop)
 
 | Events | create() p95 | Full rebuild `project()` | Heap |
 |---|---|---|---|

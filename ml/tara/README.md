@@ -7,7 +7,7 @@ Nothing here has been fine-tuned by us. No adapter exists yet. A trained adapter
 |---|---|---|
 | Dataset generator (seeded, deduped, split by entity set) | `gen_data.py` | run: 699 train / 137 held-out, synthetic only |
 | Hand-written paraphrases | `data/freehand.jsonl` | 30 rows, hand-written |
-| Prompted base model | `../../src/backend/tara-model.ts` | running, measured (see `docs/tara-eval-*.json`) |
+| Prompted base model | `../../backend/src/tara-model.ts` | running, measured (see `ml/tara/results/tara-eval-*.json`) |
 | LoRA training (PEFT, assistant-only labels) | `train_lora.py` | **written, not run** |
 | Adapter evaluation | `eval_adapter.py` | **written, not run** |
 
@@ -25,7 +25,7 @@ python train_lora.py --smoke           # 20 steps
 python train_lora.py --epochs 3        # add --resume to continue after interruption
 python eval_adapter.py --adapter out\lora\adapter
 ```
-Deploying a tuned model: merge (`peft` `merge_and_unload`), convert with llama.cpp `convert_hf_to_gguf.py`, quantise, `ollama create`, then re-run `npx tsx scripts/eval-tara.ts freehand` on the **deployed** artifact. Do not train an Ollama blob. Weights and datasets stay out of Git.
+Deploying a tuned model: merge (`peft` `merge_and_unload`), convert with llama.cpp `convert_hf_to_gguf.py`, quantise, `ollama create`, then re-run `npx tsx ml/tara/tools/eval-tara.ts freehand` on the **deployed** artifact. Do not train an Ollama blob. Weights and datasets stay out of Git.
 
 ## Limits to state honestly
 * The held-out set is template-generated; `heldout` rules numbers are **contaminated** because rules were fixed after inspecting its failures. Use `freehand` for an unbiased look.

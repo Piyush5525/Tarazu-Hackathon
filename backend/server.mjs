@@ -6,7 +6,7 @@ const dev = process.argv.includes("--dev");
 const port = Number(process.env.PORT || 3443), hostname = process.env.HOST || "0.0.0.0";
 const cert = path.join("certs", "server.pem"), key = path.join("certs", "server.key");
 const secure = fs.existsSync(cert) && fs.existsSync(key) && !process.env.TARAZU_HTTP;
-const app = next({ dev, hostname: "localhost", port, dir: process.cwd() });
+const app = next({ dev, hostname: "localhost", port, dir: path.resolve("frontend") });
 await app.prepare();
 const handle = app.getRequestHandler();
 const onReq = (req, res) => {

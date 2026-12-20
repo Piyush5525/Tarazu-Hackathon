@@ -1,8 +1,8 @@
 // Ledger scale benchmark on the real code: build N sales, time create() (per-event stamping), full rebuild project(), and insights.
-// Node only (no IndexedDB, no browser): browser save latency is measured separately. Run: npx tsx scripts/bench-ledger.ts [N]
-import { DeviceCore } from "../src/core/ledger/device";
-import { project } from "../src/core/ledger/project";
-import { lineTotal } from "../src/core/ledger/money";
+// Node only (no IndexedDB, no browser): browser save latency is measured separately. Run: npx tsx tests/bench/bench-ledger.ts [N]
+import { DeviceCore } from "../../shared/core/ledger/device";
+import { project } from "../../shared/core/ledger/project";
+import { lineTotal } from "../../shared/core/ledger/money";
 const N = Number(process.argv[2] ?? 10000);
 const d = new DeviceCore({ deviceId: "d1", deviceName: "bench", actorId: "u1", actorName: "Owner", role: "owner" }, () => 1);
 const P = 200, C = 300;

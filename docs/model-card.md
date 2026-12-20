@@ -6,7 +6,7 @@
 - Prompt: `tara-extract-v2`, tuned on 5 sentences from a smoke test.
 - Runs on loopback only. No cloud calls.
 
-## Evaluation (`docs/tara-eval-*.json`, `scripts/eval-tara.ts`)
+## Evaluation (`ml/tara/results/tara-eval-*.json`, `ml/tara/tools/eval-tara.ts`)
 | Set | n | Mode | Intent | Exact slots |
 |---|---|---|---|---|
 | held-out, synthetic | 137 | rules | 100% | 100% (**contaminated**: rules were fixed after seeing these failures) |

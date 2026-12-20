@@ -1,3 +1,3 @@
 @echo off
-powershell -ExecutionPolicy Bypass -File "%~dp0scripts\start-shop.ps1"
+powershell -ExecutionPolicy Bypass -File "%~dp0backend\scripts\start-shop.ps1"
 pause

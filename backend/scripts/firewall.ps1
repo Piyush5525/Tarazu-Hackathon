@@ -1,5 +1,5 @@
 # Opens ONE inbound port (default 3443) on the Private network profile, to the local subnet only. Run PowerShell as Administrator.
-# Remove later with:  .\scripts\firewall.ps1 -Remove
+# Remove later with:  .\backend\scripts\firewall.ps1 -Remove
 param([int]$Port = 3443, [switch]$Remove)
 $name = "Tarazu shop server $Port"
 if ($Remove) { Remove-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue; Write-Host "Removed '$name'"; exit }

@@ -1,8 +1,8 @@
 // Mass test of the offline Tara rules on thousands of generated utterances (seeded, reproducible).
 // Honest scope: these are TYPED sentences composed from templates and word pools written by the developer. They find parser
 // bugs at scale; they do NOT measure accuracy on real shopkeeper speech or on speech recognition. Run: npx tsx scripts/mass-test.ts [count] [seed]
-import { parseRules } from "../src/ai/tara/rules";
-import { amountPaise, quantityMilli } from "../src/ai/tara/normalize";
+import { parseRules } from "../../../shared/ai/tara/rules";
+import { amountPaise, quantityMilli } from "../../../shared/ai/tara/normalize";
 
 const N = Number(process.argv[2] ?? 6000), SEED = Number(process.argv[3] ?? 1);
 let st = SEED >>> 0 || 1;
