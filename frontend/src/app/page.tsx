@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, KeyRound, Laptop, Phone, QrCode, Smartphone, Store, UserPlus } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { otpRequest, otpVerify, pairCreate, pairJoin, useShop } from "@/core/ledger/client";
+import { otpRequest, otpVerify, pairCreate, pairCreateLocal, pairJoin, useShop } from "@/core/ledger/client";
+import { HelperConnect } from "@/components/retail/PeerConnect";
 import { Field, inputCls } from "@/components/retail/primitives";
 import { Speak } from "@/components/ui";
 import { Scene3D } from "@/components/motion";
 import OtpField, { OTP_LEN, type OtpPhase } from "@/components/auth/OtpField";
 
-type Mode = "pick" | "create" | "join" | "phone" | "code";
+type Mode = "pick" | "create" | "join" | "phone" | "code" | "peer";
 const spring = { type: "spring", stiffness: 300, damping: 30 } as const;
 
 export default function Home() {
@@ -33,6 +34,12 @@ export default function Home() {
     if (c === "wait_resend") return t({ en: "A code was just made. Wait a few seconds.", hi: "कोड अभी बना है। कुछ सेकंड रुको।", bn: "কোড এইমাত্র তৈরি হয়েছে। কয়েক সেকেন্ড অপেক্ষা করো।" });
     if (c === "slow_down") return t({ en: "Too many tries. Wait a minute.", hi: "बहुत बार कोशिश हुई। एक मिनट रुको।", bn: "অনেকবার চেষ্টা হয়েছে। এক মিনিট অপেক্ষা করো।" });
     return t({ en: "That did not work. Check the details.", hi: "नहीं हुआ। जानकारी जाँचो।", bn: "হয়নি। তথ্য দেখে নাও।" });
+  };
+
+  const goLocal = async () => {
+    setBusy(true); setErr(null);
+    try { await pairCreateLocal({ shopName: shop, ownerName: name, deviceName: dev || "Owner phone" }); }
+    catch (e) { setErr(errText(e)); setBusy(false); }
   };
 
   const go = async () => {
@@ -87,7 +94,16 @@ export default function Home() {
               <Field label={t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })}><input className={inputCls} value={dev} onChange={(e) => setDev(e.target.value)} placeholder={mode === "create" ? "Owner phone" : "Helper phone"} /></Field>
               {err && <p role="alert" className="font-semibold text-terracotta">{err}</p>}
               <button className="btn btn-yes btn-xl sheen" disabled={busy || !name.trim() || (mode === "create" ? !shop.trim() : code.trim().length < 6)} onClick={go}>{t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" })}</button>
+              {mode === "create" && <button className="btn btn-gold btn-xl" data-testid="start-local" disabled={busy || !name.trim() || !shop.trim()} onClick={goLocal}><Smartphone size={26} />{t({ en: "No computer: use this phone as the main phone", hi: "कंप्यूटर नहीं: इस फ़ोन को मुख्य फ़ोन बनाओ", bn: "কম্পিউটার নেই: এই ফোনকে মূল ফোন করো" })}</button>}
+              {mode === "join" && <button className="btn btn-gold btn-xl" data-testid="join-peer" disabled={!name.trim()} onClick={() => setMode("peer")}><Smartphone size={26} />{t({ en: "No computer: connect to the owner's phone", hi: "कंप्यूटर नहीं: मालिक के फ़ोन से जुड़ो", bn: "কম্পিউটার নেই: মালিকের ফোনের সঙ্গে জোড়ো" })}</button>}
             </div>
+          </motion.div>
+        )}
+
+        {mode === "peer" && (
+          <motion.div key="peer" className="grid gap-3" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={spring}>
+            <div className="flex items-center gap-3">{back("join")}<h1 className="text-3xl font-semibold">{t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })}</h1></div>
+            <div className="card grid gap-3 p-4"><HelperConnect join name={name} deviceName={dev || "Helper phone"} /></div>
           </motion.div>
         )}
 
