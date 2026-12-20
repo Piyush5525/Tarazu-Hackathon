@@ -1,20 +1,108 @@
-# Tarazu — the shop book that works without internet
+<div align="center">
 
-Hack the Heights 2026 · Problem Statement 3: *The App That Works Without Internet*
+<img src="docs/readme/hero.svg" alt="Tarazu: the shop book that works without internet" width="100%"/>
+
+**Hack the Heights 2026 · Problem Statement 3 — *The App That Works Without Internet***
+
+![offline first](https://img.shields.io/badge/offline-first-1B1A17?style=for-the-badge)
+![local AI only](https://img.shields.io/badge/AI-local%20only-C9962B?style=for-the-badge)
+![languages](https://img.shields.io/badge/EN%20%C2%B7%20%E0%A4%B9%E0%A4%BF%20%C2%B7%20%E0%A6%AC%E0%A6%BE-2E8B57?style=for-the-badge)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+
+[Quick start](#quick-start-windows-shop-computer) · [How it works](#how-it-works) · [The judge scenario](#the-judge-scenario) · [Tests](#tests) · [Honest status](#honest-status) · [Docs](#docs)
+
+</div>
+
+---
 
 An owner and a helper run one kirana shop from two cheap Android phones. Both can **sell, add stock, give udhaar, take payments and correct entries with no internet**. When they reconnect, both phones show the same reconciled book. Nothing is counted twice, and when two people disagree about the same number, the owner sees both sides and decides.
 
+<img src="docs/readme/characters.svg" alt="Owner and helper at the counter, each with a phone, linked without internet" width="100%"/>
+
 ## What it does
-- **Counter:** four big actions: Sale, Stock in, Gave credit, Payment received. Every save is read back first ("Is this right?") and listed in History.
-- **Works offline:** installable PWA, data in IndexedDB on the phone. Phones sync through the shop laptop over the local network (no cloud).
-- **Reconciles safely:** immutable events, vector-clock causality, movements merge exactly once, competing counts are kept side by side, duplicate payments and oversold items are flagged (never silently fixed).
-- **Tara Local:** type or speak "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". A small local model (Ollama `qwen3:1.7b`) or on-phone rules understand it, you check a preview, and only then is it saved. The app works fully with the model off.
-- **Scan a paper page:** photograph a written or printed list ("Maggi 3 / Sugar 2 kg"), the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi and Bengali), matches the items to your stock, and shows every line for you to fix before anything is saved. The photo never leaves the phone.
-- **Report page:** today's and this week's sales, what is selling well, what is not selling, what may run out soon (with how much to order) and who owes you the most. Plain arithmetic on your own entries, labelled as estimates.
-- **Login with email or mobile + password (no codes):** the owner makes an account when starting the shop; the owner then adds each helper under Phones & backup → Add a helper (name, email or mobile, password). On a new phone, log in with it. Passwords are stored only as salted scrypt hashes on the shop computer; 8 wrong tries lock that account for 5 minutes. A helper who forgot the password gets a new one from the owner. (The no-computer mode still pairs phones with its one-time connect code.)
-- **Look and feel:** the same ivory, gold and ink colours with frosted-glass cards, small three.js scenes on each screen (still frame on weak phones and with reduced motion, loaded only when shown, cached for offline), and Framer Motion transitions and scroll reveals.
-- **"While you were away":** each phone is told what the other person added and who they are.
-- **Hindi, English, Bengali** (Bengali is complete on the counter; see limitations).
+
+| | |
+|---|---|
+| **Counter** | Four big actions: Sale, Stock in, Gave credit, Payment received. Every save is read back first ("Is this right?") and listed in History. |
+| **Works offline** | Installable PWA, data in IndexedDB on the phone. Phones sync through the shop computer on the local network (no cloud). |
+| **Reconciles safely** | Immutable events, vector-clock causality, movements merge exactly once, competing counts are kept side by side, duplicate payments and oversold items are flagged (never silently fixed). |
+| **Tara Local** | Type or speak "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". A small local model (Ollama `qwen3:1.7b`) or on-phone rules understand it, you check a preview, and only then is it saved. The app works fully with the model off. |
+| **Scan a paper page** | Photograph a written or printed list; the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi, Bengali), matches items to your stock and shows every line for you to fix before anything is saved. The photo never leaves the phone. |
+| **Report page** | Today and this week's sales, what sells, what does not, what may run out soon, who owes you most. Plain arithmetic on your own entries, labelled as estimates. |
+| **Login** | Email or mobile + password (no codes). The owner creates the account, then adds each helper under Phones & backup. Passwords are salted scrypt hashes on the shop computer; 8 wrong tries lock that account for 5 minutes. (No-computer mode still pairs phones with a one-time connect code.) |
+| **Look and feel** | Ivory, gold and ink with frosted-glass cards, small **three.js** scenes on screens (still frame on weak phones and with reduced motion, loaded only when shown, cached offline) and **Framer Motion** transitions and scroll reveals. |
+| **While you were away** | Each phone is told what the other person added and who they are. |
+| **Languages** | Hindi, English, Bengali (Bengali is complete on the counter; see limitations). |
+
+> The 3D scenes and Framer Motion live in the app itself (`frontend/src/components/three`, `motion.tsx`). GitHub does not run scripts in a README, so the pictures on this page are hand-made animated SVG.
+
+## How it works
+
+### One shop, two phones, one true book
+```mermaid
+flowchart LR
+  subgraph Owner["Owner phone"]
+    OA[Counter UI] --> OE[(Events in IndexedDB)]
+    OE --> OP[project events -> book]
+  end
+  subgraph Helper["Helper phone"]
+    HA[Counter UI] --> HE[(Events in IndexedDB)]
+    HE --> HP[project events -> book]
+  end
+  OE <-->|Wi-Fi to shop computer| S[(Shop computer<br/>SQLite + checks)]
+  HE <-->|Wi-Fi to shop computer| S
+  OE <-.->|Bluetooth / Wi-Fi Direct<br/>signed, no internet| HE
+  S -.->|optional, later| C[Cloud copy]
+  classDef n fill:#FBF6EA,stroke:#C9962B,color:#1B1A17;
+  class OA,OE,OP,HA,HE,HP,S,C n;
+```
+
+### Every number goes through one safe path
+```mermaid
+flowchart TD
+  A[Person speaks, types or taps] --> B{Tara Local<br/>rules or local model}
+  B -->|a sentence becomes a JSON parse only| C[Validate]
+  C --> D[Preview: Is this right?]
+  D -->|green yes| E[Ledger builds the event<br/>integer paise and base units]
+  D -->|red no| X[Nothing is written]
+  E --> F[Sign with the phone's key]
+  F --> G[(Append-only event log)]
+  G --> H[project = pure function of the events]
+  H --> I[Stock, udhaar, reports]
+  style X fill:#f8d7d3,stroke:#c0392b
+  style E fill:#d8efe1,stroke:#2E8B57
+```
+The model **never does arithmetic and never writes**. Every figure comes from `shared/core/ledger`.
+
+### Offline, then reconnect
+```mermaid
+sequenceDiagram
+  autonumber
+  participant O as Owner phone
+  participant H as Helper phone
+  participant S as Shop computer
+  Note over O,H: Both offline
+  O->>O: sells 10 on credit
+  H->>H: sells 20 cash, takes Rs 300
+  Note over O,H: Back on Wi-Fi
+  O->>S: push signed events
+  H->>S: push signed events
+  S-->>O: pull helper's events
+  S-->>H: pull owner's events
+  Note over O,H: Same book on both, nothing counted twice
+  O->>O: competing counts stay side by side until the owner resolves
+```
+
+### Conflicts are never hidden
+```mermaid
+flowchart LR
+  P[Two people edit the same absolute number] --> K[Both versions kept side by side]
+  K --> O{Owner decides}
+  O -->|RESOLUTION event| R[One agreed value, history kept]
+  H[A helper] -. cannot resolve .-> K
+```
 
 ## Quick start (Windows shop computer)
 ```powershell
@@ -26,6 +114,9 @@ On each phone (same hotspot/Wi-Fi): open the `https://…` address, install the 
 The first time on a phone, **Scan page → Get scanner** downloads the reader (about 7 MB) from the shop computer; after that scanning needs no internet.
 
 Optional local model: `backend/scripts/setup-ollama.ps1`, then `ollama pull qwen3:1.7b` (~1.4 GB, kept out of Git).
+
+## Backend (shop computer)
+Ed25519-signed events, per-person rights enforced on the server, relay through a phone with internet, live updates (SSE with long-poll fallback), automatic SQLite snapshots with verified restore, schema migrations with a safety copy. Contract: [docs/openapi.yaml](docs/openapi.yaml). Nearby (Bluetooth / Wi-Fi) sync is implemented and simulated in tests; it has **not** been run between two physical phones yet.
 
 ## The judge scenario
 Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on credit, helper sells 20 cash and collects ₹300. After reconnecting both show **70 packets, ₹800 due, sales ₹300, cash ₹500**. Competing counts (68 / ₹750 vs 69 / ₹780) wait for the owner, who resolves to 69 / ₹750. Script: [docs/judge-script.md](docs/judge-script.md). Automated: `node e2e/judge.mjs`.
