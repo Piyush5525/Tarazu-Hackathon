@@ -1,5 +1,6 @@
 // Strict validation of every event, used by the server before storing and by restore/import on the phone.
 import { z } from "zod";
+import { permissionCheck } from "./permissions";
 import type { Ev, Role } from "./types";
 
 const int = z.number().int().safe();
@@ -36,6 +37,8 @@ export const EvSchema = z.object({
   v: z.literal(1), id: z.string().min(8).max(64), opId: z.string().min(8).max(64), deviceId: z.string().min(4).max(64), seq: int.min(1),
   actorId: z.string().min(4).max(64), actorName: str(60), actorRole: z.enum(["owner", "helper"]), deviceName: str(60),
   at: int.min(0), vv: z.record(z.string().max(64), int.min(0)), reason: opt(300), data: DataSchema,
+  /** Ed25519 signature of the event (see shared/core/sync/crypto.ts). sig covers the view a helper may hold; sigx covers the full event when it holds owner-only data. */
+  sig: z.string().regex(/^[0-9a-f]{128}$/).optional(), sigx: z.string().regex(/^[0-9a-f]{128}$/).optional(),
 }).strict().refine((e) => e.vv[e.deviceId] === e.seq, "vv must contain own seq");
 
 export const parseEv = (x: unknown): { ok: true; ev: Ev } | { ok: false; error: string } => {
@@ -44,8 +47,9 @@ export const parseEv = (x: unknown): { ok: true; ev: Ev } | { ok: false; error: 
 };
 
 /** What each role may write. Final dispute decisions and cost data are owner-only. */
-export function allowed(role: Role, ev: Ev): string | null {
+export function allowed(role: Role, ev: Ev, denied: readonly string[] = []): string | null {
   const d = ev.data;
+  const p = permissionCheck(role, denied, d.k); if (p) return p;
   if (d.k === "RESOLUTION" && role !== "owner") return "only the owner can decide a dispute";
   if (role === "helper") {
     if (d.k === "PRODUCT_SAVED" && d.costPaise !== undefined) return "cost price is owner-only";
