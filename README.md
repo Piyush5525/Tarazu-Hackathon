@@ -167,6 +167,13 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 
 **Unavailable right now:** custom handwriting recognition is suspended (plan and findings: [docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)); the Scan page uses Tesseract and every line is checked by a person. The Tara model (Ollama) is optional.
 
+## Team
+
+| | |
+|---|---|
+| [**Piyush5525**](https://github.com/Piyush5525) | Project owner |
+| [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
+
 ## Docs
 [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
