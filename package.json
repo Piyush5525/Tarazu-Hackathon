@@ -13,6 +13,7 @@
     "test:model": "tsx ml/tara/tools/model-smoke.ts",
     "test:e2e": "node e2e/judge.mjs && node e2e/journey.mjs && node e2e/install.mjs && node e2e/scan.mjs && node e2e/insights.mjs && node e2e/import.mjs",
     "test:api": "node e2e/api-contract.mjs",
+    "test:https": "node e2e/https-check.mjs",
     "test:e2e:tara": "node e2e/tara.mjs",
     "audit:ui": "node e2e/audit.mjs",
     "icons": "node frontend/scripts/make-icons.mjs",

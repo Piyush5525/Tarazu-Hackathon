@@ -37,8 +37,10 @@ Server configuration (all optional, see `.env.example`): `PORT`, `HOST`, `TARAZU
 | Command | Needs | Notes |
 |---|---|---|
 | `npm run typecheck` | nothing | |
-| `npm test` | nothing | 63 tests; the `tara-freehand` suite is skipped because its two data files were lost (see docs/lite-progress.md) |
+| `npm test` | nothing | 71 tests (63 without a build); the `tara-freehand` suite is skipped because its two data files were lost (see docs/lite-progress.md) |
 | `npm run test:api` | `npm run build` | 34 HTTP checks, no browser |
+| `npm test` (also) | `npm run build` | `tests/backend-http.test.ts`: real server + SQLite file + the production sync cycle over HTTP: offline on both phones then reconnect, helper never gets cost data, lost ack, server killed and restarted, concurrent pushes, throughput, revoke. Skipped, visibly, when there is no build |
+| `npm run test:https` | `npm run cert`, `npm run build` | private CA + server certificate; checks that certificate verification stays on and that private keys are not downloadable |
 | `npm run test:e2e` | `npm run build`, Chrome | judge scenario, journey, install check, scan, insights, import (about 5 minutes) |
 | `npm run test:e2e:tara` | Ollama with `qwen3:1.7b` | not run in CI-less setups; honest fallback when the model is off |
 | `npm run audit:ui` | `npm run build`, Chrome | after any UI change |
