@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Tarazu shop-server API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     The HTTP API of the shop computer (Next.js route handlers in `frontend/src/app/api`, storage in `backend/src/store.ts`).
     Phones keep the book in IndexedDB and talk to this server only to pair, sync and (optionally) parse a sentence with Tara.
@@ -27,6 +27,8 @@ tags:
     description: Append-only event log
   - name: tara
     description: Language understanding (optional local model)
+  - name: v1
+    description: "Phase 1 additions: device keys, relay, permissions, reports, conflicts, backups. Verified by tests/backend-v1-http.test.ts"
 components:
   securitySchemes:
     deviceToken:
@@ -267,3 +269,136 @@ paths:
           content: { application/json: { schema: { type: object, properties: { source: { type: string, enum: [rules, model, model-rejected, unavailable] }, parsed: { $ref: "#/components/schemas/Parsed" }, confident: { type: boolean }, reason: { type: string }, problems: { type: array, items: { type: string } }, meta: { type: object } } } } }
         "400": { description: "`empty`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { description: "`no_token` or `bad_token` (this route returns only `{error}`)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/server-key:
+    get:
+      tags: [v1]
+      summary: "The server's public signing key; it verifies relayed acknowledgements and pull pages"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+  /api/v1/directory:
+    get:
+      tags: [v1]
+      summary: "Shop directory: each phone's public key, role, removed flag and switched-off abilities. Needed to verify a nearby phone with no server"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+  /api/v1/devices/key:
+    post:
+      tags: [v1]
+      summary: "Register this phone's Ed25519 public key (hex). Once only; a different key later is 409 key_exists"
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {publicKey: {type: string, pattern: '^[0-9a-f]{64}$'}}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '400': {description: "bad_input"}
+        '409': {description: "key_exists"}
+  /api/v1/members:
+    get:
+      tags: [v1]
+      summary: "List people with their switched-off abilities"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: owner_only}
+  /api/v1/members/permissions:
+    post:
+      tags: [v1]
+      summary: "Owner switches helper abilities off (sell, stock_in, stock_adjust, stock_count, give_credit, receive_payment, set_balance, reverse, edit_product, edit_customer). The owner cannot be restricted"
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {memberId: {type: string}, denied: {type: array, items: {type: string}}}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: owner_only}
+        '400': {description: "bad_input or owner_unrestricted"}
+        '404': {description: "no_such_member"}
+  /api/v1/activity:
+    get:
+      tags: [v1]
+      summary: "Owner's activity history: who paired, removed, changed permissions, relayed, backed up"
+      security: [{bearer: []}]
+      parameters:
+        - {name: limit, in: query, schema: {type: integer}}
+        - {name: before, in: query, schema: {type: integer}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: owner_only}
+  /api/v1/relay/push:
+    post:
+      tags: [v1]
+      summary: "A nearby phone forwards ANOTHER phone's entries. Each entry is judged by its origin phone's signature, never by the relay. Returns acknowledgements with a server proof. An entry forwarded more than once (hops over 1) is rejected"
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {events: {type: array, maxItems: 500}}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '400': {description: "bad_batch"}
+  /api/v1/relay/pull:
+    post:
+      tags: [v1]
+      summary: "Pull on behalf of another phone. The page is sealed to that phone's key and signed by the server, so the relay cannot read it"
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {forDeviceId: {type: string}, after: {type: integer}, limit: {type: integer}}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '404': {description: "no_such_device"}
+        '409': {description: "no_key"}
+  /api/v1/reports:
+    get:
+      tags: [v1]
+      summary: "Business report from the full event set. Cost, valuation and profit only for the owner; profit is null for a helper"
+      security: [{bearer: []}]
+      parameters:
+        - {name: from, in: query, schema: {type: integer}}
+        - {name: to, in: query, schema: {type: integer}}
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+  /api/v1/conflicts:
+    get:
+      tags: [v1]
+      summary: "Open and settled conflicts exactly as the phones compute them"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+  /api/v1/backups:
+    get:
+      tags: [v1]
+      summary: "List server backups"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: owner_only}
+    post:
+      tags: [v1]
+      summary: "Create a consistent snapshot of the server database now"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: owner_only}
