@@ -51,3 +51,12 @@ Real-phone behaviour is **not verified** (checklist: [two-phone-checklist.md](tw
 - Tara language model: optional; the app works with the rules parser alone. Verified 2026-12-20 with the real `qwen3:1.7b` (Ollama on 127.0.0.1 only): `npm run test:model` (smoke) and `npm run test:e2e:tara` (preview, cancel writes nothing, confirm writes once, honest fallback with the model off) both pass.
 - Not verified on physical Android phones, nor the certificate install on a phone. What *was* verified from the laptop: TLS with the private CA on every LAN address (172.16.5.140, 192.168.137.1, localhost), certificate checks stay on, private keys not downloadable (`npm run test:https`). See the pre-flight notes in [two-phone-checklist.md](two-phone-checklist.md).
 - No accounts or passwords: identity is a per-phone device token created by pairing. No cloud sync by design.
+
+## Database versions and backups (backend)
+
+- The SQLite schema is versioned with `PRAGMA user_version` (`MIGRATIONS` in `backend/src/store.ts`). To change the schema, **append** a new entry; never edit one that has shipped. Each step runs in a transaction. A database from before versioning (version 0) upgrades in place with its data. A database from a **newer** build is refused, not changed.
+- The shop computer holds the only shared copy of the book, so it backs itself up: a consistent snapshot (`VACUUM INTO`, safe while phones sync) 30 s after start, every 6 h, and on a clean stop (Ctrl+C / SIGTERM), into `data/backups/tarazu-YYYYMMDD-HHMMSS.sqlite`. The newest 14 are kept (`TARAZU_BACKUP_KEEP`). Turn off with `TARAZU_NO_BACKUP=1`.
+- Manual backup: `node backend/scripts/backup.mjs`.
+- Restore: stop the server, delete `data/tarazu.sqlite-wal` and `-shm`, copy a snapshot over `data/tarazu.sqlite`, start the server. Phones keep their own copy of every event, so after a restore they re-send anything newer than the snapshot.
+- Tests: `tests/store-migrations.test.ts` (version stamp, legacy upgrade, newer-version refusal, snapshot of a live DB, pruning).
+- Not verified: restore under a real power cut, and a restore followed by a real two-phone resync (the idempotent push is covered by the lost-ack test).
