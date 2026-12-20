@@ -167,6 +167,23 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 
 **Unavailable right now:** custom handwriting recognition is suspended (plan and findings: [docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)); the Scan page uses Tesseract and every line is checked by a person. The Tara model (Ollama) is optional.
 
+## Pitch deck
+
+**[Download the 10-slide pitch deck (PowerPoint)](docs/pitch/Tarazu-Pitch-Deck.pptx)** · Hack the Heights 2026, Problem Statement 3.
+
+| Slide | What it covers |
+|---|---|
+| 1-2 | Tarazu in one line; the problem: one shop, two phones, patchy internet |
+| 3-4 | The four-button counter; every save checked by a person |
+| 5 | Works offline: installable app, sync through the shop computer, signed entries |
+| 6 | The judge scenario run in a real browser: 70 packets, Rs 800 due, Rs 300 sales, Rs 500 cash |
+| 7 | Conflicts are never hidden; only the owner decides |
+| 8 | Local AI, no cloud: Tara Local and Scan a page |
+| 9 | The owner's report and private-by-design cost data |
+| 10 | What is tested, the stack, and what is still left |
+
+> GitHub shows a download link for `.pptx` files rather than a preview. Open it in PowerPoint, Keynote or Google Slides. The test counts on slide 10 were true when the deck was made and may differ from the current suite.
+
 ## Team
 
 | | |
@@ -175,7 +192,7 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Pitch deck](docs/pitch/Tarazu-Pitch-Deck.pptx) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```
