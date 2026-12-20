@@ -21,6 +21,27 @@ An owner and a helper run one kirana shop from two cheap Android phones. Both ca
 
 <img src="docs/readme/characters.svg" alt="Owner and helper at the counter, each with a phone, linked without internet" width="100%"/>
 
+## See it
+
+<div align="center">
+<img src="docs/readme/app-flow.gif" alt="Animated walkthrough: counter, sale quantity, payment, read-back, saved, udhaar, report" width="300"/>
+
+*A real sale, frame by frame: pick the item, type the quantity, choose credit, read it back, save. Frames captured from the production build at 390 px.*
+</div>
+
+<img src="docs/readme/gallery.jpg" alt="Counter, Stock, Udhaar, Report, History and Scan screens" width="100%"/>
+
+*Counter, Stock, Udhaar, Report, History, Scan. Each page has its own small 3D picture: a golden scale, stacked stock, an open ledger, a bar chart, a tray of entries, a paper on a clipboard. Names and numbers are demo data made for these captures.*
+
+### The design language
+Dark ink with a gold glow for entry, ivory paper with gold for work. Big tap targets, icon plus label, read-back before every save, big green yes and red no, a Listen button on anything he must understand.
+
+<img src="docs/readme/app-login.jpg" alt="Login and start-my-shop screens in the dark gold style" width="100%"/>
+
+<img src="docs/readme/app-screens.jpg" alt="Counter, Stock, Udhaar, Report, Needs a decision, History, Scan, Phones and backup, Tara, and the Bengali counter" width="100%"/>
+
+<img src="docs/readme/languages.jpg" alt="The counter in English, Hindi and Bengali" width="100%"/>
+
 ## What it does
 
 | | |
@@ -39,6 +60,8 @@ An owner and a helper run one kirana shop from two cheap Android phones. Both ca
 > The 3D scenes and Framer Motion live in the app itself (`frontend/src/components/three`, `motion.tsx`). GitHub does not run scripts in a README, so the pictures on this page are hand-made animated SVG.
 
 ## How it works
+
+<img src="docs/readme/workflow-3d.svg" alt="Isometric workflow: say or tap, read-back, ledger, sync, shop computer" width="100%"/>
 
 ### One shop, two phones, one true book
 ```mermaid

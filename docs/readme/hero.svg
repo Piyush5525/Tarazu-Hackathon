@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-label="Tarazu: two phones syncing a shop book without internet">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBF6EA"/><stop offset="1" stop-color="#F1E3BF"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1a14"/><stop offset="1" stop-color="#0e0d0a"/></linearGradient><radialGradient id="glow" cx=".78" cy=".35" r=".6"><stop offset="0" stop-color="#C9962B" stop-opacity=".45"/><stop offset="1" stop-color="#C9962B" stop-opacity="0"/></radialGradient>
   <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8C05A"/><stop offset="1" stop-color="#B98419"/></linearGradient>
   <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2823"/><stop offset="1" stop-color="#4a463d"/></linearGradient>
   <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#F4E9CC"/></linearGradient>
@@ -17,17 +17,17 @@
     <polygon points="22,172 108,147 108,186 22,211" fill="#2E8B57"/>
   </g>
 </defs>
-<rect width="1200" height="500" fill="url(#bg)"/>
+<rect width="1200" height="500" fill="url(#bg)"/><rect width="1200" height="500" fill="url(#glow)"/>
 <g opacity=".5" fill="none" stroke="#C9962B" stroke-width="1.2">
   <circle cx="1080" cy="80" r="150"><animate attributeName="r" values="150;170;150" dur="7s" repeatCount="indefinite"/></circle>
   <circle cx="1080" cy="80" r="100"/><circle cx="90" cy="400" r="120"/>
 </g>
-<text x="64" y="150" font-family="Georgia,'Times New Roman',serif" font-size="92" font-weight="700" fill="#1B1A17">Tarazu</text>
+<text x="64" y="150" font-family="Georgia,'Times New Roman',serif" font-size="92" font-weight="700" fill="#F6E7B8">Tarazu</text>
 <rect x="68" y="168" width="150" height="6" rx="3" fill="url(#gold)"><animate attributeName="width" values="40;210;150" dur="2.4s" fill="freeze"/></rect>
-<text x="66" y="222" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#3b372d">The shop book that works without internet</text>
-<text x="66" y="266" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="22" fill="#6b6556">Sales · Stock · Udhaar · Payments</text>
+<text x="66" y="222" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="30" fill="#F3EBD6">The shop book that works without internet</text>
+<text x="66" y="266" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="22" fill="#B9AE92">Sales · Stock · Udhaar · Payments</text>
 <g font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="17" font-weight="600">
-  <rect x="66" y="302" width="150" height="38" rx="19" fill="#1B1A17"/><text x="141" y="327" text-anchor="middle" fill="#FBF6EA">Offline-first</text>
+  <rect x="66" y="302" width="150" height="38" rx="19" fill="#2a2823" stroke="#C9962B"/><text x="141" y="327" text-anchor="middle" fill="#F6E7B8">Offline-first</text>
   <rect x="228" y="302" width="150" height="38" rx="19" fill="url(#gold)"/><text x="303" y="327" text-anchor="middle" fill="#1B1A17">Local AI only</text>
   <rect x="390" y="302" width="190" height="38" rx="19" fill="#2E8B57"/><text x="485" y="327" text-anchor="middle" fill="#fff">EN · हिन्दी · বাংলা</text>
 </g>
@@ -40,10 +40,10 @@
   <path d="M930,290 C 890,340 850,330 830,290"><animate attributeName="stroke-dashoffset" values="0;34" dur="1.2s" repeatCount="indefinite"/></path>
 </g>
 <g transform="translate(884,92)" font-family="Segoe UI,Helvetica,Arial,sans-serif">
-  <circle r="26" fill="#FBF6EA" stroke="#1B1A17" stroke-width="3"/>
-  <path d="M-12,2 q12,-14 24,0 M-7,8 q7,-8 14,0" stroke="#1B1A17" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <circle cy="15" r="2.6" fill="#1B1A17"/><line x1="-20" y1="22" x2="20" y2="-20" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
+  <circle r="26" fill="#1c1a14" stroke="#F6E7B8" stroke-width="3"/>
+  <path d="M-12,2 q12,-14 24,0 M-7,8 q7,-8 14,0" stroke="#F6E7B8" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cy="15" r="2.6" fill="#F6E7B8"/><line x1="-20" y1="22" x2="20" y2="-20" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>
 </g>
-<text x="690" y="470" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="16" fill="#6b6556">Owner phone</text>
-<text x="940" y="490" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="16" fill="#6b6556">Helper phone</text>
+<text x="690" y="470" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="16" fill="#B9AE92">Owner phone</text>
+<text x="940" y="490" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="16" fill="#B9AE92">Helper phone</text>
 </svg>
