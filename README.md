@@ -74,3 +74,7 @@ ml/                models and data (nothing here ships to phones)
 tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   architecture, progress, research kit
 ```
 Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, Ollama.
+
+## No computer needed (owner's phone is the server)
+
+The owner can start the shop on a phone ("No computer: use this phone as the main phone") and the helper's phone connects straight to it over a direct phone-to-phone link, with no internet and no computer. Tested end to end in `npm run test:peer` (two browser profiles, zero server calls) and `tests/hub.test.ts`; **not yet tried on real phones**. Limits and what is untested: [docs/no-computer-mode.md](docs/no-computer-mode.md).

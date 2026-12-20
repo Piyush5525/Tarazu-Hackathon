@@ -22,7 +22,7 @@ export async function phone(browser, name) {
   page.on("pageerror", (e) => console.log(`[${name}] pageerror`, e.message));
   return { ctx, page, name };
 }
-export const launch = () => chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+export const launch = (args = []) => chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args });
 export const btn = (page, re) => page.getByRole("button", { name: re }).first();
 export async function keys(page, digits) { for (const d of digits) await page.locator(`button[aria-label="${d}"]`).click(); }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
