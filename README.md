@@ -169,20 +169,43 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 
 ## Pitch deck
 
-**[Download the 10-slide pitch deck (PowerPoint)](docs/pitch/Tarazu-Pitch-Deck.pptx)** · Hack the Heights 2026, Problem Statement 3.
+<div align="center">
 
-| Slide | What it covers |
-|---|---|
-| 1-2 | Tarazu in one line; the problem: one shop, two phones, patchy internet |
-| 3-4 | The four-button counter; every save checked by a person |
-| 5 | Works offline: installable app, sync through the shop computer, signed entries |
-| 6 | The judge scenario run in a real browser: 70 packets, Rs 800 due, Rs 300 sales, Rs 500 cash |
-| 7 | Conflicts are never hidden; only the owner decides |
-| 8 | Local AI, no cloud: Tara Local and Scan a page |
-| 9 | The owner's report and private-by-design cost data |
-| 10 | What is tested, the stack, and what is still left |
+<img src="docs/pitch/slideshow.gif" alt="Auto-playing slideshow of the 10 pitch slides" width="100%"/>
 
-> GitHub shows a download link for `.pptx` files rather than a preview. Open it in PowerPoint, Keynote or Google Slides. The test counts on slide 10 were true when the deck was made and may differ from the current suite.
+*The deck plays right here (a new slide every 3.5 seconds). No download needed.*
+
+[**Open as PDF**](docs/pitch/Tarazu-Pitch-Deck.pdf) (GitHub's viewer, slide by slide) · [PowerPoint file](docs/pitch/Tarazu-Pitch-Deck.pptx)
+
+</div>
+
+<details>
+<summary><b>Read every slide here (click to open, 10 slides)</b></summary>
+<br/>
+
+<img src="docs/pitch/slides/slide-01.jpg" alt="Slide 1: The Tarazu idea" width="100%"/>
+
+<img src="docs/pitch/slides/slide-02.jpg" alt="Slide 2: The problem" width="100%"/>
+
+<img src="docs/pitch/slides/slide-03.jpg" alt="Slide 3: The counter" width="100%"/>
+
+<img src="docs/pitch/slides/slide-04.jpg" alt="Slide 4: Every save is checked" width="100%"/>
+
+<img src="docs/pitch/slides/slide-05.jpg" alt="Slide 5: Works offline" width="100%"/>
+
+<img src="docs/pitch/slides/slide-06.jpg" alt="Slide 6: The judge scenario" width="100%"/>
+
+<img src="docs/pitch/slides/slide-07.jpg" alt="Slide 7: Conflicts are never hidden" width="100%"/>
+
+<img src="docs/pitch/slides/slide-08.jpg" alt="Slide 8: Local AI, no cloud" width="100%"/>
+
+<img src="docs/pitch/slides/slide-09.jpg" alt="Slide 9: For the owner" width="100%"/>
+
+<img src="docs/pitch/slides/slide-10.jpg" alt="Slide 10: Built, tested, honest" width="100%"/>
+
+</details>
+
+> The test counts on slide 10 were true when the deck was made and may differ from the current suite.
 
 ## Team
 
@@ -192,7 +215,7 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Pitch deck](docs/pitch/Tarazu-Pitch-Deck.pptx) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Pitch deck](#pitch-deck) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```
