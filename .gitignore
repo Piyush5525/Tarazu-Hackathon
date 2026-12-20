@@ -23,7 +23,8 @@ frontend/public/ocr/
 ml/tara/data/mass.jsonl
 ml/tara/out_std*.txt
 # handwriting datasets, checkpoints and exported models are large or private: keep the folders, not the contents
-ml/handwriting/datasets/raw/*/*
+ml/handwriting/datasets/raw/**
+!ml/handwriting/datasets/raw/**/
 ml/handwriting/datasets/processed/*
 ml/handwriting/checkpoints/*
 ml/handwriting/exported_models/*
