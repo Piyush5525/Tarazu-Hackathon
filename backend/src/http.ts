@@ -22,14 +22,23 @@ export function rateLimit(req: Request, limit = Number(process.env.TARAZU_RATE_L
   if (!b || now >= b.reset) { if (buckets.size > 5000) for (const [k, v] of buckets) if (now >= v.reset) buckets.delete(k); buckets.set(key, { n: 1, reset: now + 60_000 }); return; }
   if (++b.n > limit) throw new ApiError(429, "rate_limited", "too many requests; try again in a minute");
 }
+/** One JSON line per request (method, path, status, ms). Never the token, body or query string. TARAZU_LOG=off silences it. */
+function log(req: Request, status: number, t0: number, code?: string) {
+  if (process.env.TARAZU_LOG === "off") return;
+  let path = "?"; try { path = new URL(req.url).pathname; } catch { /* keep ? */ }
+  console.log(JSON.stringify({ t: new Date().toISOString(), m: req.method, p: path, s: status, ms: Date.now() - t0, ...(code ? { e: code } : {}) }));
+}
 export async function run(req: Request, fn: () => unknown | Promise<unknown>) {
+  const t0 = Date.now();
   try {
     rateLimit(req);
     guard(req);
-    return NextResponse.json(await fn(), { headers: { "cache-control": "no-store" } });
+    const out = NextResponse.json(await fn(), { headers: { "cache-control": "no-store" } });
+    log(req, 200, t0); return out;
   } catch (e) {
-    if (e instanceof ApiError) return NextResponse.json({ error: e.code, message: e.message }, { status: e.status, headers: { "cache-control": "no-store" } });
-    console.error("[api]", e);
+    if (e instanceof ApiError) { log(req, e.status, t0, e.code); return NextResponse.json({ error: e.code, message: e.message }, { status: e.status, headers: { "cache-control": "no-store" } }); }
+    console.error(JSON.stringify({ t: new Date().toISOString(), level: "error", where: "api", message: e instanceof Error ? e.message : String(e) }));
+    log(req, 500, t0, "server_error");
     return NextResponse.json({ error: "server_error" }, { status: 500, headers: { "cache-control": "no-store" } });
   }
 }

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { permissionCheck } from "./permissions";
 import type { Ev, Role } from "./types";
+import { canSee, type Policy } from "./permissions";
 
 const int = z.number().int().safe();
 const nn = int.min(0).max(1_000_000_000_000);
@@ -14,7 +15,10 @@ const product = z.object({
   k: z.literal("PRODUCT_SAVED"), productId: id, name: str(80), nameHi: opt(80), sku: opt(40), aliases: z.array(str(60)).max(30),
   baseUnit: z.enum(["pc", "g", "ml"]), unitLabel: str(20), ratePaise: nn, rateBase: int.min(1).max(1_000_000), lowStockBase: nn,
   costPaise: nn.optional(), isNew: z.boolean().optional(), openingBase: nn.optional(),
+  categoryId: id.optional(), variantOf: id.optional(), variantLabel: opt(40),
 }).strict();
+const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "WITHHELD"] as const;
+const pline = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), unit: opt(20), unitQty: int.min(1).max(1_000_000).optional(), lineCostPaise: nn.optional() }).strict();
 
 export const DataSchema = z.discriminatedUnion("k", [
   product,
@@ -30,6 +34,14 @@ export const DataSchema = z.discriminatedUnion("k", [
   z.object({ k: z.literal("STOCK_COUNT"), productId: id, countedBase: nn }).strict(),
   z.object({ k: z.literal("BALANCE_SET"), customerId: id, duePaise: int.min(-1_000_000_000_000).max(1_000_000_000_000) }).strict(),
   z.object({ k: z.literal("REVERSAL"), targetId: z.string().min(8).max(64) }).strict(),
+  z.object({ k: z.literal("SUPPLIER_SAVED"), supplierId: id, name: str(80), phone: opt(20), note: opt(120), isNew: z.boolean().optional() }).strict(),
+  z.object({ k: z.literal("PURCHASE"), supplierId: id, lines: z.array(pline).min(1).max(60), totalPaise: nn.optional(), paidPaise: nn.optional(), invoiceRef: opt(40) }).strict()
+    .refine((p) => p.paidPaise === undefined || p.totalPaise === undefined || p.paidPaise <= p.totalPaise, "paid cannot exceed total")
+    .refine((p) => p.totalPaise === undefined || !p.lines.every((l) => l.lineCostPaise !== undefined) || p.lines.reduce((a, l) => a + (l.lineCostPaise ?? 0), 0) === p.totalPaise, "total must equal the sum of line costs"),
+  z.object({ k: z.literal("SUPPLIER_PAYMENT"), supplierId: id, amountPaise: nn.refine((n) => n > 0), ref: opt(60) }).strict(),
+  z.object({ k: z.literal("CATEGORY_SAVED"), categoryId: id, name: str(60), parentId: id.optional() }).strict(),
+  z.object({ k: z.literal("UNIT_CONVERSION"), productId: id, unit: str(20), baseQty: int.min(1).max(1_000_000) }).strict(),
+  z.object({ k: z.literal("WITHHELD"), was: z.enum(kinds) }).strict(),
   z.object({ k: z.literal("RESOLUTION"), entity: z.string().min(3).max(80), decision: z.enum(["value", "keep_both", "ack"]), value: int.optional(), resolves: z.array(z.string().max(64)).max(40) }).strict(),
 ]);
 
@@ -46,22 +58,41 @@ export const parseEv = (x: unknown): { ok: true; ev: Ev } | { ok: false; error: 
   return r.success ? { ok: true, ev: r.data as Ev } : { ok: false, error: r.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
 };
 
-/** What each role may write. Final dispute decisions and cost data are owner-only. */
+/** What each role may write. Final dispute decisions, supplier payments and cost data are owner-only. */
 export function allowed(role: Role, ev: Ev, denied: readonly string[] = []): string | null {
   const d = ev.data;
+  if (d.k === "WITHHELD") return "a placeholder is never a writable entry";
   const p = permissionCheck(role, denied, d.k); if (p) return p;
   if (d.k === "RESOLUTION" && role !== "owner") return "only the owner can decide a dispute";
   if (role === "helper") {
+    if (d.k === "SUPPLIER_PAYMENT") return "only the owner can pay a supplier";
     if (d.k === "PRODUCT_SAVED" && d.costPaise !== undefined) return "cost price is owner-only";
     if (d.k === "STOCK_IN" && d.costPaise !== undefined) return "cost price is owner-only";
+    if (d.k === "PURCHASE" && (d.totalPaise !== undefined || d.paidPaise !== undefined || d.lines.some((l) => l.lineCostPaise !== undefined))) return "purchase cost and payment are owner-only";
   }
   return null;
 }
 
-/** Strip owner-only data from what a helper's phone is allowed to hold. */
+/** The view a helper may hold by default: cost data removed, supplier payments replaced by a placeholder. The device signature `sig` covers exactly this view. */
 export function redactFor(role: Role, ev: Ev): Ev {
   if (role === "owner") return ev;
   const d = ev.data;
   if ((d.k === "PRODUCT_SAVED" || d.k === "STOCK_IN") && d.costPaise !== undefined) { const { costPaise: _c, ...rest } = d; return { ...ev, data: rest as typeof d }; }
+  if (d.k === "PURCHASE" && (d.totalPaise !== undefined || d.paidPaise !== undefined || d.lines.some((l) => l.lineCostPaise !== undefined))) {
+    const { totalPaise: _t, paidPaise: _p, ...rest } = d;
+    return { ...ev, data: { ...rest, lines: d.lines.map(({ lineCostPaise: _l, ...l }) => l) } };
+  }
+  if (d.k === "SUPPLIER_PAYMENT") return { ...ev, data: { k: "WITHHELD", was: "SUPPLIER_PAYMENT" } };
   return ev;
+}
+
+/** Per-person view: the default helper redaction, relaxed when the owner granted "view_costs". null = this person must not be sent the entry at all
+ *  (it concerns customers / balances / stock they are not allowed to see). Used on every path that hands entries to a helper. */
+export function viewFor(role: Role, policy: Policy, ev: Ev): Ev | null {
+  if (role === "owner") return ev;
+  const k = ev.data.k;
+  if (!canSee(role, policy, "view_customers") && k === "CUSTOMER_SAVED") return null;
+  if (!canSee(role, policy, "view_balances") && (k === "CREDIT_GIVEN" || k === "PAYMENT" || k === "BALANCE_SET" || (k === "RESOLUTION" && ev.data.entity.startsWith("due:")))) return null;
+  if (!canSee(role, policy, "view_inventory") && (k === "STOCK_COUNT" || k === "STOCK_ADJUST" || k === "STOCK_IN" || k === "PURCHASE" || k === "SUPPLIER_SAVED" || k === "UNIT_CONVERSION" || (k === "RESOLUTION" && ev.data.entity.startsWith("stock:")))) return null;
+  return canSee(role, policy, "view_costs") ? ev : redactFor(role, ev);
 }

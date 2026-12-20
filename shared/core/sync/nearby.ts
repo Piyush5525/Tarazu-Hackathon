@@ -8,12 +8,13 @@
 //  - owner-only cost data is never given to a helper phone; when an owner's entry carrying it must travel through a helper to the server, it
 //    goes sealed to the SERVER's key (the helper carries it without being able to read it)
 //  - entries are accepted per origin phone in strict sequence, so a phone's "I have seen everything up to N" is never false
-import { allowed, parseEv, redactFor } from "../ledger/schema";
+import { allowed, parseEv, redactFor, viewFor } from "../ledger/schema";
+import { OPEN_POLICY, type Policy } from "../ledger/permissions";
 import type { DeviceCore } from "../ledger/device";
 import type { Ev, Role, Vv } from "../ledger/types";
 import { ackText, open, seal, sealedText, verifyEvent, verifyText, type Sealed } from "./crypto";
 
-export type DirEntry = { deviceId: string; deviceName?: string; memberId: string; memberName?: string; role: Role; pubkey: string | null; revoked: boolean; denied: string[] };
+export type DirEntry = { deviceId: string; deviceName?: string; memberId: string; memberName?: string; role: Role; pubkey: string | null; revoked: boolean; denied: string[]; granted?: string[] };
 export type Directory = { serverKey: string; devices: DirEntry[] };
 export type Envelope = { ev: Ev; /** the full entry sealed to the server, present when `ev` had owner-only data removed */ x?: Sealed; hops: number };
 export type Summary = { shopId: string; deviceId: string; role: Role; known: Vv };
@@ -21,12 +22,14 @@ export type Summary = { shopId: string; deviceId: string; role: Role; known: Vv 
 export const makeSummary = (core: DeviceCore, shopId: string): Summary => ({ shopId, deviceId: core.ident.deviceId, role: core.ident.role, known: { ...core.known } });
 
 /** What the other phone is missing, oldest first, already stripped for its role. `serverKey` lets owner-only data ride along sealed. */
-export function envelopesFor(core: DeviceCore, theirs: Summary, opts: { serverKey?: string; limit?: number } = {}): Envelope[] {
+export function envelopesFor(core: DeviceCore, theirs: Summary, opts: { serverKey?: string; limit?: number; /** the receiving person's rights (from the directory); an entry they may not see travels as a content-free placeholder so their sequence stays gap-free */ policy?: Policy } = {}): Envelope[] {
   const out: Envelope[] = [];
   const evs = [...core.events.values()].filter((e) => e.seq > (theirs.known[e.deviceId] ?? 0)).sort((a, b) => (a.deviceId < b.deviceId ? -1 : a.deviceId > b.deviceId ? 1 : a.seq - b.seq));
   for (const e of evs) {
     if (out.length >= (opts.limit ?? 500)) break;
-    const view = redactFor(theirs.role, e);
+    const pv = viewFor(theirs.role, opts.policy ?? OPEN_POLICY, e);
+    if (!pv) { const { sig: _s, sigx: _x, ...bare } = e; out.push({ ev: { ...bare, data: { k: "WITHHELD", was: e.data.k } }, hops: 0 }); continue; }
+    const view = pv;
     const restricted = JSON.stringify(view) !== JSON.stringify(e);
     out.push({ ev: view, hops: 0, ...(restricted && opts.serverKey ? { x: seal(JSON.stringify(e), opts.serverKey) } : {}) });
   }
@@ -37,7 +40,7 @@ export type Rejection = { id: string; reason: string };
 export type Accepted = { accepted: Envelope[]; rejected: Rejection[]; deferred: number };
 
 /** Judge entries from a nearby phone and merge the good ones. Rejected entries are returned (never silently dropped) so they can be kept for review. */
-export function acceptFromPeer(core: DeviceCore, envs: Envelope[], ctx: { directory: Directory; requireSignatures?: boolean }): Accepted {
+export function acceptFromPeer(core: DeviceCore, envs: Envelope[], ctx: { directory: Directory; requireSignatures?: boolean; /** the authenticated role of the phone that SENT these entries (from the pairing session) */ senderRole?: Role }): Accepted {
   const dir = new Map(ctx.directory.devices.map((d) => [d.deviceId, d]));
   const rejected: Rejection[] = [], good: Envelope[] = [];
   let deferred = 0;
@@ -48,6 +51,11 @@ export function acceptFromPeer(core: DeviceCore, envs: Envelope[], ctx: { direct
     const ev = p.ev;
     if (core.events.has(ev.id)) continue;                                   // already have it: duplicates are free
     const d = dir.get(ev.deviceId);
+    if (ev.data.k === "WITHHELD" && ctx.senderRole === "owner" && !ev.sig && d && !d.revoked) {           // the owner's phone hides entries this person may not see
+      const have = core.known[ev.deviceId] ?? 0;
+      if (ev.seq !== have + 1) deferred++; else { core.ingest([ev]); good.push({ ev, hops: env.hops + 1 }); }
+      continue;
+    }
     const why =
       !d ? "unknown origin phone" :
       d.revoked ? "the origin phone was removed by the owner" :

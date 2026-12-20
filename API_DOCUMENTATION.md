@@ -14,13 +14,29 @@ Authoritative contract: `docs/openapi.yaml` (OpenAPI 3.0.3, 24 operations). Post
 | `GET /api/v1/directory` | any paired phone | every phone's public key, role, removed flag, switched-off abilities |
 | `POST /api/v1/devices/key` `{publicKey}` | own phone | register Ed25519 key once (409 `key_exists` if different) |
 | `GET /api/v1/members` | owner | people and switched-off abilities |
-| `POST /api/v1/members/permissions` `{memberId, denied[]}` | owner | switch helper abilities off: `sell stock_in stock_adjust stock_count give_credit receive_payment set_balance reverse edit_product edit_customer` (owner cannot be restricted: 400) |
+| `POST /api/v1/members/permissions` `{memberId, denied[], granted[]}` | owner | `denied` switches abilities OFF (write: `sell stock_in stock_adjust stock_count give_credit receive_payment set_balance reverse edit_product edit_customer edit_supplier record_purchase`; view: `view_customers view_balances view_inventory`). `granted` switches opt-in abilities ON: `view_costs view_profit export_records`. Owner cannot be restricted (400) |
 | `GET /api/v1/activity?limit&before` | owner | activity history (paging by `before` id) |
 | `POST /api/v1/relay/push` `{events:[envelope or event]}` | paired phone | forward another phone's entries; response acks carry a server `proof` |
 | `POST /api/v1/relay/pull` `{forDeviceId, after, limit}` | paired phone | page sealed to the target phone and signed by the server |
 | `GET /api/v1/reports?from&to` | owner full, helper without cost/profit | sales, cash collected, outstanding by customer, low stock, valuation, profit where cost is known, per person, per day |
 | `GET /api/v1/conflicts` | any | open and settled conflicts |
 | `GET/POST /api/v1/backups` | owner | list / create a consistent snapshot |
+
+### Phase 1.5 additions (OpenAPI 0.3.0)
+| Call | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/health` | anyone (no auth) | `{ok, schemaVersion, uptimeSec}`; 503 if the database does not answer |
+| `GET /api/v1/me` | any | my role, `denied`, `granted`, and `view:{customers,balances,inventory,costs,profit,export}` |
+| `GET /api/v1/summary?from&to` | any (masked) | daily totals from an incrementally maintained table: sales, cash, credit, bills, repayments. O(days). Equals the full report (tested) |
+| `GET /api/v1/customers` | needs `view_customers` | list with `duePaise` (null without `view_balances`) |
+| `GET /api/v1/inventory` | needs `view_inventory` | products with stock; `costPaise` only with `view_costs` |
+| `GET /api/v1/catalog` | needs `view_inventory` | suppliers (owed), purchases, categories, variants, unit conversions, supplier history; money null without `view_costs` |
+| `GET /api/v1/export` | owner, or `export_records` | every entry this person may hold; audited |
+| `GET /api/v1/wait?after&timeout` | any | long-poll: `{cursor, changed}`; fallback for live updates |
+| `GET /api/v1/stream?after` | any | Server-Sent Events (`hello`, `cursor`, `revoked`, comment heartbeats). Carries no entry content. Use `fetch` (header auth), not `EventSource` |
+| `GET /api/v1/reports` | masked by rights | now memoised per newest entry; `hidden:[...]` lists what was masked; helper sees outstanding only with `view_balances`, valuation with `view_costs`, profit with `view_costs` **and** `view_profit` |
+
+Sync behaviour that changed: a phone that has registered a key must sign every pushed entry (unsigned = `rejected`); helpers do not receive entries they may not see; `403 not_allowed` for view endpoints that are switched off.
 
 Products, customers, sales, stock, credit and repayments are **not** separate REST resources on purpose: they are events written through `/api/sync/push` (or the relay) and read back as the book (`pull`, `reports`, `conflicts`). A second write path would bypass the conflict rules. Restore of a backup is a manual administrator step (BACKEND_README.md), not an API.
 

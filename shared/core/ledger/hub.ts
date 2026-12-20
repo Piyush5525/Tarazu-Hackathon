@@ -4,12 +4,14 @@
 // Pure and storage-agnostic: tests drive it in memory, the app backs it with IndexedDB.
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
-import { allowed, parseEv, redactFor } from "./schema";
+import { allowed, parseEv, viewFor } from "./schema";
+import { isOptIn, isPermission, type Policy } from "./permissions";
+import { isPub, verifyEvent } from "../sync/crypto";
 import type { Ack, PullPage } from "./syncer";
 import type { Ev, Role } from "./types";
 
-export type HubMember = { id: string; name: string; role: Role; revoked: boolean };
-export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number };
+export type HubMember = { id: string; name: string; role: Role; revoked: boolean; /** abilities the owner switched off */ denied?: string[]; /** opt-in abilities the owner switched on */ granted?: string[] };
+export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number; /** public key registered by this phone; once set, every entry from it must be signed */ pubkey?: string | null };
 export type HubInvite = { codeHash: string; role: Role; expiresAt: number; usedAt: number | null };
 export type HubQuarantine = { deviceId: string; eventId: string; reason: string; at: number };
 export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[] };
@@ -26,6 +28,7 @@ export interface HubLog {
 export type Creds = { token: string; shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
 export type HubRequest =
   | { op: "join"; code: string; name: string; deviceName: string }
+  | { op: "key"; token: string; publicKey: string }
   | { op: "push"; token: string; events: unknown[] }
   | { op: "pull"; token: string; after: number; limit: number };
 export type HubReply = { status: number; body: unknown };
@@ -61,6 +64,20 @@ export class Hub {
     await this.save(this.state);
     return { code, expiresAt, role };
   }
+  /** Owner-only: switch abilities off (denied) or opt-in abilities on (granted) for one helper. Same rules and names as the cloud server. */
+  async setPermissions(memberId: string, denied: string[], granted: string[] = []) {
+    const m = this.state.members.find((x) => x.id === memberId);
+    if (!m) throw new Error("no such member");
+    if (m.role === "owner") throw new Error("the owner cannot be restricted");
+    if (!denied.every(isPermission) || !granted.every(isOptIn)) throw new Error("unknown permission");
+    m.denied = [...new Set(denied)].sort(); m.granted = [...new Set(granted)].sort();
+    await this.save(this.state);
+  }
+  /** Directory for phone-to-phone checks (same shape the cloud server returns). */
+  directory() {
+    return { serverKey: "", devices: this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { deviceId: d.id, deviceName: d.name, memberId: m.id, memberName: m.name, role: m.role, pubkey: d.pubkey ?? null, revoked: d.revoked || m.revoked, denied: m.denied ?? [], granted: m.granted ?? [] }; }) };
+  }
+  private policyOf(m: HubMember): Policy { return { denied: m.denied ?? [], granted: m.granted ?? [] }; }
   async revoke(deviceId: string) {
     const d = this.state.devices.find((x) => x.id === deviceId);
     if (!d) return false;
@@ -81,6 +98,7 @@ export class Hub {
       if (req.op === "join") return await this.join(req);
       const a = this.auth((req as { token?: string }).token);
       if ("status" in a) return a;
+      if (req.op === "key") return await this.registerKey(a, req.publicKey);
       if (req.op === "push") return await this.push(a, req.events);
       if (req.op === "pull") return await this.pull(a, req.after, req.limit);
       return err(400, "unknown");
@@ -116,6 +134,13 @@ export class Hub {
     return { status: 200, body: creds };
   }
 
+  private async registerKey(a: { device: HubDevice }, pub: unknown): Promise<HubReply> {
+    if (!isPub(pub)) return err(400, "bad_input", "public key must be 64 hex characters");
+    if (a.device.pubkey && a.device.pubkey !== pub) return err(409, "key_exists", "this phone already has a different key registered");
+    a.device.pubkey = pub; await this.save(this.state);
+    return { status: 200, body: { ok: true, deviceId: a.device.id } };
+  }
+
   private async push(a: { device: HubDevice; member: HubMember }, raw: unknown[]): Promise<HubReply> {
     if (!Array.isArray(raw) || raw.length > 500) return err(400, "bad_batch");
     const { device, member } = a, acks: Ack[] = [], now = this.clock();
@@ -134,7 +159,10 @@ export class Hub {
         ev.deviceId !== device.id ? "device does not match this phone's credentials" :
         ev.actorId !== member.id || ev.actorName !== member.name ? "actor does not match the signed-in person" :
         ev.actorRole !== member.role ? "role does not match" :
-        ev.deviceName !== device.name ? "device name does not match" : allowed(member.role, ev);
+        ev.deviceName !== device.name ? "device name does not match" :
+        device.pubkey && !ev.sig ? "this phone registered a key, so unsigned entries are refused" :
+        device.pubkey && !verifyEvent(ev, device.pubkey) ? "signature does not match this phone (the entry was altered or forged)" : allowed(member.role, ev, member.denied ?? []);
+      const sigBad = !!device.pubkey && (!ev.sig || !verifyEvent(ev, device.pubkey));
       const existing = await this.log.find(ev.id);
       if (existing) {
         if (JSON.stringify(existing.ev) === JSON.stringify(ev)) acks.push({ id: ev.id, status: "duplicate", cursor: existing.cursor }); else { quarantine(ev.id, "same id, different content"); acks.push({ id: ev.id, status: "quarantined", reason: "an entry with this id already exists with different content" }); }
@@ -142,7 +170,7 @@ export class Hub {
       }
       if (ev.seq <= device.lastSeq) { quarantine(ev.id, "sequence already used by a different event"); acks.push({ id: ev.id, status: "quarantined", reason: "device sequence already used" }); continue; }
       if (ev.seq > device.lastSeq + 1) { acks.push({ id: ev.id, status: "gap", expectedSeq: device.lastSeq + 1 }); continue; }
-      if (bad) { quarantine(ev.id, bad); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: bad }); continue; }
+      if (bad) { quarantine(ev.id, bad); if (!sigBad) device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: bad }); continue; }
       if (await this.log.hasOp(ev.opId)) { quarantine(ev.id, "operation id reused"); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
       const cursor = await this.log.append(ev);
       device.lastSeq = ev.seq;
@@ -160,7 +188,7 @@ export class Hub {
     a.device.lastSyncAt = this.clock();
     await this.save(this.state);
     const out: PullPage & { deviceLastSeq: number; me: unknown } = {
-      events: page.map((r) => ({ cursor: r.cursor, ev: redactFor(a.member.role, r.ev) })),
+      events: page.flatMap((r) => { const v = viewFor(a.member.role, this.policyOf(a.member), r.ev); return v ? [{ cursor: r.cursor, ev: v }] : []; }),
       nextCursor: page.length ? page[page.length - 1].cursor : from,
       hasMore: rows.length > lim,
       serverCursor: await this.log.latest(),

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Tarazu shop-server API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     The HTTP API of the shop computer (Next.js route handlers in `frontend/src/app/api`, storage in `backend/src/store.ts`).
     Phones keep the book in IndexedDB and talk to this server only to pair, sync and (optionally) parse a sentence with Tara.
@@ -312,13 +312,13 @@ paths:
   /api/v1/members/permissions:
     post:
       tags: [v1]
-      summary: "Owner switches helper abilities off (sell, stock_in, stock_adjust, stock_count, give_credit, receive_payment, set_balance, reverse, edit_product, edit_customer). The owner cannot be restricted"
+      summary: "Owner sets a helper's rights. denied = abilities switched OFF (sell, stock_in, stock_adjust, stock_count, give_credit, receive_payment, set_balance, reverse, edit_product, edit_customer, edit_supplier, record_purchase, view_customers, view_balances, view_inventory). granted = opt-in abilities switched ON (view_costs, view_profit, export_records). The owner cannot be restricted"
       security: [{bearer: []}]
       requestBody:
         required: true
         content:
           application/json:
-            schema: {type: object, properties: {memberId: {type: string}, denied: {type: array, items: {type: string}}}}
+            schema: {type: object, properties: {memberId: {type: string}, denied: {type: array, items: {type: string}}, granted: {type: array, items: {type: string}}}}
       responses:
         '200': {description: OK}
         '401': {description: "no_token or bad_token"}
@@ -402,3 +402,86 @@ paths:
         '200': {description: OK}
         '401': {description: "no_token or bad_token"}
         '403': {description: owner_only}
+  /api/v1/health:
+    get:
+      tags: [v1]
+      summary: "Liveness and readiness for a host's health check: database answers, schema version, uptime. No auth, no secrets"
+      security: []
+      responses:
+        '200': {description: OK}
+        '503': {description: database unavailable}
+  /api/v1/me:
+    get:
+      tags: [v1]
+      summary: "What THIS person may do and see (hide controls; the server enforces regardless)"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/summary:
+    get:
+      tags: [v1]
+      summary: "Headline totals per day from an incrementally maintained table (O(days), independent of event count; equals the full report, verified). Query from/to as YYYY-MM-DD (India day)"
+      security: [{bearer: []}]
+      parameters: [{name: from, in: query, schema: {type: string}}, {name: to, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/customers:
+    get:
+      tags: [v1]
+      summary: "Customer list with balances. 403 not_allowed when view_customers is off; balances null when view_balances is off"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/inventory:
+    get:
+      tags: [v1]
+      summary: "Products with stock. 403 not_allowed when view_inventory is off; costPaise null unless view_costs"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/catalog:
+    get:
+      tags: [v1]
+      summary: "Suppliers (balances owed), purchases, categories, variants, unit conversions, supplier history. Money fields null unless view_costs"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/export:
+    get:
+      tags: [v1]
+      summary: "All entries this person may hold (owner, or helper with export_records). Audited"
+      security: [{bearer: []}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/wait:
+    get:
+      tags: [v1]
+      summary: "Long-poll: returns {cursor, changed} as soon as the shop cursor passes `after`, or after `timeout` seconds (default 25, max 55). Fallback when SSE is buffered"
+      security: [{bearer: []}]
+      parameters: [{name: after, in: query, schema: {type: integer}}, {name: timeout, in: query, schema: {type: integer}}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}
+  /api/v1/stream:
+    get:
+      tags: [v1]
+      summary: "Server-Sent Events: `event: hello|cursor` with data {cursor}. Carries no entry content; the phone then pulls incrementally. Heartbeat comment every 20 s; `event: revoked` then close when the phone is removed"
+      security: [{bearer: []}]
+      parameters: [{name: after, in: query, schema: {type: integer}}]
+      responses:
+        '200': {description: OK}
+        '401': {description: "no_token or bad_token"}
+        '403': {description: "not_allowed, owner_only or revoked"}

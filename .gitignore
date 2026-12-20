@@ -37,3 +37,4 @@ ml/handwriting/reports/*.png
 ml/handwriting/reports/**/*.png
 __pycache__/
 !ml/handwriting/**/.gitkeep
+native/harness/www/harness.js
