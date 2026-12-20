@@ -25,7 +25,15 @@ ml/tara/out_std*.txt
 # handwriting datasets, checkpoints and exported models are large or private: keep the folders, not the contents
 ml/handwriting/datasets/raw/**
 !ml/handwriting/datasets/raw/**/
+ml/handwriting/datasets/extracted/*
 ml/handwriting/datasets/processed/*
+ml/handwriting/datasets/quarantine/*
+ml/handwriting/datasets/manifests/*
 ml/handwriting/checkpoints/*
 ml/handwriting/exported_models/*
+ml/handwriting/logs/*
+ml/handwriting/.venv/
+ml/handwriting/reports/*.png
+ml/handwriting/reports/**/*.png
+__pycache__/
 !ml/handwriting/**/.gitkeep

@@ -3,6 +3,9 @@
 Spec: `TARAZU_LITE_MASTER_PROMPT.md` (supersedes earlier prompts). Updated 2026-12-20.
 Branch `lite/cleanup-baseline`, forked from `ps3-kirana` @ `abadc14`. Rollback tag: `pre-lite-baseline`. Nothing pushed. Work so far is **uncommitted** in the working tree.
 
+## Update 2026-12-20 (evening): strategy change
+Custom handwriting training is **suspended** (`docs/handwriting-ml-suspended.md`). The whole `ml/` working folder (including untracked `ml/tara/data/*.jsonl`, `ml/tara/out`, and all of `ml/handwriting`) vanished from disk at about 17:36; tracked files were restored from Git into a clone. **Lost for good unless found:** the developer-written gold sets `ml/tara/data/freehand.jsonl` and `freehand2.jsonl` (the `tara-freehand` test suite is now skipped, visibly), `ml/tara/data/{train,heldout}.jsonl` and any LoRA outputs, and all handwriting data, caches and checkpoints. Git, the app, and all 63 other tests are unaffected.
+
 ## 0. Folder layout (2026-12-20)
 
 `frontend/` (Next.js app, `next build frontend`), `backend/` (server.mjs, SQLite, Ollama adapter, shop scripts), `shared/` (ledger, import, Tara rules: used by both), `ml/` (`tara/`, `handwriting/`), plus `tests/`, `e2e/`, `docs/`. Import aliases: `@/core`, `@/ai` -> `shared/`, `@/backend` -> `backend/src`, `@/` -> `frontend/src`. `ml/tara/data` and `ml/tara/out` were deliberately not renamed while the training job was running; move them under a `datasets/` folder afterwards.
@@ -88,7 +91,7 @@ Node only: no IndexedDB, no browser, no phone. A 2 GB Android phone is untested 
 
 ## 3e. Model training status: **not trained**
 
-`ml/tara/run_training.ps1` (CUDA venv -> smoke -> LoRA on 4,698 rows -> baseline vs adapter eval on `heldout`, `freehand`, `freehand2`; 204 evaluation rows are excluded from training) was started, but pip is downloading the ~2.5 GB CUDA torch wheel at a measured ~0.25 MB/s, and ~3.4 GB of `Qwen/Qwen3-1.7B` weights follow. Expect 6+ hours of download. It runs unattended; follow it with `Get-Content ml\tara\out\run.log -Wait`. **No adapter exists; nothing is claimed.** Even if it finishes, the adapter only helps sentences the rules classify as "unknown" (the model is a fallback), and it is not deployed unless it beats the frozen baseline and is converted and validated for Ollama.
+`ml/tara/run_training.ps1` (CUDA venv -> smoke -> LoRA on 4,698 rows -> baseline vs adapter eval on `heldout`, `freehand`, `freehand2`; 204 evaluation rows are excluded from training) was started at 12:43 but **it is no longer running**: an hour later `ml/tara/out/run.log` still ended at "install CUDA torch" and no pip or python process existed (checked 2026-12-20 13:44). The cause is unknown (the download was also very slow, ~0.25 MB/s measured at the time). Restart it with `powershell -File ml\tara\run_training.ps1` when wanted; ~2.5 GB of CUDA torch and ~3.4 GB of `Qwen/Qwen3-1.7B` weights still have to be downloaded. **No adapter exists; nothing is claimed.** Even if it finishes, the adapter only helps sentences the rules classify as "unknown" (the model is a fallback), and it is not deployed unless it beats the frozen baseline and is converted and validated for Ollama.
 
 ## 4. Master-prompt status (honest)
 

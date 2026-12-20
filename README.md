@@ -31,7 +31,8 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 ## Tests
 | Command | What it proves |
 |---|---|
-| `npm test` | 42 unit, property (random 3-device worlds) and sync tests, including a real SQLite store |
+| `npm test` | 63 unit, property (random 3-device worlds) and sync tests, including a real SQLite store (one suite, `tara-freehand`, is skipped: its data files were lost) |
+| `npm run test:api` | 34 HTTP checks of every endpoint in [docs/openapi.yaml](docs/openapi.yaml), real server and SQLite, no browser |
 | `npm run test:e2e` | Real Chrome, two isolated profiles, real offline mode: judge scenario, Hindi user journey, installability |
 | `npm run test:e2e:tara` | Real `qwen3:1.7b`: preview, cancel writes nothing, confirm writes once, honest fallback when the model is off |
 | `node e2e/scan.mjs`, `node e2e/insights.mjs` | Photo of a list read offline and turned into a sale and a stock-in; the Report page against 12 days of entries |
@@ -42,6 +43,11 @@ Verified: everything above, on one Windows laptop with desktop Chrome at phone w
 **Reading quality:** printed and neat block writing reads well; rough joined-up handwriting does not (see [docs/scan-accuracy.md](docs/scan-accuracy.md)). That is why every scanned line is checked by a person. Tested only with rendered text, never with a real paper photo yet.
 **Not yet verified on physical Android phones**, nor the HTTPS certificate flow on a phone. The checklist is [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
 The model is *prompted, not fine-tuned*; LoRA training status is tracked in `docs/lite-progress.md`. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
+
+## Developing
+Two developers can work in parallel: setup for each side is in [docs/dev-setup.md](docs/dev-setup.md), the API contract is [docs/openapi.yaml](docs/openapi.yaml) ([summary](docs/api.md)), branches and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). Tested on Node 24.19 (the server uses built-in `node:sqlite`); no Python or GPU. Copy `.env.example` to `.env` (optional). The database is a SQLite file created on first start, with no migration step.
+
+**Unavailable right now:** custom handwriting recognition is suspended (plan and findings: [docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)); the Scan page uses Tesseract and every line is checked by a person. The Tara model (Ollama) is optional.
 
 ## Docs
 [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)

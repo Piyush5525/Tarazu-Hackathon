@@ -1,0 +1,269 @@
+openapi: 3.0.3
+info:
+  title: Tarazu shop-server API
+  version: 0.1.0
+  description: |
+    The HTTP API of the shop computer (Next.js route handlers in `frontend/src/app/api`, storage in `backend/src/store.ts`).
+    Phones keep the book in IndexedDB and talk to this server only to pair, sync and (optionally) parse a sentence with Tara.
+
+    **Auth.** Bearer device token returned by `shop/create` or `shop/join`: `Authorization: Bearer <token>`. No cookies, so no CSRF.
+    A browser `Origin` header that does not match `Host` is refused (`403 bad_origin`).
+
+    **Errors.** `{ "error": "<code>", "message"?: "<text>" }` with the status shown per operation. Unexpected failures: `500 { "error": "server_error" }`.
+    Request bodies over 4,000,000 characters: `413 too_large`. Invalid JSON: `400 bad_json`.
+
+    **Verified by** `node e2e/api-contract.mjs` (npm run test:api): every status code listed under "Verified" below is asserted against the real production server.
+    Roles: `owner` can do everything; `helper` never receives cost data and cannot invite, revoke, list devices or read the quarantine.
+servers:
+  - url: http://localhost:3443
+    description: "`npm run serve` (HTTPS when certs/ exist: https://localhost:3443)"
+  - url: http://localhost:3000
+    description: "`npm run dev` (Next dev server)"
+tags:
+  - name: health
+  - name: shop
+    description: Pairing and devices
+  - name: sync
+    description: Append-only event log
+  - name: tara
+    description: Language understanding (optional local model)
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, example: owner_only }
+        message: { type: string }
+    Session:
+      type: object
+      required: [shopId, shopName, memberId, memberName, role, deviceId, deviceName, token]
+      properties:
+        shopId: { type: string, example: s_AbC123 }
+        shopName: { type: string }
+        memberId: { type: string }
+        memberName: { type: string }
+        role: { type: string, enum: [owner, helper] }
+        deviceId: { type: string }
+        deviceName: { type: string }
+        token: { type: string, description: "Secret. Store on the phone only. The server keeps only its SHA-256." }
+    Event:
+      type: object
+      description: |
+        One immutable ledger event. The full, authoritative schema is the zod `EvSchema` in `shared/core/ledger/schema.ts`
+        (kinds: PRODUCT_SAVED, CUSTOMER_SAVED, SALE, STOCK_IN, STOCK_ADJUST, CREDIT_GIVEN, PAYMENT, STOCK_COUNT, BALANCE_SET, REVERSAL, RESOLUTION).
+        Money is integer paise; quantities are integer base units (pc, g, ml). The server checks that deviceId, actorId, actorName,
+        actorRole and deviceName match the token, and that `seq` is exactly the device's last seq + 1.
+      required: [id, opId, deviceId, seq, actorId, actorName, actorRole, deviceName, data]
+      properties:
+        id: { type: string }
+        opId: { type: string }
+        deviceId: { type: string }
+        seq: { type: integer, minimum: 1 }
+        actorId: { type: string }
+        actorName: { type: string }
+        actorRole: { type: string, enum: [owner, helper] }
+        deviceName: { type: string }
+        data: { type: object, required: [k], properties: { k: { type: string } }, additionalProperties: true }
+      additionalProperties: true
+    Ack:
+      oneOf:
+        - type: object
+          required: [id, status, cursor]
+          properties: { id: { type: string }, status: { type: string, enum: [accepted, duplicate] }, cursor: { type: integer } }
+        - type: object
+          required: [id, status, reason]
+          properties: { id: { type: string }, status: { type: string, enum: [rejected, quarantined] }, reason: { type: string } }
+        - type: object
+          required: [id, status, expectedSeq]
+          properties: { id: { type: string }, status: { type: string, enum: [gap] }, expectedSeq: { type: integer } }
+    Parsed:
+      type: object
+      description: "A PARSE, never an action. See `ParsedSchema` in `shared/ai/tara/schema.ts`. The phone previews it and a person confirms."
+      properties:
+        intent: { type: string, enum: [sale, credit_sale, payment_received, stock_in, lookup_dues, lookup_stock, daily_summary, low_stock, explain_conflict, clarify, cancel, unknown] }
+        customerText: { type: string, nullable: true }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productText: { type: string }
+              quantityText: { type: string, nullable: true }
+              unit: { type: string, nullable: true }
+        amountText: { type: string, nullable: true }
+        needsClarification: { type: boolean }
+  responses:
+    Unauthorized:
+      description: "`no_token` (header missing) or `bad_token` (unknown token)"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: "`owner_only`, `revoked` (phone removed by the owner) or `bad_origin`"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      summary: Is the shop computer reachable (not "is there internet")
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, app: { type: string, example: tarazu } } } } } }
+  /api/shop/create:
+    post:
+      tags: [shop]
+      summary: Create a shop; the caller becomes its owner and gets the first device token
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [shopName, ownerName, deviceName], properties: { shopName: { type: string, maxLength: 60 }, ownerName: { type: string, maxLength: 60 }, deviceName: { type: string, maxLength: 60 } } } } }
+      responses:
+        "200": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "400": { description: "`bad_input` (empty or longer than 60 characters) or `bad_json`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/shop/join:
+    post:
+      tags: [shop]
+      summary: Pair a new phone with a single-use invite code (valid 15 minutes)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code, name, deviceName], properties: { code: { type: string, description: "8 characters, case-insensitive, punctuation ignored" }, name: { type: string }, deviceName: { type: string } } } } }
+      responses:
+        "200": { description: Joined, content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "400": { description: "`bad_input`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "`bad_code`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "410": { description: "`code_used` or `code_expired`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "`slow_down`: 20 wrong codes in a minute", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/shop/invite:
+    post:
+      tags: [shop]
+      summary: Owner creates a single-use invite code
+      security: [{ deviceToken: [] }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { role: { type: string, enum: [helper, owner], default: helper } } } } }
+      responses:
+        "200": { description: Code, content: { application/json: { schema: { type: object, properties: { code: { type: string }, expiresAt: { type: integer, description: epoch ms }, role: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/shop/revoke:
+    post:
+      tags: [shop]
+      summary: Owner removes a phone; its token stops working at once
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [deviceId], properties: { deviceId: { type: string } } } } }
+      responses:
+        "200": { description: Removed, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } }
+        "400": { description: "`cannot_revoke_self`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "`no_such_device`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/shop/me:
+    get:
+      tags: [shop]
+      summary: Who am I (also the cheap way to test a stored token)
+      security: [{ deviceToken: [] }]
+      responses:
+        "200": { description: Identity, content: { application/json: { schema: { type: object, properties: { shopId: { type: string }, shopName: { type: string }, role: { type: string }, memberName: { type: string }, deviceName: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/shop/devices:
+    get:
+      tags: [shop]
+      summary: Owner lists the shop's phones
+      security: [{ deviceToken: [] }]
+      responses:
+        "200":
+          description: Devices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      properties: { id: { type: string }, name: { type: string }, revoked: { type: boolean }, lastSeq: { type: integer }, lastSyncAt: { type: integer, nullable: true }, createdAt: { type: integer }, member: { type: string }, role: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/shop/quarantine:
+    get:
+      tags: [shop]
+      summary: Owner sees events the server refused to place in history (last 100)
+      security: [{ deviceToken: [] }]
+      responses:
+        "200":
+          description: Quarantined events
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, properties: { id: { type: integer }, deviceId: { type: string }, eventId: { type: string }, reason: { type: string }, at: { type: integer } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/sync/push:
+    post:
+      tags: [sync]
+      summary: Upload events (at most 500). Each event is acknowledged individually; the batch is one transaction.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [events], properties: { events: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/Event" } } } } } }
+      responses:
+        "200":
+          description: One ack per event, plus the shop's latest cursor
+          content: { application/json: { schema: { type: object, properties: { acks: { type: array, items: { $ref: "#/components/schemas/Ack" } }, cursor: { type: integer } } } } }
+        "400": { description: "`bad_batch` (more than 500, or not an array)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/sync/pull:
+    get:
+      tags: [sync]
+      summary: Events after a cursor, in order, redacted for the caller's role (a helper never receives cost data)
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: after, in: query, schema: { type: integer, default: 0 } }
+        - { name: limit, in: query, schema: { type: integer, default: 300, minimum: 1, maximum: 1000 } }
+      responses:
+        "200":
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events: { type: array, items: { type: object, properties: { cursor: { type: integer }, ev: { $ref: "#/components/schemas/Event" } } } }
+                  nextCursor: { type: integer }
+                  hasMore: { type: boolean }
+                  serverCursor: { type: integer }
+                  deviceLastSeq: { type: integer }
+                  me: { type: object, properties: { shopId: { type: string }, shopName: { type: string }, role: { type: string }, memberId: { type: string }, deviceId: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/tara:
+    get:
+      tags: [tara]
+      summary: Is the local language model available (no auth)
+      responses:
+        "200":
+          description: Status. `available:false` is normal when Ollama is not running; rules-only parsing still works.
+          content: { application/json: { schema: { type: object, properties: { provider: { type: string }, model: { type: string, nullable: true }, available: { type: boolean }, reason: { type: string } } } } }
+    post:
+      tags: [tara]
+      summary: Turn one sentence into a validated parse. Never writes to the book.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 400 }
+                mode: { type: string, enum: [hybrid, rules, model], default: hybrid }
+                names: { type: object, properties: { products: { type: array, items: { type: string } }, customers: { type: array, items: { type: string } } } }
+      responses:
+        "200":
+          description: "`source` is one of: `rules`, `model`, `model-rejected` (model output disagreed with the sentence; rules parse returned), `unavailable` (model off; rules parse returned with `reason`)"
+          content: { application/json: { schema: { type: object, properties: { source: { type: string, enum: [rules, model, model-rejected, unavailable] }, parsed: { $ref: "#/components/schemas/Parsed" }, confident: { type: boolean }, reason: { type: string }, problems: { type: array, items: { type: string } }, meta: { type: object } } } } }
+        "400": { description: "`empty`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: "`no_token` or `bad_token` (this route returns only `{error}`)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
