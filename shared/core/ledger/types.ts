@@ -61,6 +61,9 @@ export type Ev = {
   vv: Vv;
   reason?: string;
   data: EventData;
+  /** author device's Ed25519 signatures (shared/core/sync/crypto.ts); optional so unsigned legacy events still load */
+  sig?: string;
+  sigx?: string;
 };
 
 export const entityStock = (productId: string) => `stock:${productId}`;

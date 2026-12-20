@@ -1,4 +1,6 @@
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { sha256 } from "@noble/hashes/sha256";
+import { utf8ToBytes } from "@noble/hashes/utils";
 import { afterAll, describe, expect, it } from "vitest";
 import { MIGRATIONS, SCHEMA_VERSION, Store } from "@/backend/store";
 // @ts-expect-error plain ES module used by the server and the backup script
@@ -13,13 +15,20 @@ describe("database schema versions", () => {
     const s = new Store(path.join(tmp, "new.sqlite"));
     expect(s.schemaVersion()).toBe(SCHEMA_VERSION); expect(SCHEMA_VERSION).toBe(MIGRATIONS.length); s.close();
   });
-  it("a database from before versioning (user_version 0, data inside) upgrades in place and keeps its data", () => {
+  it("a database from before versioning (v1 tables only, user_version 0, data inside) upgrades in place and keeps its data", () => {
     const f = path.join(tmp, "legacy.sqlite");
-    const a = new Store(f); const c = a.createShop({ shopName: "Old Shop", ownerName: "Meena", deviceName: "p1" }); a.close();
-    const raw = new sqlite.DatabaseSync(f); raw.exec("PRAGMA user_version = 0"); raw.close();   // what a pre-versioning file looks like
+    const raw = new sqlite.DatabaseSync(f);
+    raw.exec(MIGRATIONS[0] as string);                                   // exactly what a pre-versioning server created
+    raw.exec("INSERT INTO shops VALUES ('s_old','Old Shop',1)");
+    raw.exec("INSERT INTO members (id,shop_id,name,role,created_at) VALUES ('m_old','s_old','Meena','owner',1)");
+    const tokHash = Array.from(sha256(utf8ToBytes("legacy-token")), (b) => b.toString(16).padStart(2, "0")).join("");
+    raw.prepare("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES ('d_old','s_old','m_old','Owner phone',?,1)").run(tokHash);
+    raw.close();
     const b = new Store(f);
     expect(b.schemaVersion()).toBe(SCHEMA_VERSION);
-    expect(b.auth(c.token).shopName).toBe("Old Shop"); b.close();
+    const a = b.auth("legacy-token");
+    expect(a.shopName).toBe("Old Shop"); expect(a.denied).toEqual([]);   // new columns get safe defaults
+    b.close();
   });
   it("a database from a NEWER build is refused, not silently changed", () => {
     const f = path.join(tmp, "future.sqlite");
