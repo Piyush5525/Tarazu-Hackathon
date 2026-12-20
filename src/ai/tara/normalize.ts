@@ -1,5 +1,5 @@
 // Deterministic text -> number/unit normalisation for Hindi, Roman Hindi and English. Integers in, integers out.
-import { asciiDigits } from "@/lib/retail/money";
+import { asciiDigits } from "@/core/ledger/money";
 
 /** Devanagari/Bengali -> a rough Latin form so "मैगी" can match "maggi". Matching aid only, never shown or posted. */
 const V: Record<string, string> = { "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ं": "n", "ँ": "n", "ः": "h", "्": "" };

@@ -41,18 +41,25 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 Verified: everything above, on one Windows laptop with desktop Chrome at phone width.
 **Reading quality:** printed and neat block writing reads well; rough joined-up handwriting does not (see [docs/scan-accuracy.md](docs/scan-accuracy.md)). That is why every scanned line is checked by a person. Tested only with rendered text, never with a real paper photo yet.
 **Not yet verified on physical Android phones**, nor the HTTPS certificate flow on a phone. The checklist is [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
-The model is *prompted, not fine-tuned*; the LoRA workspace in `ml/tara` is written but was not run. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
+The model is *prompted, not fine-tuned*; LoRA training status is tracked in `docs/lite-progress.md`. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
 
 ## Docs
 [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```
-src/lib/retail   events, projection (conflicts), insights (report), commands, client sync loop
-src/lib/scan     photo text -> items (OCR in the browser, matching)
-src/lib/tara     rules parser, guard, entity resolution, grounded answers
-src/server       SQLite store, HTTP guards, Ollama adapter
-src/app          counter, stock, customers, history, review, owner, devices + API routes
-e2e/  tests/     browser and unit tests          ml/tara  training/eval workspace (not run)
+src/app            pages (frontend routes) + src/app/api (HTTP endpoints)
+src/components     frontend components (Shell, Tara panel, retail/ = counter forms, sheets, read-back)
+src/lib            frontend infrastructure: i18n (en/hi/bn), UI store
+src/core/ledger    the book: events, projection (conflicts), insights, commands, money, client sync loop
+src/core/import    Excel / CSV / XLSX reading, column mapping, staging rows before anything is saved
+src/ai/tara        language understanding: rules parser, guard, entity resolution, grounded answers
+src/ai/scan        photo of a paper list -> items (OCR in the browser, matching)
+src/ai/voice       speech output and microphone input (browser APIs)
+src/backend        SQLite store, HTTP guards, Ollama adapter (server side only)
+ml/tara            model workspace: datasets, LoRA training, adapter evaluation, run_training.ps1
+scripts/           build, certificates, evaluation (eval-tara.ts) and mass testing (mass-test.ts)
+e2e/  tests/       browser tests and unit tests
+docs/              architecture, progress (lite-progress.md), model card, research kit
 ```
 Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, Ollama.

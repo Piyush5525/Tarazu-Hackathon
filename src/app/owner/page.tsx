@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Banknote, HandCoins, Receipt, ShoppingBag, TrendingUp } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { productName, useFmt } from "@/lib/retail/fmt";
-import { useBook, useRole } from "@/lib/retail/hooks";
-import { mulDiv } from "@/lib/retail/money";
-import { summarize } from "@/lib/retail/project";
+import { productName, useFmt } from "@/core/ledger/fmt";
+import { useBook, useRole } from "@/core/ledger/hooks";
+import { mulDiv } from "@/core/ledger/money";
+import { summarize } from "@/core/ledger/project";
 import { Speak } from "@/components/ui";
 
 const DAY = 86_400_000;

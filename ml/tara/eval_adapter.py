@@ -9,7 +9,7 @@ if a.adapter:
     from peft import PeftModel; m = PeftModel.from_pretrained(m, a.adapter)
 n = lambda s: (s or "").lower().strip()
 res = {}
-for name in ["heldout", "freehand"]:
+for name in ["heldout", "freehand", "freehand2"]:
     rows = [json.loads(l) for l in pathlib.Path(f"data/{name}.jsonl").read_text(encoding="utf8").splitlines() if l.strip()]
     ok = ex = bad = 0; lat = []
     for r in rows:

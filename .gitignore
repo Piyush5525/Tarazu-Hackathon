@@ -20,3 +20,5 @@ docs/ollama-*.log
 docs/ollama-*.err
 docs/screenshots/audit/
 public/ocr/
+ml/tara/data/mass.jsonl
+ml/tara/out_std*.txt

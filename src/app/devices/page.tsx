@@ -4,8 +4,8 @@ import QRCode from "qrcode";
 import { CheckCircle2, Download, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import InstallCard from "@/components/retail/InstallCard";
-import { createInvite, exportBackup, listDevices, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/lib/retail/client";
-import { useRole } from "@/lib/retail/hooks";
+import { createInvite, exportBackup, listDevices, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
+import { useRole } from "@/core/ledger/hooks";
 import { useStore } from "@/lib/store";
 
 type Dev = Awaited<ReturnType<typeof listDevices>>[number];

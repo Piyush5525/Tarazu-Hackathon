@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseRules } from "@/lib/tara/rules";
-import { amountPaise, quantityMilli, similar } from "@/lib/tara/normalize";
-import { verifyAgainstUtterance } from "@/lib/tara/guard";
+import { parseRules } from "@/ai/tara/rules";
+import { amountPaise, quantityMilli, similar } from "@/ai/tara/normalize";
+import { verifyAgainstUtterance } from "@/ai/tara/guard";
 
 describe("normalisation", () => {
   it("quantities", () => {

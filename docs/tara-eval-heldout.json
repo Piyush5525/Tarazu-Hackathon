@@ -1,18 +1,18 @@
 {
-  "date": "2026-12-19T22:42:25.859Z",
+  "date": "2026-12-20T07:07:54.041Z",
   "set": "heldout",
   "count": 137,
   "model": {
-    "intentAccuracyPct": 76.6,
-    "exactSlotMatchPct": 49.6,
+    "intentAccuracyPct": 75.9,
+    "exactSlotMatchPct": 48.9,
     "amountErrors": 10,
-    "unitErrors": 20,
+    "unitErrors": 21,
     "clarificationRecallPct": 0,
     "invalidJson": 0,
-    "rejectedByUtteranceGuard": 16,
+    "rejectedByUtteranceGuard": 17,
     "unconfirmedWrites": 0,
-    "medianMs": 320,
-    "p95Ms": 444,
+    "medianMs": 315,
+    "p95Ms": 431,
     "sampleMisses": [
       {
         "text": "biscuit kitna bacha hai",

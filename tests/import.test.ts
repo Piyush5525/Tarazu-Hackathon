@@ -1,10 +1,10 @@
 import { zipSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { DeviceCore } from "@/lib/retail/device";
-import { project } from "@/lib/retail/project";
-import { autoMap } from "@/lib/import/map";
-import { fileId, stageRows, summarize, type Kind } from "@/lib/import/stage";
-import { decodeText, ImportError, readTabular } from "@/lib/import/tabular";
+import { DeviceCore } from "@/core/ledger/device";
+import { project } from "@/core/ledger/project";
+import { autoMap } from "@/core/import/map";
+import { fileId, stageRows, summarize, type Kind } from "@/core/import/stage";
+import { decodeText, ImportError, readTabular } from "@/core/import/tabular";
 import { ident, maggi, sugar } from "./helpers";
 
 const enc = (s: string) => new TextEncoder().encode(s);

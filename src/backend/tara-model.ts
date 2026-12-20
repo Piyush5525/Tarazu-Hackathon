@@ -1,5 +1,5 @@
 // Server-only adapter to a LOCAL Ollama model (loopback). No cloud fallback exists in this file or anywhere in the app.
-import { OLLAMA_FORMAT, ParsedSchema, type Parsed } from "@/lib/tara/schema";
+import { OLLAMA_FORMAT, ParsedSchema, type Parsed } from "@/ai/tara/schema";
 
 export const PROMPT_VERSION = "tara-extract-v2";
 

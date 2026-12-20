@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ApiError, Store } from "@/server/store";
-import { DeviceCore } from "@/lib/retail/device";
-import { syncOnce, TransportError, type Ack, type Local, type Transport } from "@/lib/retail/syncer";
-import { fingerprint, summarize } from "@/lib/retail/project";
-import type { Ev } from "@/lib/retail/types";
+import { ApiError, Store } from "@/backend/store";
+import { DeviceCore } from "@/core/ledger/device";
+import { syncOnce, TransportError, type Ack, type Local, type Transport } from "@/core/ledger/syncer";
+import { fingerprint, summarize } from "@/core/ledger/project";
+import type { Ev } from "@/core/ledger/types";
 import { maggi, sale } from "./helpers";
 
 /** A phone = DeviceCore + delivery state + cursor, like the IndexedDB layer, plus a switchable network. */

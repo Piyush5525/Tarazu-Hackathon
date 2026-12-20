@@ -1,7 +1,7 @@
 // Anything a model extracted must be traceable to what the person actually said. Otherwise it is dropped and we ask.
 import { roman, skeleton } from "./normalize";
 import type { Parsed } from "./schema";
-import { asciiDigits } from "@/lib/retail/money";
+import { asciiDigits } from "@/core/ledger/money";
 
 const norm = (s: string) => roman(asciiDigits(s.toLowerCase())).replace(/[^a-z0-9\u0900-\u097f ]/g, " ").replace(/\s+/g, " ").trim();
 

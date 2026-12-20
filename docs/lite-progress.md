@@ -12,8 +12,8 @@ The legacy gold-ledger / karigar / 3D / marketing app was already removed in com
 | `@noble/ed25519` | **removed** | 0 imports in src / scripts / tests / server |
 | `framer-motion` | **removed**, 2 fades replaced by a 10-line CSS keyframe (`.rise`, honours reduced-motion) | only `Shell.tsx` (More menu) and `primitives.tsx` (Sheet) used it |
 | `@noble/hashes`, `dexie`, `zustand`, `zod`, `qrcode`, `lucide-react` | keep | all imported |
-| `tesseract.js` + `@tesseract.js-data/*` | keep, **lazy**: copied to `public/ocr` by `prep-ocr`, downloaded on first scan, not in the JS bundle | `src/lib/scan/ocr.ts` |
-| `fflate` (new, 8 KB, MIT) | **added** for safe XLSX unzip, loaded lazily with the import page | `src/lib/import/xlsx.ts` |
+| `tesseract.js` + `@tesseract.js-data/*` | keep, **lazy**: copied to `public/ocr` by `prep-ocr`, downloaded on first scan, not in the JS bundle | `src/ai/scan/ocr.ts` |
+| `fflate` (new, 8 KB, MIT) | **added** for safe XLSX unzip, loaded lazily with the import page | `src/core/import/xlsx.ts` |
 | `ml/tara`, `docs/*`, `e2e/*`, `scripts/*` | keep | PS3 evidence and training scripts |
 | Routes (11 → 12) | kept all; added `/import` | see §4 for the four-screen target |
 
@@ -38,7 +38,7 @@ No customer data, `.env`, certs or untracked files were touched. Ignored files (
 - `npm test`: 126 pass (14 import tests + 70 phrasing regressions added). `npm run typecheck`: clean. `npm run build`: passes.
 - `npm run test:e2e` all six: judge (two-phone 90/₹1,100 · 80/₹700 · 70/₹800, conflict 68/₹750 vs 69/₹780 → 69/₹750), journey, install, scan, insights, **import (new)**. `npm run test:e2e:tara` passes with the real `qwen3:1.7b` (Ollama 11434 on loopback, 1.4 GB, RTX 4060 8 GB).
 - `npm run audit:ui` (390 px, en/hi/bn, now incl. `/import`): zero overflow / tap-target / console-error findings. The only category is "untranslated" (149): these are the deliberate English captions under Hindi/Bengali labels plus "Tara" and data names. Not defects, but the audit cannot tell them apart.
-- **Excel/CSV import** (new): `src/lib/import/{tabular,xlsx,map,stage}.ts`, page `src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
+- **Excel/CSV import** (new): `src/core/import/{tabular,xlsx,map,stage}.ts`, page `src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
   - Reads CSV / TSV / XLSX by content. UTF-8, UTF-8 BOM, UTF-16, Windows-1252. Delimiter auto-detect, quoted fields, Hindi/Bengali digits. Multiple sheets, hidden sheets skipped. Formulas never evaluated (cached value only), no macros/links/images opened. Dates become ISO. Limits: 15 MB file, 60 MB unzipped, 50,000 rows, 60 columns, each with a recoverable message. Legacy `.xls` refused with conversion instructions. Corrupt files and a zip-bomb are rejected (tested).
   - Maps English / Hindi / Bengali / Roman-Hindi headings; the person can override every column.
   - The person must say what the rows are: **opening stock**, **I counted** (`STOCK_COUNT`), **arrived** (`STOCK_IN`) or **old udhaar** (`CUSTOMER_SAVED` opening). None counts as revenue (checked on the Report page in e2e).

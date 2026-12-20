@@ -2,15 +2,15 @@
 import { useMemo, useState } from "react";
 import { CircleAlert, CloudCheck, CloudUpload, Undo2, Ban } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { command, deliveryOf, syncNow } from "@/lib/retail/client";
-import { describe } from "@/lib/retail/describe";
-import { uid } from "@/lib/retail/device";
-import { useFmt, productName } from "@/lib/retail/fmt";
-import { useBook, useRole } from "@/lib/retail/hooks";
-import { useShop } from "@/lib/retail/client";
+import { command, deliveryOf, syncNow } from "@/core/ledger/client";
+import { describe } from "@/core/ledger/describe";
+import { uid } from "@/core/ledger/device";
+import { useFmt, productName } from "@/core/ledger/fmt";
+import { useBook, useRole } from "@/core/ledger/hooks";
+import { useShop } from "@/core/ledger/client";
 import { ReadBack, Sheet, Field, inputCls } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
-import type { Ev } from "@/lib/retail/types";
+import type { Ev } from "@/core/ledger/types";
 
 const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT"]);
 export default function HistoryPage() {

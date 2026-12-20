@@ -3,10 +3,10 @@
 // Each event gets a deterministic opId (file hash + row number), so retrying or resuming an interrupted import can never double-post.
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
-import { asciiDigits, parseRupees, toBase } from "@/lib/retail/money";
-import type { Projection } from "@/lib/retail/project";
-import type { BaseUnit, EventData } from "@/lib/retail/types";
-import { skeleton, similar, UNIT_ALIASES } from "@/lib/tara/normalize";
+import { asciiDigits, parseRupees, toBase } from "@/core/ledger/money";
+import type { Projection } from "@/core/ledger/project";
+import type { BaseUnit, EventData } from "@/core/ledger/types";
+import { skeleton, similar, UNIT_ALIASES } from "@/ai/tara/normalize";
 import type { Mapping } from "./map";
 
 /** What the person says these rows ARE. Never guessed: "I counted 25" and "25 arrived" are different entries. */

@@ -1,6 +1,6 @@
-import { DeviceCore, type Ident } from "@/lib/retail/device";
-import type { Ev, EventData, ProductData } from "@/lib/retail/types";
-import { lineTotal } from "@/lib/retail/money";
+import { DeviceCore, type Ident } from "@/core/ledger/device";
+import type { Ev, EventData, ProductData } from "@/core/ledger/types";
+import { lineTotal } from "@/core/ledger/money";
 
 export const ident = (deviceId: string, role: "owner" | "helper", name: string): Ident => ({ deviceId, deviceName: deviceId, actorId: "u-" + deviceId, actorName: name, role });
 export const maggi: ProductData = { productId: "prod-maggi", name: "Maggi", aliases: ["maggi", "मैगी"], baseUnit: "pc", unitLabel: "packet", ratePaise: 1000, rateBase: 1, lowStockBase: 10, isNew: true, openingBase: 100 };

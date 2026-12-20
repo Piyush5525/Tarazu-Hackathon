@@ -5,8 +5,8 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { allowed, parseEv, redactFor } from "@/lib/retail/schema";
-import type { Ev, Role } from "@/lib/retail/types";
+import { allowed, parseEv, redactFor } from "@/core/ledger/schema";
+import type { Ev, Role } from "@/core/ledger/types";
 
 type Db = import("node:sqlite").DatabaseSync;
 const sqlite = (process as unknown as { getBuiltinModule(n: string): typeof import("node:sqlite") }).getBuiltinModule("node:sqlite");

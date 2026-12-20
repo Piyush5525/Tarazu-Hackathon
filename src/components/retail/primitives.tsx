@@ -2,7 +2,7 @@
 import { Check, Delete, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT, type LT } from "@/lib/i18n";
-import { useFmt } from "@/lib/retail/fmt";
+import { useFmt } from "@/core/ledger/fmt";
 import { Speak } from "@/components/ui";
 
 /** Bottom sheet on phones, centred card on desktop. Esc / backdrop / X close it. */

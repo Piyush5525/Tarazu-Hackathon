@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import { Ban, CalendarClock, Flame, HandCoins, PackageMinus, TrendingDown, TrendingUp } from "lucide-react";
 import { Speak } from "@/components/ui";
 import { useT } from "@/lib/i18n";
-import { productName, useFmt } from "@/lib/retail/fmt";
-import { useBook } from "@/lib/retail/hooks";
-import { insights, SLOW_DAYS } from "@/lib/retail/insights";
+import { productName, useFmt } from "@/core/ledger/fmt";
+import { useBook } from "@/core/ledger/hooks";
+import { insights, SLOW_DAYS } from "@/core/ledger/insights";
 
 const DAY = 86_400_000;
 export default function Insights() {

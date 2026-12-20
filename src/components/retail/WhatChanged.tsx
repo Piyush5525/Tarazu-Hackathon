@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Check, UsersRound } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { describe } from "@/lib/retail/describe";
-import { useFmt } from "@/lib/retail/fmt";
-import { useBook, useCreds } from "@/lib/retail/hooks";
+import { describe } from "@/core/ledger/describe";
+import { useFmt } from "@/core/ledger/fmt";
+import { useBook, useCreds } from "@/core/ledger/hooks";
 
 /** "While you were away": entries other phones added that this person has not looked at yet, with who wrote each. Never changes the book. */
 export default function WhatChanged() {

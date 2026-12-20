@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { verifyAgainstUtterance } from "@/lib/tara/guard";
-import { parseRules } from "@/lib/tara/rules";
-import { extract, status } from "@/server/tara-model";
-import { authOf, guard, json } from "@/server/http";
-import { ApiError } from "@/server/store";
+import { verifyAgainstUtterance } from "@/ai/tara/guard";
+import { parseRules, settled } from "@/ai/tara/rules";
+import { extract, status } from "@/backend/tara-model";
+import { authOf, guard, json } from "@/backend/http";
+import { ApiError } from "@/backend/store";
 
 // Tara Local: language understanding on this computer. Loopback Ollama only; no cloud AI exists in this route.
 // It returns a PARSE, never an action. The phone resolves names against its own book, previews, and asks a person to confirm.
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const mode = b.mode === "model" || b.mode === "rules" ? b.mode : "hybrid";
     const names = b.names && typeof b.names === "object" ? (b.names as { products?: string[]; customers?: string[] }) : undefined;
     const rules = parseRules(text);
-    if (mode === "rules" || (mode === "hybrid" && rules.confident)) return NextResponse.json({ source: "rules", parsed: rules.parsed, confident: rules.confident }, { headers: H });
+    if (mode === "rules" || (mode === "hybrid" && settled(rules))) return NextResponse.json({ source: "rules", parsed: rules.parsed, confident: rules.confident }, { headers: H });
     const st = await status();
     if (!st.available) return NextResponse.json({ source: "unavailable", reason: st.reason, parsed: rules.parsed, confident: rules.confident }, { headers: H });
     try {

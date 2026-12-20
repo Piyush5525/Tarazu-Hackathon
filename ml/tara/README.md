@@ -7,7 +7,7 @@ Nothing here has been fine-tuned by us. No adapter exists yet. A trained adapter
 |---|---|---|
 | Dataset generator (seeded, deduped, split by entity set) | `gen_data.py` | run: 699 train / 137 held-out, synthetic only |
 | Hand-written paraphrases | `data/freehand.jsonl` | 30 rows, hand-written |
-| Prompted base model | `../../src/server/tara-model.ts` | running, measured (see `docs/tara-eval-*.json`) |
+| Prompted base model | `../../src/backend/tara-model.ts` | running, measured (see `docs/tara-eval-*.json`) |
 | LoRA training (PEFT, assistant-only labels) | `train_lora.py` | **written, not run** |
 | Adapter evaluation | `eval_adapter.py` | **written, not run** |
 

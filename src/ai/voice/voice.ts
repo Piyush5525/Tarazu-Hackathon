@@ -1,5 +1,5 @@
 "use client";
-import type { Lang } from "./store";
+import type { Lang } from "@/lib/store";
 
 // Free, built-in browser speech. No key, no server. Chrome/Edge/Android support both directions;
 // where a voice or the recogniser is missing we fall back to text silently.

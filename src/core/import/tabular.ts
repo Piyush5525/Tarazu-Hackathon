@@ -1,6 +1,6 @@
 // Reads CSV / TSV / XLSX bytes into plain string grids. Nothing is executed: formulas are never evaluated (only the cached value is read),
 // macros and external links are ignored, and size / row limits fail with a recoverable code instead of freezing a cheap phone.
-import { asciiDigits } from "@/lib/retail/money";
+import { asciiDigits } from "@/core/ledger/money";
 
 export type Grid = { name: string; rows: string[][] };
 export type ImportErrorCode = "too_big" | "too_many_rows" | "empty" | "unsupported_xls" | "corrupt" | "unsupported";

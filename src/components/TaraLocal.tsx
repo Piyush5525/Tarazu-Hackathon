@@ -4,14 +4,14 @@ import { Cpu, Mic, MicOff, Send, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStore, type Lang } from "@/lib/store";
 import { useT } from "@/lib/i18n";
-import { getCore, useShop } from "@/lib/retail/client";
-import { useBook } from "@/lib/retail/hooks";
-import { answer } from "@/lib/tara/answer";
-import { parseRules } from "@/lib/tara/rules";
-import { resolve, type Ask, type Pins, type Resolved } from "@/lib/tara/resolve";
-import type { Parsed } from "@/lib/tara/schema";
-import { canListen, listen, speak, stopSpeaking } from "@/lib/voice";
-import { detectLang } from "@/lib/ear";
+import { getCore, useShop } from "@/core/ledger/client";
+import { useBook } from "@/core/ledger/hooks";
+import { answer } from "@/ai/tara/answer";
+import { parseRules, settled } from "@/ai/tara/rules";
+import { resolve, type Ask, type Pins, type Resolved } from "@/ai/tara/resolve";
+import type { Parsed } from "@/ai/tara/schema";
+import { canListen, listen, speak, stopSpeaking } from "@/ai/voice/voice";
+import { detectLang } from "@/ai/voice/ear";
 import { Sheet } from "./retail/primitives";
 import { TxnHost, useTxn } from "./retail/Txn";
 import { Speak } from "./ui";
@@ -61,7 +61,7 @@ export default function TaraLocal() {
     if (local.parsed.intent === "cancel") { closeTxn(); pending.current = null; say({ from: "tara", text: t({ en: "Okay, cancelled. Nothing was saved.", hi: "ठीक है, रद्द। कुछ सेव नहीं हुआ।", bn: "ঠিক আছে, বাতিল। কিছু সেভ হয়নি।" }) }); setBusy(false); return; }
     let parsed = local.parsed, src: Src = "rules", ms: number | undefined, mdl: string | undefined;
     if (pending.current && !pins.customerId && !pins.products) pending.current = null;
-    if (!local.confident || useModel) {
+    if (!settled(local) || useModel) {
       try {
         const c = getCore(), creds = useShop.getState().creds;
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60_000), t0 = Date.now();

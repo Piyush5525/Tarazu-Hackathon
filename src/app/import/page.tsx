@@ -5,12 +5,12 @@ import { Boxes, CheckCircle2, ClipboardCheck, FileSpreadsheet, PackagePlus, Tria
 import { Speak } from "@/components/ui";
 import { ReadBack } from "@/components/retail/primitives";
 import { useT, type LT } from "@/lib/i18n";
-import { command } from "@/lib/retail/client";
-import { useFmt } from "@/lib/retail/fmt";
-import { useBook, useRole } from "@/lib/retail/hooks";
-import { FIELDS, autoMap, type Field, type Mapping } from "@/lib/import/map";
-import { fileId, stageRows, summarize, type Kind, type StagedRow, type Why } from "@/lib/import/stage";
-import { ImportError, readTabular, type Grid } from "@/lib/import/tabular";
+import { command } from "@/core/ledger/client";
+import { useFmt } from "@/core/ledger/fmt";
+import { useBook, useRole } from "@/core/ledger/hooks";
+import { FIELDS, autoMap, type Field, type Mapping } from "@/core/import/map";
+import { fileId, stageRows, summarize, type Kind, type StagedRow, type Why } from "@/core/import/stage";
+import { ImportError, readTabular, type Grid } from "@/core/import/tabular";
 
 const KINDS: { id: Kind; icon: typeof Boxes; label: LT; help: LT }[] = [
   { id: "stock_opening", icon: Boxes, label: { en: "My stock today (first time)", hi: "आज का मेरा माल (पहली बार)", bn: "আজকের আমার মাল (প্রথমবার)" }, help: { en: "These items are new to the book. Counts become the starting stock. Not a sale.", hi: "ये सामान बही में नए हैं। गिनती शुरुआती माल बनेगी। बिक्री नहीं।", bn: "এই জিনিস খাতায় নতুন। গোনা সংখ্যা শুরুর মাল হবে। বিক্রি নয়।" } },

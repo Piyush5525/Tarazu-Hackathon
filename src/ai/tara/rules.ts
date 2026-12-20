@@ -1,9 +1,17 @@
 // Offline rules parser: works with no model, no server, no network (it runs on the phone). Produces the same Parsed shape as the SLM.
 import type { Parsed } from "./schema";
 import { UNIT_ALIASES, isQtyWord, quantityMilli, roman } from "./normalize";
-import { asciiDigits } from "@/lib/retail/money";
+import { asciiDigits } from "@/core/ledger/money";
 
-const T = (s: string) => asciiDigits(s.toLowerCase()).replace(/[₹]/g, " ₹ ").replace(/[,.!?।]+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+const FILLER = new Set(["tara", "तारा", "arre", "are", "अरे", "suno", "सुनो", "please", "plz", "pls", "jaldi", "जल्दी", "thanks", "thankyou", "bhaiya", "bhaiyya", "भैया", "ji", "जी"]);
+const TRAIL = new Set(["na", "ना"]);
+/** lower-case, digits to ASCII, punctuation off, and spoken fillers ("Tara", "suno", "ji", "please") removed so they can never become part of a name */
+const T = (s: string) => {
+  const w = asciiDigits(s.toLowerCase()).replace(/[₹]/g, " ₹ ").replace(/[,.!?।]+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim().split(" ").filter((x) => !FILLER.has(x));
+  if (w.length > 3 && /^(haan|han|हाँ|हां|ha)$/.test(w[0])) w.shift(); // "haan, Ramesh ne ..." is an opener; a bare "haan" stays a yes
+  while (w.length > 1 && TRAIL.has(w[w.length - 1])) w.pop();
+  return w.join(" ");
+};
 const has = (s: string, re: RegExp) => re.test(s);
 
 const CANCEL = /\b(cancel|rehne do|rahne do|chhod do|chod do|ruko|stop|nahi chahiye|mat karo)\b|रद्द|रहने दो|रुको|छोड़ दो|रहने/;
@@ -23,6 +31,8 @@ const QTYW_OLD = /^(\d+([.,]\d+)?|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|
 const QTYW = { test: (w: string) => QTYW_OLD.test(w) || isQtyWord(w) };
 
 export type Rule = { parsed: Parsed; confident: boolean };
+/** Rules recognised an intent: the model may not replace it (a missing name or quantity is asked about, not guessed). Only "unknown" goes to the model. */
+export const settled = (r: Rule) => r.confident || r.parsed.intent !== "unknown";
 
 export function parseRules(raw: string): Rule {
   const s = T(raw);
@@ -33,7 +43,15 @@ export function parseRules(raw: string): Rule {
   if (has(s, Q_LOW)) return { parsed: { ...base, intent: "low_stock" }, confident: true };
   if (has(s, Q_CONFLICT) && !/\d/.test(s)) return { parsed: { ...base, intent: "explain_conflict" }, confident: true };
 
-  const toks = s.split(" ");
+  // "<name> ke khate mein / ke naam pe": take the name out first so it cannot be read as part of the item
+  const KH_TAIL = String.raw`\s+(?:ke|के)\s+(?:khate|khaate|khata|naam|खाते|नाम)(?:\s+(?:mein|me|pe|par|se|में|पे|पर))?(?=\s|$)`;
+  const KH0 = new RegExp(String.raw`(?:^|\s)(\S+)` + KH_TAIL).exec(s);
+  const first = s.split(" ")[0];
+  const nameOpens = !isQtyWord(first) && !UNIT_ALIASES[first]; // "Ramesh Kumar ke khate mein 2 kg atta" vs "2 kg atta Ramesh ke khate mein"
+  const KH = nameOpens ? new RegExp(String.raw`^(.+?)` + KH_TAIL).exec(s) ?? KH0 : KH0;
+  const khateCust = KH ? KH[1] : null;
+  const sx = KH ? (s.slice(0, KH.index) + " " + s.slice(KH.index + KH[0].length)).replace(/\s+/g, " ").trim() : s;
+  const toks = sx.split(" ").filter((w) => w !== "restock" && w !== "restocked");
   const isDo = (i: number) => toks[i] === "do" && /^(de|kar|karo|bech|becho|likh)$/.test(toks[i - 1] ?? "");
   // amount: a number with a rupee marker, or a number next to a "paid" verb and no unit
   let amountText: string | null = null;
@@ -78,30 +96,30 @@ export function parseRules(raw: string): Rule {
   };
   const custAfter = (re: RegExp): string | null => {
     const m = re.exec(s); if (!m) return null;
-    const right = s.slice(m.index + m[0].length).trim().split(" ").filter((w) => !STOP.has(w) && !QTYW.test(w) && !has(w, /^(on|udhaar|credit|rupaye|rs)$/));
+    const right = s.slice(m.index + m[0].length).trim().split(" ").filter((w) => !STOP.has(w) && !QTYW.test(w) && !has(w, /^(on|udhaar|credit|rupaye|rupaya|rupees|rupee|rs)$/));
     return right.length ? right[0] : null;
   };
 
   const items = parseItems();
-  const lookupName = () => { const e = /\bdoes (\w+) owe\b/.exec(s); if (e) return e[1]; const m = /\b(?:of|for|ka|ki)\s+([a-z\u0900-\u097f]+)|^([a-z\u0900-\u097f]+)\s+(?:ka|ki|ke|ne|ko)\b/.exec(s); return m ? (m[1] ?? m[2]) : null; };
+  const lookupName = () => { const e = /\bdoes (\S+) owe\b/.exec(s); if (e) return e[1]; const m = /(?:^|\s)(?:of|for|ka|ki|का|की)\s+([a-z\u0900-\u097f\u0980-\u09ff]+)|^([a-z\u0900-\u097f\u0980-\u09ff]+)\s+(?:ka|ki|ke|ne|ko|का|की|के|ने|को)(?=\s|$)/.exec(s); return m ? (m[1] ?? m[2]) : null; };
 
   if (has(s, Q_DUES)) return { parsed: { ...base, intent: "lookup_dues", customerText: lookupName() || custBefore(/\b(kitna|how much)\b|कितना/) || null }, confident: true };
   if (has(s, Q_STOCK)) { const it = items[0]?.productText ?? lookupName() ?? s.replace(/\b(kitna|kitni|kitne|bacha|bachi|bache|hai|stock|hain|how many|how much|left|in|is|are|the|of)\b|कितना|बचा|बची|स्टॉक|है/g, "").trim(); return { parsed: { ...base, intent: "lookup_stock", items: it ? [{ productText: it, quantityText: null, unit: null }] : [] }, confident: !!it }; }
 
-  if (has(s, STOCKIN) && items.length && !has(s, UDHAAR)) return { parsed: { ...base, intent: "stock_in", items }, confident: true };
+  if ((has(s, STOCKIN) || (/\breceived\b/.test(s) && !/\bfrom\b/.test(s) && items.some((i) => i.unit))) && items.length && !has(s, UDHAAR)) return { parsed: { ...base, intent: "stock_in", items }, confident: true };
 
   const bareNum = (() => { const q: string[] = []; for (let i = 0; i < toks.length; i++) { if (QTYW.test(toks[i]) && !isDo(i)) { q.push(toks[i]); } else if (q.length) break; } return q.length ? q.join(" ") : null; })();
   if (has(s, PAID) && !items.some((i) => i.unit) && (amountText || bareNum)) {
     const amt = amountText ?? bareNum;
-    const cust = custBefore(/\b(ne|se|ka|ki|paid|pays|gave)\b|को|ने|से/) ?? custAfter(/\bfrom\b/) ?? null;
+    const cust = custBefore(/(?:^|\s)(?:ne|se|ka|ki|paid|pays|gave|ने|से|का|की|को)(?=\s|$)/) ?? custAfter(/\bfrom\b/) ?? null;
     return { parsed: { ...base, intent: "payment_received", customerText: cust, amountText: amt, needsClarification: !cust }, confident: !!(amt && cust) };
   }
   if (items.length && (has(s, SELL) || has(s, UDHAAR))) {
     const udhaar = has(s, UDHAAR);
-    const cust = custAfter(/\b(?:to|for|give|gave)\b/) ?? custBefore(/\bko\b|को/) ?? custBefore(/\bke (?:khate|khaate|khata|naam)\b|के खाते|के नाम/);
+    const cust = khateCust ?? custAfter(/\b(?:to|for|give|gave)\b/) ?? custBefore(/(?:^|\s)(?:ko|को)(?=\s|$)/) ;
     return { parsed: { ...base, intent: udhaar ? "credit_sale" : "sale", customerText: cust, items, amountText, needsClarification: udhaar && !cust }, confident: items.every((i) => i.quantityText) };
   }
-  if (udhaarOnly(s) && amountText) return { parsed: { ...base, intent: "credit_sale", customerText: custBefore(/\bko\b|को/), amountText }, confident: false };
+  if (udhaarOnly(s) && amountText) return { parsed: { ...base, intent: "credit_sale", customerText: custBefore(/(?:^|\s)(?:ko|को)(?=\s|$)/), amountText }, confident: false };
   void roman;
   return { parsed: base, confident: false };
 }

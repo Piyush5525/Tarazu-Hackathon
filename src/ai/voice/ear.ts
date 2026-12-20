@@ -1,5 +1,5 @@
 "use client";
-import type { Lang } from "./store";
+import type { Lang } from "@/lib/store";
 import { BCP47, earHooks, recCtor, type Rec } from "./voice";
 
 /* ---------- Which language did they just use? ---------- */

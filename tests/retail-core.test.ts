@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { project, summarize, fingerprint } from "@/lib/retail/project";
+import { project, summarize, fingerprint } from "@/core/ledger/project";
 import { twoPhones, sale } from "./helpers";
 
 const stock = (d: { book: ReturnType<typeof project> }, id = "prod-maggi") => d.book.stock.get(id)!;

@@ -6,8 +6,8 @@ import { Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, Clou
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { LANGS, useT, type LT } from "@/lib/i18n";
-import { speak, stopSpeaking } from "@/lib/voice";
-import { boot, getCore, syncSoon, useShop } from "@/lib/retail/client";
+import { speak, stopSpeaking } from "@/ai/voice/voice";
+import { boot, getCore, syncSoon, useShop } from "@/core/ledger/client";
 import TaraLocal from "./TaraLocal";
 
 const NAV: { href: string; icon: typeof Store; label: LT; owner?: boolean }[] = [

@@ -1,10 +1,10 @@
 // Benchmarks rules / base SLM / hybrid on the fixed held-out set. Reports measured values only. Needs Ollama for the model rows.
 import fs from "node:fs";
-import { parseRules } from "../src/lib/tara/rules";
-import { extract, status, config, PROMPT_VERSION } from "../src/server/tara-model";
-import { verifyAgainstUtterance } from "../src/lib/tara/guard";
-import type { Parsed } from "../src/lib/tara/schema";
-import { amountPaise, quantityMilli } from "../src/lib/tara/normalize";
+import { parseRules, settled } from "../src/ai/tara/rules";
+import { extract, status, config, PROMPT_VERSION } from "../src/backend/tara-model";
+import { verifyAgainstUtterance } from "../src/ai/tara/guard";
+import type { Parsed } from "../src/ai/tara/schema";
+import { amountPaise, quantityMilli } from "../src/ai/tara/normalize";
 
 type Row = { text: string; gold: Parsed; family: string };
 const SET = process.argv[2] ?? "heldout";
@@ -13,8 +13,9 @@ const n = (s: string | null | undefined) => (s ?? "").toLowerCase().trim();
 /** amounts and quantities are compared by VALUE ("paanch sau" == "500", "dedh" == "1.5"), names and units by text */
 const av = (s?: string | null) => (s ? String(amountPaise(s) ?? "?" + n(s)) : "");
 const qv = (s?: string | null) => (s ? String(quantityMilli(s) ?? "?" + n(s)) : "");
-const slotsEqual = (a: Parsed, b: Parsed) => a.intent === b.intent && n(a.customerText) === n(b.customerText) && av(a.amountText) === av(b.amountText) &&
-  a.items.length === b.items.length && a.items.every((x, i) => n(x.productText) === n(b.items[i]?.productText) && qv(x.quantityText) === qv(b.items[i]?.quantityText) && n(x.unit) === n(b.items[i]?.unit));
+const NOSLOTS = new Set(["unknown", "cancel"]); // the app ignores slots for these intents
+const slotsEqual = (a: Parsed, b: Parsed) => a.intent === b.intent && (NOSLOTS.has(a.intent) || n(a.customerText) === n(b.customerText) && av(a.amountText) === av(b.amountText) &&
+  a.items.length === b.items.length && a.items.every((x, i) => n(x.productText) === n(b.items[i]?.productText) && qv(x.quantityText) === qv(b.items[i]?.quantityText) && n(x.unit) === n(b.items[i]?.unit)));
 const pct = (x: number, d: number) => (d ? Math.round((1000 * x) / d) / 10 : 0);
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
 
@@ -32,7 +33,7 @@ async function main() {
       catch { mp = { p: null, ms: performance.now() - t1, invalid: true, rejected: false }; }
     }
     preds.model.push(mp);
-    preds.hybrid.push(rl.confident ? { p: rl.parsed, ms: preds.rules.at(-1)!.ms, invalid: false, rejected: false } : mp.p ? mp : { p: rl.parsed, ms: mp.ms, invalid: mp.invalid, rejected: mp.rejected });
+    preds.hybrid.push(settled(rl) ? { p: rl.parsed, ms: preds.rules.at(-1)!.ms, invalid: false, rejected: false } : mp.p ? mp : { p: rl.parsed, ms: mp.ms, invalid: mp.invalid, rejected: mp.rejected });
   }
   const out: Record<string, unknown> = { date: new Date().toISOString(), set: SET, count: rows.length, model: config().model, digest: (st as { digest?: string }).digest, quant: (st as { quant?: string }).quant, promptVersion: PROMPT_VERSION, note: "synthetic template held-out set, unseen customer/product names; NOT real shop speech" };
   const clar = rows.filter((r) => r.gold.needsClarification);

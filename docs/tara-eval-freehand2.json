@@ -1,18 +1,18 @@
 {
-  "date": "2026-12-19T22:41:40.922Z",
+  "date": "2026-12-20T07:07:09.836Z",
   "set": "freehand2",
   "count": 40,
   "model": {
-    "intentAccuracyPct": 67.5,
-    "exactSlotMatchPct": 32.5,
+    "intentAccuracyPct": 70,
+    "exactSlotMatchPct": 40,
     "amountErrors": 2,
     "unitErrors": 6,
     "clarificationRecallPct": 0,
     "invalidJson": 0,
     "rejectedByUtteranceGuard": 5,
     "unconfirmedWrites": 0,
-    "medianMs": 306,
-    "p95Ms": 417,
+    "medianMs": 299,
+    "p95Ms": 398,
     "sampleMisses": [
       {
         "text": "teen packet biscuit becho",
@@ -75,7 +75,7 @@
   },
   "hybrid": {
     "intentAccuracyPct": 100,
-    "exactSlotMatchPct": 97.5,
+    "exactSlotMatchPct": 100,
     "amountErrors": 0,
     "unitErrors": 0,
     "clarificationRecallPct": 0,
@@ -83,13 +83,7 @@
     "rejectedByUtteranceGuard": 1,
     "unconfirmedWrites": 0,
     "medianMs": 0,
-    "p95Ms": 231,
-    "sampleMisses": [
-      {
-        "text": "weather kaisa hai",
-        "gold": "unknown",
-        "got": "unknown"
-      }
-    ]
+    "p95Ms": 227,
+    "sampleMisses": []
   }
 }

@@ -2,8 +2,8 @@
 // These sets are written by the developer, not real shop speech, and the rules were tuned on them: this guards regressions, it is not an accuracy claim.
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseRules } from "@/lib/tara/rules";
-import { amountPaise, quantityMilli } from "@/lib/tara/normalize";
+import { parseRules } from "@/ai/tara/rules";
+import { amountPaise, quantityMilli } from "@/ai/tara/normalize";
 
 const n = (s?: string | null) => (s ?? "").toLowerCase().trim();
 for (const set of ["freehand", "freehand2"]) {

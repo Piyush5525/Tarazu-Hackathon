@@ -1,5 +1,5 @@
-import { ApiError, getStore } from "@/server/store";
-import { authOf, json, run } from "@/server/http";
+import { ApiError, getStore } from "@/backend/store";
+import { authOf, json, run } from "@/backend/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { command, saveErrorText } from "@/lib/retail/client";
-import { uid } from "@/lib/retail/device";
-import { parseRupees, toBase, asciiDigits } from "@/lib/retail/money";
-import type { BaseUnit, ProductData } from "@/lib/retail/types";
-import { useRole } from "@/lib/retail/hooks";
+import { command, saveErrorText } from "@/core/ledger/client";
+import { uid } from "@/core/ledger/device";
+import { parseRupees, toBase, asciiDigits } from "@/core/ledger/money";
+import type { BaseUnit, ProductData } from "@/core/ledger/types";
+import { useRole } from "@/core/ledger/hooks";
 import { Field, inputCls } from "./primitives";
 
 export const saveMessage = (e: unknown, t: ReturnType<typeof useT>) =>

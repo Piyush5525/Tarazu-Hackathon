@@ -1,5 +1,5 @@
 // Recognises spreadsheet column headings in English, Hindi, Bengali and Roman Hindi. Pure; the person confirms (or changes) the result.
-import { asciiDigits } from "@/lib/retail/money";
+import { asciiDigits } from "@/core/ledger/money";
 
 export type Field = "name" | "sku" | "qty" | "unit" | "price" | "cost" | "customer" | "due" | "phone" | "date";
 export const FIELDS: Field[] = ["name", "sku", "qty", "unit", "price", "cost", "customer", "due", "phone", "date"];

@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Banknote, BookUser, PackagePlus, ShoppingBag, TriangleAlert, ScanLine } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { useShop } from "@/lib/retail/client";
-import { productName, useFmt } from "@/lib/retail/fmt";
-import { useBook } from "@/lib/retail/hooks";
+import { useShop } from "@/core/ledger/client";
+import { productName, useFmt } from "@/core/ledger/fmt";
+import { useBook } from "@/core/ledger/hooks";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 
 export default function Counter() {

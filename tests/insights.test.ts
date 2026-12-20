@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DeviceCore } from "@/lib/retail/device";
-import { insights } from "@/lib/retail/insights";
-import { project } from "@/lib/retail/project";
+import { DeviceCore } from "@/core/ledger/device";
+import { insights } from "@/core/ledger/insights";
+import { project } from "@/core/ledger/project";
 import { ident, maggi, sale, sugar } from "./helpers";
 
 const DAY = 86_400_000;

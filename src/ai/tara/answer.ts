@@ -1,10 +1,10 @@
 // Read-only answers for Tara. Text is built from templates and book facts only; a model never phrases a number.
 import type { Lang } from "@/lib/store";
-import { inr, qty } from "@/lib/retail/money";
-import { summarize, type Projection } from "@/lib/retail/project";
+import { inr, qty } from "@/core/ledger/money";
+import { summarize, type Projection } from "@/core/ledger/project";
 import type { Resolved } from "./resolve";
 import { groundedNumbers } from "./guard";
-import { unitWord } from "@/lib/retail/fmt";
+import { unitWord } from "@/core/ledger/fmt";
 
 const P = (l: Lang, en: string, hi: string, bn?: string) => (l === "hi" ? hi : l === "bn" ? bn ?? en : en);
 const q = (b: Projection, id: string, v: number, l: Lang) => { const p = b.products.get(id)!; const raw = qty(p.baseUnit, v, p.unitLabel); const m = /^(-?[\d.]+)\s*(.*)$/.exec(raw); return m ? `${m[1]} ${unitWord(m[2], l)}` : raw; };

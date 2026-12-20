@@ -2,7 +2,7 @@
 import { Volume2, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { speak, stopSpeaking } from "@/lib/voice";
+import { speak, stopSpeaking } from "@/ai/voice/voice";
 import { useT } from "@/lib/i18n";
 
 /** "Listen" button: reads the given text aloud in the chosen language. On every card a karigar must understand. */

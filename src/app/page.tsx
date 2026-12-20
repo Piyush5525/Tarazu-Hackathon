@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QrCode, Store, UserPlus } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { pairCreate, pairJoin, useShop } from "@/lib/retail/client";
+import { pairCreate, pairJoin, useShop } from "@/core/ledger/client";
 import { Field, inputCls } from "@/components/retail/primitives";
 
 export default function Home() {

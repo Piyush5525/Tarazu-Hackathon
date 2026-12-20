@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DeviceCore } from "@/lib/retail/device";
-import { project } from "@/lib/retail/project";
-import { parseSheet } from "@/lib/scan/parse";
+import { DeviceCore } from "@/core/ledger/device";
+import { project } from "@/core/ledger/project";
+import { parseSheet } from "@/ai/scan/parse";
 import { ident, maggi, sugar } from "./helpers";
 
 const book = () => {

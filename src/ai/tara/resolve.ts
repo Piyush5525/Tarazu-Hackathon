@@ -2,10 +2,10 @@
 import type { Draft } from "@/components/retail/Txn";
 import { amountPaise, quantityMilli, similar, UNIT_ALIASES } from "./normalize";
 import type { Parsed } from "./schema";
-import type { Projection } from "@/lib/retail/project";
-import { mulDiv } from "@/lib/retail/money";
-import { UNIT_FACTORS } from "@/lib/retail/money";
-import type { BaseUnit } from "@/lib/retail/types";
+import type { Projection } from "@/core/ledger/project";
+import { mulDiv } from "@/core/ledger/money";
+import { UNIT_FACTORS } from "@/core/ledger/money";
+import type { BaseUnit } from "@/core/ledger/types";
 
 export type Ask = { code: string; en: string; hi: string; bn?: string; options?: { id: string; label: string }[]; field?: "customer" | "product" };
 export type Resolved =

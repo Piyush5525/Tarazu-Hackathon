@@ -1,10 +1,10 @@
 // Turns text read from a photo of a paper list ("Maggi 3", "2 kg चीनी", "Ramesh ka hisab") into draft lines.
 // OCR is imperfect, so this never decides alone: every line is shown to the shopkeeper, who can fix, skip or confirm it.
 // Pure and deterministic; no model, no network, integer maths only.
-import { asciiDigits } from "@/lib/retail/money";
-import type { Projection } from "@/lib/retail/project";
-import { quantityMilli, UNIT_ALIASES } from "@/lib/tara/normalize";
-import { findCustomer, findProduct, toBaseQty } from "@/lib/tara/resolve";
+import { asciiDigits } from "@/core/ledger/money";
+import type { Projection } from "@/core/ledger/project";
+import { quantityMilli, UNIT_ALIASES } from "@/ai/tara/normalize";
+import { findCustomer, findProduct, toBaseQty } from "@/ai/tara/resolve";
 
 export type ScanProblem = "no_match" | "ambiguous" | "no_qty" | "no_unit" | "fraction" | "wrong_unit";
 export type ScanLine = {
