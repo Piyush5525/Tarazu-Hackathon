@@ -11,6 +11,8 @@ An owner and a helper run one kirana shop from two cheap Android phones. Both ca
 - **Tara Local:** type or speak "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". A small local model (Ollama `qwen3:1.7b`) or on-phone rules understand it, you check a preview, and only then is it saved. The app works fully with the model off.
 - **Scan a paper page:** photograph a written or printed list ("Maggi 3 / Sugar 2 kg"), the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi and Bengali), matches the items to your stock, and shows every line for you to fix before anything is saved. The photo never leaves the phone.
 - **Report page:** today's and this week's sales, what is selling well, what is not selling, what may run out soon (with how much to order) and who owes you the most. Plain arithmetic on your own entries, labelled as estimates.
+- **Login with email or mobile + password (no codes):** the owner makes an account when starting the shop; the owner then adds each helper under Phones & backup → Add a helper (name, email or mobile, password). On a new phone, log in with it. Passwords are stored only as salted scrypt hashes on the shop computer; 8 wrong tries lock that account for 5 minutes. A helper who forgot the password gets a new one from the owner. (The no-computer mode still pairs phones with its one-time connect code.)
+- **Look and feel:** the same ivory, gold and ink colours with frosted-glass cards, small three.js scenes on each screen (still frame on weak phones and with reduced motion, loaded only when shown, cached for offline), and Framer Motion transitions and scroll reveals.
 - **"While you were away":** each phone is told what the other person added and who they are.
 - **Hindi, English, Bengali** (Bengali is complete on the counter; see limitations).
 
@@ -74,7 +76,3 @@ ml/                models and data (nothing here ships to phones)
 tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   architecture, progress, research kit
 ```
 Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, Ollama.
-
-## No computer needed (owner's phone is the server)
-
-The owner can start the shop on a phone ("No computer: use this phone as the main phone") and the helper's phone connects straight to it over a direct phone-to-phone link, with no internet and no computer. Tested end to end in `npm run test:peer` (two browser profiles, zero server calls) and `tests/hub.test.ts`; **not yet tried on real phones**. Limits and what is untested: [docs/no-computer-mode.md](docs/no-computer-mode.md).

@@ -38,13 +38,19 @@ function nearby(from: Phone, to: Phone, dir: Directory) {
   return r;
 }
 
+let loginSeq = 0;
+/** The owner adds a helper account, and the helper logs in on their phone (replaces the removed invite code). */
+const joinAs = (st: Store, a: Parameters<Store["addHelper"]>[0], name: string, deviceName: string) => {
+  const login = `h${++loginSeq}@test.com`;
+  st.addHelper(a, { name, login, password: "pass1234" });
+  return st.login({ login, password: "pass1234", deviceName });
+};
 let store: Store, owner: Phone, helper: Phone;
 const seed = () => {
   store = new Store(":memory:");
   const c = store.createShop({ shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" });
   owner = new Phone(store, { ...store.auth(c.token), token: c.token });
-  const inv = store.createInvite(owner.a);
-  const j = store.join({ code: inv.code, name: "Raju", deviceName: "Helper phone" });
+  const j = joinAs(store, owner.a, "Raju", "Helper phone");
   helper = new Phone(store, { ...store.auth(j.token), token: j.token }, 5_000);
   owner.make({ k: "PRODUCT_SAVED", ...maggi, costPaise: 700 });
   owner.make({ k: "CUSTOMER_SAVED", customerId: "cust-ramesh", name: "Ramesh", isNew: true, openingDuePaise: 100000 });
@@ -186,13 +192,13 @@ describe("a relay is never trusted", () => {
     const o2 = new Store(":memory:"); const c2 = o2.createShop({ shopName: "Other", ownerName: "X", deviceName: "p" });
     const other = new Phone(o2, { ...o2.auth(c2.token), token: c2.token }); const foreign = other.make(sale("prod-maggi", 1, "all"));
     expect(store.relayPush(helper.a, [foreign]).acks[0].status).toBe("rejected");
-    const keyless = store.createInvite(owner.a); const j = store.join({ code: keyless.code, name: "Old", deviceName: "old phone" });
+    const j = joinAs(store, owner.a, "Old", "old phone");
     const oldPhone = new DeviceCore({ deviceId: j.deviceId, deviceName: j.deviceName, actorId: j.memberId, actorName: j.memberName, role: "helper" });
     const unsigned = oldPhone.create(sale("prod-maggi", 1, "all"));
     const r = store.relayPush(helper.a, [unsigned]);
     expect(r.acks[0]).toMatchObject({ status: "rejected" }); expect((r.acks[0] as { reason: string }).reason).toMatch(/no registered key/);
     owner.make(sale("prod-maggi", 1, "all")); store.revoke(owner.a, helper.auth.deviceId);
-    const stranger = new Phone(store, (() => { const i = store.createInvite(owner.a); const k = store.join({ code: i.code, name: "Z", deviceName: "z" }); return { ...store.auth(k.token), token: k.token }; })());
+    const stranger = new Phone(store, (() => { const k = joinAs(store, owner.a, "Z", "z"); return { ...store.auth(k.token), token: k.token }; })());
     store.revoke(owner.a, stranger.auth.deviceId);
     const sig = stranger.make(sale("prod-maggi", 1, "all"));
     expect(store.relayPush(owner.a, [sig]).acks[0]).toMatchObject({ status: "rejected" });

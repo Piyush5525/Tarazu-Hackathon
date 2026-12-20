@@ -19,7 +19,7 @@ try {
   const bump = async (P) => { /* let async IndexedDB writes and link traffic settle */ await sleep(1500); };
 
   // ---- owner starts a shop on THIS phone: no computer ----
-  await O.page.goto(BASE + "/"); await btn(O.page, /I am the owner/).click();
+  await O.page.goto(BASE + "/"); await btn(O.page, /Start my shop/).click();
   await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
   await O.page.getByTestId("start-local").click(); await O.page.waitForURL("**/counter");
   await go(O, "/stock"); await btn(O.page, /^Item/).click();
@@ -33,7 +33,7 @@ try {
   await go(O, "/devices"); await O.page.getByTestId("owner-begin").nth(1).click();
   await O.page.getByTestId("code-offer").waitFor({ timeout: 15000 });
   const offer = await text(O, "code-offer"); log(`owner code: ${offer.length} characters`);
-  await H.page.goto(BASE + "/"); await btn(H.page, /I am the helper/).click();
+  await H.page.goto(BASE + "/"); await btn(H.page, /Connect to the owner's phone/).click();
   await H.page.getByLabel("Your name").fill("Raju"); await H.page.getByLabel("Name of this phone").fill("Helper phone");
   await H.page.getByTestId("join-peer").click();
   await H.page.getByTestId("input-offer").fill(offer); await H.page.getByTestId("use-offer").click();

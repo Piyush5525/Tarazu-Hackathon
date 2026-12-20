@@ -37,21 +37,20 @@ beforeEach(async () => {
   store = new Store(":memory:");
   const c = store.createShop({ shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" });
   owner = new Phone(store, c);
-  const inv = store.createInvite(store.auth(c.token));
-  helper = new Phone(store, store.join({ code: inv.code, name: "Raju", deviceName: "Helper phone" }));
+  store.addHelper(store.auth(c.token), { name: "Raju", login: "raju@mail.com", password: "raju-pass" });
+  helper = new Phone(store, store.login({ login: "raju@mail.com", password: "raju-pass", deviceName: "Helper phone" }));
   owner.make({ k: "PRODUCT_SAVED", ...maggi });
   owner.make({ k: "CUSTOMER_SAVED", customerId: "cust-ramesh", name: "Ramesh", isNew: true, openingDuePaise: 100000 });
   await owner.sync(); await helper.sync();
 });
 
 describe("pairing and access", () => {
-  it("invite codes are single-use and expire", () => {
+  it("only the owner can add helpers; the helper then logs in with the password", () => {
     const a = store.auth(owner.creds.token);
-    const inv = store.createInvite(a);
-    store.join({ code: inv.code, name: "X", deviceName: "p" });
-    expect(() => store.join({ code: inv.code, name: "Y", deviceName: "q" })).toThrow(/already used/);
-    expect(() => store.join({ code: "ZZZZZZZZ", name: "Y", deviceName: "q" })).toThrow();
-    expect(() => store.createInvite(store.auth(helper.creds.token))).toThrow(/owner_only/);
+    store.addHelper(a, { name: "X", login: "x@mail.com", password: "xxxxxx" });
+    expect(store.login({ login: "x@mail.com", password: "xxxxxx", deviceName: "p" }).role).toBe("helper");
+    expect(() => store.login({ login: "x@mail.com", password: "wrong!", deviceName: "p" })).toThrow();
+    expect(() => store.addHelper(store.auth(helper.creds.token), { name: "Y", login: "y@mail.com", password: "yyyyyy" })).toThrow(/owner_only/);
   });
   it("helper cannot resolve disputes, set cost, or forge another actor; another shop sees nothing", () => {
     const h = store.auth(helper.creds.token);

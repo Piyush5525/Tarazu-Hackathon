@@ -13,6 +13,7 @@ import { Field, inputCls, Keypad, ReadBack, SearchBox, Sheet } from "@/component
 import { ProductForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
 import { useStore } from "@/lib/store";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 export default function Stock() {
   const t = useT(), book = useBook(), role = useRole(), { qty, money, lang, nd } = useFmt();
@@ -26,6 +27,7 @@ export default function Stock() {
   const p = sel ? book.products.get(sel) : undefined;
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
+      <PageHero kind="boxes" title={t({ en: "Stock", hi: "माल", bn: "মাল" })} sub={t({ en: "What is left in the shop", hi: "दुकान में कितना बचा है", bn: "দোকানে কতটা বাকি" })} />
       <div className="flex gap-2"><div className="min-w-0 flex-1"><SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search item", hi: "सामान खोजो", bn: "জিনিস খোঁজো" })} /></div>
         <button className="btn btn-gold shrink-0" onClick={() => setForm("new")}><Plus size={22} />{t({ en: "Item", hi: "सामान", bn: "জিনিস" })}</button></div>
       {role === "owner" && <Link href="/import" className="btn btn-ghost"><FileSpreadsheet size={22} />{t({ en: "Bring in Excel / CSV", hi: "Excel / CSV से लाओ", bn: "Excel / CSV থেকে আনো" })}</Link>}

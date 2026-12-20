@@ -35,7 +35,8 @@ beforeEach(() => {
   store = new Store(":memory:");
   const c = store.createShop({ shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" });
   owner = new Phone(store, { ...store.auth(c.token), token: c.token });
-  const j = store.join({ code: store.createInvite(owner.a).code, name: "Raju", deviceName: "Helper phone" });
+  store.addHelper(owner.a, { name: "Raju", login: "raju@mail.com", password: "raju-pass" });
+  const j = store.login({ login: "raju@mail.com", password: "raju-pass", deviceName: "Helper phone" });
   helper = new Phone(store, { ...store.auth(j.token), token: j.token }, 5_000);
   memberId = j.memberId;
   owner.make({ k: "PRODUCT_SAVED", ...maggi, costPaise: 700 });

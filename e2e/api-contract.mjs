@@ -34,21 +34,17 @@ try {
   r = await call("GET", "/api/shop/me", { token: owner.token, headers: { origin: "https://evil.example" } });
   ok(r.s === 403 && r.j.error === "bad_origin", "foreign Origin header -> 403 bad_origin");
 
-  r = await call("POST", "/api/shop/invite", { token: owner.token, body: { role: "helper" } });
-  const inv = r.j;
-  ok(r.s === 200 && /^[2-9A-Z]{8}$/.test(inv.code) && inv.role === "helper" && inv.expiresAt > Date.now(), "invite -> 200 {code(8 chars), expiresAt, role}");
-  r = await call("POST", "/api/shop/join", { body: { code: "ZZZZZZZZ", name: "Raju", deviceName: "Helper phone" } });
-  ok(r.s === 404 && r.j.error === "bad_code", "join with unknown code -> 404 bad_code");
-  r = await call("POST", "/api/shop/join", { body: { code: inv.code, name: "", deviceName: "Helper phone" } });
-  ok(r.s === 400 && r.j.error === "bad_input", "join with empty name -> 400 bad_input");
-  r = await call("POST", "/api/shop/join", { body: { code: inv.code.toLowerCase(), name: "Raju", deviceName: "Helper phone" } });
+  r = await call("POST", "/api/shop/helper", { token: owner.token, body: { name: "Raju", login: "raju@mail.com", password: "raju-pass" } });
+  ok(r.s === 200 && r.j.ok === true, "owner adds helper -> 200 {ok}");
+  r = await call("POST", "/api/shop/helper", { token: owner.token, body: { name: "", login: "x@mail.com", password: "xxxxxx" } });
+  ok(r.s === 400 && r.j.error === "bad_input", "helper with empty name -> 400 bad_input");
+  r = await call("POST", "/api/auth/login", { body: { login: "raju@mail.com", password: "wrong-pw", deviceName: "Helper phone" } });
+  ok(r.s === 401 && r.j.error === "bad_login_or_password", "login with wrong password -> 401 bad_login_or_password");
+  r = await call("POST", "/api/auth/login", { body: { login: "RAJU@mail.com", password: "raju-pass", deviceName: "Helper phone" } });
   const helper = r.j;
-  ok(r.s === 200 && helper.role === "helper" && helper.shopId === owner.shopId && helper.token !== owner.token, "join (code is case-insensitive) -> 200 session with role helper");
-  r = await call("POST", "/api/shop/join", { body: { code: inv.code, name: "Again", deviceName: "Third" } });
-  ok(r.s === 410 && r.j.error === "code_used", "join with a used code -> 410 code_used");
-
-  r = await call("POST", "/api/shop/invite", { token: helper.token, body: {} });
-  ok(r.s === 403 && r.j.error === "owner_only", "helper cannot invite -> 403 owner_only");
+  ok(r.s === 200 && helper.role === "helper" && helper.shopId === owner.shopId && helper.token !== owner.token, "login (case-insensitive) -> 200 session with role helper");
+  r = await call("POST", "/api/shop/helper", { token: helper.token, body: { name: "E", login: "e@mail.com", password: "eeeeee" } });
+  ok(r.s === 403 && r.j.error === "owner_only", "helper cannot add helpers -> 403 owner_only");
   r = await call("GET", "/api/shop/devices", { token: helper.token });
   ok(r.s === 403 && r.j.error === "owner_only", "helper cannot list devices -> 403 owner_only");
   r = await call("GET", "/api/shop/devices", { token: owner.token });

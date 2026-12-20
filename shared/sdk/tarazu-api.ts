@@ -24,9 +24,11 @@ export class TarazuApi {
     return j as T;
   }
   // shop and people
-  createShop(p: { shopName: string; ownerName: string; deviceName: string }) { return this.call<Creds>("POST", "/api/shop/create", p); }
-  invite(role: Role = "helper") { return this.call<{ code: string; expiresAt: number; role: Role }>("POST", "/api/shop/invite", { role }); }
-  join(p: { code: string; name: string; deviceName: string }) { return this.call<Creds>("POST", "/api/shop/join", p); }
+  createShop(p: { shopName: string; ownerName: string; deviceName: string; login?: string; password?: string }) { return this.call<Creds>("POST", "/api/shop/create", p); }
+  /** Owner: make a helper's account (the same login again sets a new password). */
+  addHelper(p: { name: string; login: string; password: string }) { return this.call<{ ok: boolean; memberId: string; name: string; login: string }>("POST", "/api/shop/helper", p); }
+  /** Email or mobile number + password: this phone becomes a new device of that person. */
+  login(p: { login: string; password: string; deviceName: string }) { return this.call<Creds>("POST", "/api/auth/login", p); }
   devices() { return this.call<{ devices: { id: string; name: string; member: string; role: Role; revoked: boolean; lastSeq: number; lastSyncAt: number | null }[] }>("GET", "/api/shop/devices"); }
   revoke(deviceId: string) { return this.call<{ ok: true }>("POST", "/api/shop/revoke", { deviceId }); }
   members() { return this.call<{ members: Member[] }>("GET", "/api/v1/members"); }

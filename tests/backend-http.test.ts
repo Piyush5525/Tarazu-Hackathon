@@ -62,8 +62,8 @@ describe.skipIf(!built)("backend over HTTP (real server, real SQLite file)", () 
     await start();
     const c = await api("POST", "/api/shop/create", undefined, { shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" });
     owner = new Phone(c.j);
-    const inv = await api("POST", "/api/shop/invite", owner.creds.token, { role: "helper" });
-    const j = await api("POST", "/api/shop/join", undefined, { code: inv.j.code, name: "Raju", deviceName: "Helper phone" });
+    await api("POST", "/api/shop/helper", owner.creds.token, { name: "Raju", login: "raju@mail.com", password: "raju-pass" });
+    const j = await api("POST", "/api/auth/login", undefined, { login: "raju@mail.com", password: "raju-pass", deviceName: "Helper phone" });
     helper = new Phone(j.j);
     owner.make({ k: "PRODUCT_SAVED", ...maggi });
     owner.make({ k: "CUSTOMER_SAVED", customerId: "cust-ramesh", name: "Ramesh", isNew: true, openingDuePaise: 100000 });

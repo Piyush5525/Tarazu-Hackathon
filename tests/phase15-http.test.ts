@@ -26,7 +26,7 @@ describe.skipIf(!built)("phase 1.5 over HTTP", () => {
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-p15-")); await start();
     const anon = new TarazuApi(BASE); oc = await anon.createShop({ shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" }); o = new TarazuApi(BASE, oc.token);
-    hc = await anon.join({ code: (await o.invite()).code, name: "Raju", deviceName: "Helper phone" }); h = new TarazuApi(BASE, hc.token);
+    await o.addHelper({ name: "Raju", login: "raju@mail.com", password: "raju-pass" }); hc = await anon.login({ login: "raju@mail.com", password: "raju-pass", deviceName: "Helper phone" }); h = new TarazuApi(BASE, hc.token);
     oi = newIdentity(); hi = newIdentity(); await o.registerKey(oi.pub); await h.registerKey(hi.pub);
     oCore = new DeviceCore({ deviceId: oc.deviceId, deviceName: oc.deviceName, actorId: oc.memberId, actorName: oc.memberName, role: "owner" });
     hCore = new DeviceCore({ deviceId: hc.deviceId, deviceName: hc.deviceName, actorId: hc.memberId, actorName: hc.memberName, role: "helper" });
@@ -86,7 +86,7 @@ describe.skipIf(!built)("phase 1.5 over HTTP", () => {
   it("a helper cannot reach restricted data by calling the API directly", async () => {
     // a second shop in the same running server and database
     const anon = new TarazuApi(BASE), oc = await anon.createShop({ shopName: "Shop B", ownerName: "Sita", deviceName: "S phone" }), o = new TarazuApi(BASE, oc.token);
-    const hc = await anon.join({ code: (await o.invite()).code, name: "Hari", deviceName: "H phone" }), h = new TarazuApi(BASE, hc.token);
+    await o.addHelper({ name: "Hari", login: "hari@mail.com", password: "hari-pass" }); const hc = await anon.login({ login: "hari@mail.com", password: "hari-pass", deviceName: "H phone" }), h = new TarazuApi(BASE, hc.token);
     const oi = newIdentity(); await o.registerKey(oi.pub);
     const oCore = new DeviceCore({ deviceId: oc.deviceId, deviceName: oc.deviceName, actorId: oc.memberId, actorName: oc.memberName, role: "owner" });
     const mk = (d: Parameters<DeviceCore["create"]>[0]) => { const e = oCore.create(d); return signEvent(e, oi.seed); };

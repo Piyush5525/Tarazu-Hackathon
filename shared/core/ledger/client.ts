@@ -217,22 +217,32 @@ async function post<T>(url: string, body: unknown, token?: string): Promise<T> {
   try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); }
   catch { throw new Error("unreachable"); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.message || j.error || String(r.status)), { code: j.error as string, status: r.status });
+  if (!r.ok) throw Object.assign(new Error(j.message || j.error || String(r.status)), { code: j.error as string, status: r.status, left: typeof j.left === "number" ? j.left : undefined });
   return j as T;
 }
-export async function pairCreate(p: { shopName: string; ownerName: string; deviceName: string }) {
+export async function pairCreate(p: { shopName: string; ownerName: string; deviceName: string; login?: string; password?: string }) {
   db ??= new RetailDb();
   const c = await post<Creds>("/api/shop/create", p);
   await db.meta.put({ key: "creds", value: c });
   await activate(c);
 }
-export async function pairJoin(p: { code: string; name: string; deviceName: string }) {
+/** Email-or-phone + password login, for a person who already belongs to a shop (needs the shop computer once). */
+export async function passwordLogin(p: { login: string; password: string; deviceName: string }) {
   db ??= new RetailDb();
-  const c = await post<Creds>("/api/shop/join", p);
+  const c = await post<Creds>("/api/auth/login", p);
   await db.meta.put({ key: "creds", value: c });
   await activate(c);
 }
-export async function createInvite(role: Role = "helper") { if (hub) return hub.createInvite(role); return post<{ code: string; expiresAt: number; role: Role }>("/api/shop/invite", { role }, creds!.token); }
+export async function requestPasswordReset(login: string) { return post<{ ok: boolean; resendAfter: number; email: string }>("/api/auth/reset-request", { login }); }
+export async function confirmPasswordReset(p: { login: string; code: string; password: string }) { return post<{ ok: boolean }>("/api/auth/reset-confirm", p); }
+export async function setMyCredentials(login: string, password: string) { return post<{ ok: boolean; login: string }>("/api/shop/credentials", { login, password }, creds!.token); }
+export async function myAccount() {
+  const r = await fetch("/api/shop/me", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()) as { shopName: string; role: Role; memberName: string; deviceName: string; login: string | null };
+}
+export async function createInvite(role: Role = "helper") { if (hub) return hub.createInvite(role); throw new Error("codes are only for the no-computer mode"); }
+export async function addHelper(p: { name: string; login: string; password: string }) { return post<{ ok: boolean; memberId: string; name: string; login: string }>("/api/shop/helper", p, creds!.token); }
 export async function revokeDevice(deviceId: string) { if (hub) { await hub.revoke(deviceId); return { ok: true }; } return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
 export async function listDevices() {
   if (hub) return hub.devices();

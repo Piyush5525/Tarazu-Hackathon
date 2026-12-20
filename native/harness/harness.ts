@@ -39,8 +39,8 @@ const make = (d: EventData) => { const { core: c, S: s } = need(); const e = c.c
 
 const act: Record<string, () => Promise<void> | void> = {
   async pairOwner() { const base = (<HTMLInputElement>$("base")).value.trim(); const a = new TarazuApi(base); const c = await a.createShop({ shopName: (<HTMLInputElement>$("shop")).value || "Test Shop", ownerName: "Owner", deviceName: "Owner phone" }); await finishPair(base, c); },
-  async pairHelper() { const base = (<HTMLInputElement>$("base")).value.trim(); const a = new TarazuApi(base); const c = await a.join({ code: (<HTMLInputElement>$("code")).value, name: "Helper", deviceName: "Helper phone" }); await finishPair(base, c); },
-  async invite() { const i = await need() && await api!.invite(); log("invite code (15 min, once): " + i.code); },
+  async pairHelper() { const base = (<HTMLInputElement>$("base")).value.trim(); const a = new TarazuApi(base); const c = await a.login({ login: (<HTMLInputElement>$("code")).value.split("/")[0], password: (<HTMLInputElement>$("code")).value.split("/")[1] ?? "", deviceName: "Helper phone" }); await finishPair(base, c); },
+  async invite() { await need(); await api!.addHelper({ name: "Helper", login: "helper@test.com", password: "helper-pass" }); log("helper account made: log in as helper@test.com/helper-pass (type it in the code box)"); },
   async seedCatalog() {
     make({ k: "PRODUCT_SAVED", productId: "prod-maggi", name: "Maggi", aliases: [], baseUnit: "pc", unitLabel: "packet", ratePaise: 1000, rateBase: 1, lowStockBase: 10, isNew: true, openingBase: 100 });
     make({ k: "CUSTOMER_SAVED", customerId: "cust-ramesh", name: "Ramesh", isNew: true, openingDuePaise: 100000 });

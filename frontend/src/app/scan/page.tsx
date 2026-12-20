@@ -14,6 +14,7 @@ import { useBook, useRole } from "@/core/ledger/hooks";
 import { getScanner, readText, scannerStatus, type ScanLang } from "@/ai/scan/ocr";
 import { parseSheet, type ScanProblem } from "@/ai/scan/parse";
 import { useStore } from "@/lib/store";
+import { PageHero, StageChip } from "@/components/motion";
 
 type Row = { key: string; raw: string; productId?: string; qtyBase?: number; problem?: ScanProblem };
 type Kind = "sale" | "stockin";
@@ -107,8 +108,11 @@ export default function Scan() {
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
-      <div><h1 className="text-3xl font-semibold">{t({ en: "Scan a paper page", hi: "कागज़ का पन्ना स्कैन करो", bn: "কাগজের পাতা স্ক্যান করো" })}</h1>
-        <p className="mt-1 text-lg text-ink-2">{t({ en: "Take a photo of your handwritten or printed list. I read it, you check it, then it goes in the book.", hi: "अपनी लिखी या छपी सूची की फ़ोटो लो। मैं पढ़ूँगी, आप जाँचो, फिर बही में चढ़ेगा।", bn: "হাতে লেখা বা ছাপা তালিকার ছবি তোলো। আমি পড়ব, তুমি দেখে নাও, তারপর খাতায় উঠবে।" })}</p></div>
+      <PageHero kind="paper" dark height={200} title={t({ en: "Scan a paper page", hi: "कागज़ का पन्ना स्कैन करो", bn: "কাগজের পাতা স্ক্যান করো" })}>
+        <StageChip tone="dark">{t({ en: "Read on this phone · the photo stays here", hi: "इसी फ़ोन पर पढ़ा जाता है · फ़ोटो यहीं रहती है", bn: "এই ফোনেই পড়া হয় · ছবি এখানেই থাকে" })}</StageChip>
+      </PageHero>
+      <div>
+        <p className="text-lg text-ink-2">{t({ en: "Take a photo of your handwritten or printed list. I read it, you check it, then it goes in the book.", hi: "अपनी लिखी या छपी सूची की फ़ोटो लो। मैं पढ़ूँगी, आप जाँचो, फिर बही में चढ़ेगा।", bn: "হাতে লেখা বা ছাপা তালিকার ছবি তোলো। আমি পড়ব, তুমি দেখে নাও, তারপর খাতায় উঠবে।" })}</p></div>
 
       <section className="card grid gap-3 p-4">
         <p className="text-lg font-bold">{t({ en: "What is on this page?", hi: "इस पन्ने पर क्या है?", bn: "এই পাতায় কী আছে?" })}</p>

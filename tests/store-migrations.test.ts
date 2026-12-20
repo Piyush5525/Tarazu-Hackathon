@@ -21,7 +21,7 @@ describe("database schema versions", () => {
   it("a database from before versioning (v1 tables only, user_version 0, data inside) upgrades in place and keeps its data", () => {
     const f = path.join(tmp, "legacy.sqlite");
     const raw = new sqlite.DatabaseSync(f);
-    raw.exec(MIGRATIONS[0]);                                   // exactly what a pre-versioning server created
+    raw.exec(MIGRATIONS[0] as string);                                   // exactly what a pre-versioning server created
     raw.exec("INSERT INTO shops VALUES ('s_old','Old Shop',1)");
     raw.exec("INSERT INTO members (id,shop_id,name,role,created_at) VALUES ('m_old','s_old','Meena','owner',1)");
     const tokHash = Array.from(sha256(utf8ToBytes("legacy-token")), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -44,7 +44,7 @@ describe("database schema versions", () => {
 
 /** A genuine v1 database with a shop, a stock item, a customer with a balance, sales and a payment: what the live shop looks like after a day of use. */
 function legacyWithData(f: string) {
-  const raw = new sqlite.DatabaseSync(f); raw.exec(MIGRATIONS[0]);
+  const raw = new sqlite.DatabaseSync(f); raw.exec(MIGRATIONS[0] as string);
   raw.exec("INSERT INTO shops VALUES ('s_old','Old Shop',1)");
   raw.exec("INSERT INTO members (id,shop_id,name,role,created_at) VALUES ('m_old','s_old','Meena','owner',1)");
   raw.exec("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES ('d_old','s_old','m_old','Owner phone','h',1)");

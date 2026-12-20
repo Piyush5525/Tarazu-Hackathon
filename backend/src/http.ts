@@ -36,7 +36,7 @@ export async function run(req: Request, fn: () => unknown | Promise<unknown>) {
     const out = NextResponse.json(await fn(), { headers: { "cache-control": "no-store" } });
     log(req, 200, t0); return out;
   } catch (e) {
-    if (e instanceof ApiError) { log(req, e.status, t0, e.code); return NextResponse.json({ error: e.code, message: e.message }, { status: e.status, headers: { "cache-control": "no-store" } }); }
+    if (e instanceof ApiError) { log(req, e.status, t0, e.code); return NextResponse.json({ ...(e.extra ?? {}), error: e.code, message: e.message }, { status: e.status, headers: { "cache-control": "no-store" } }); }
     console.error(JSON.stringify({ t: new Date().toISOString(), level: "error", where: "api", message: e instanceof Error ? e.message : String(e) }));
     log(req, 500, t0, "server_error");
     return NextResponse.json({ error: "server_error" }, { status: 500, headers: { "cache-control": "no-store" } });

@@ -10,7 +10,7 @@ try {
   const dueOf = async (P) => { await P.page.goto(BASE + "/customers"); await waitText(P.page, /Ramesh/); const t = await P.page.locator("button", { hasText: "Ramesh" }).first().innerText(); return Number(/₹([\d,]+)/.exec(t)?.[1].replace(/,/g, "")); };
 
   // ---- owner creates the shop, item and customer through the real UI ----
-  await O.page.goto(BASE + "/"); await btn(O.page, /I am the owner/).click();
+  await O.page.goto(BASE + "/"); await btn(O.page, /Start my shop/).click();
   await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
   await btn(O.page, /Continue/).click(); await O.page.waitForURL("**/counter");
   await O.page.goto(BASE + "/stock"); await btn(O.page, /^Item/).click();
@@ -20,14 +20,15 @@ try {
   await O.page.getByLabel("Name", { exact: true }).fill("Ramesh"); await O.page.getByLabel(/Old balance/).fill("1000"); await btn(O.page, /Save customer/).click(); await waitText(O.page, /Ramesh/);
   log("owner: shop, Maggi x100 @10, Ramesh owes 1000");
 
-  // ---- pair the helper with a single-use code ----
-  await O.page.goto(BASE + "/devices"); await btn(O.page, /Add a helper/).click();
-  const code = (await O.page.locator("p.num.tracking-\\[0\\.25em\\]").first().innerText()).trim(); log("invite " + code);
-  await H.page.goto(BASE + "/"); await btn(H.page, /I am the helper/).click();
-  await H.page.getByLabel(/Code from the owner/).fill(code); await H.page.getByLabel("Your name").fill("Raju"); await H.page.getByLabel("Name of this phone").fill("Helper phone");
-  await btn(H.page, /Continue/).click(); await H.page.waitForURL("**/counter");
-  const replay = await H.page.evaluate(async (c) => (await fetch("/api/shop/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, name: "Eve", deviceName: "x" }) })).status, code);
-  expectEq("replayed invite refused (410)", replay, 410);
+  // ---- owner adds the helper; the helper logs in with the password ----
+  await O.page.goto(BASE + "/devices");
+  await O.page.getByLabel("Helper's name").fill("Raju"); await O.page.getByLabel(/Helper's email or mobile/).fill("raju@mail.com"); await O.page.getByLabel(/Password for the helper/).fill("raju-pass");
+  await btn(O.page, /Save helper/).click(); await waitText(O.page, /can now log in/);
+  await H.page.goto(BASE + "/");
+  await H.page.getByLabel(/Email or mobile number/).fill("raju@mail.com"); await H.page.getByLabel(/^Password/).fill("raju-pass");
+  await btn(H.page, /^Log in$/).click(); await H.page.waitForURL("**/counter");
+  const replay = await H.page.evaluate(async () => (await fetch("/api/shop/join", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status);
+  expectEq("old invite/join route is gone (404)", replay, 404);
   await sleep(2500);
   expectEq("initial: helper sees Maggi", await stockOf(H), 100); expectEq("initial: helper sees Ramesh due", await dueOf(H), 1000);
   expectEq("initial: owner sees Maggi", await stockOf(O), 100); expectEq("initial: owner sees Ramesh due", await dueOf(O), 1000);

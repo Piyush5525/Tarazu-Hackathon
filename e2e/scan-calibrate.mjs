@@ -9,7 +9,7 @@ let page;
 try {
   ({ page } = await phone(browser, "cal"));
 
-  await page.goto(BASE + "/"); await btn(page, /owner/i).click();
+  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
   await page.getByLabel("Shop name").fill("T"); await page.getByLabel("Your name").fill("M"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   await page.goto(BASE + "/scan"); await page.waitForTimeout(1500); await page.screenshot({ path: OUT + "/cal-debug.png" });
   for (const lang of ["eng", "hin+eng", "ben+eng"]) { await chip(lang); await page.waitForTimeout(400); await page.getByText(/Scanner is on this phone|not on this phone yet/).first().waitFor(); if (await page.getByRole("button", { name: /Get scanner/ }).count()) await page.getByRole("button", { name: /Get scanner/ }).click(); await page.getByText(/Scanner is on this phone/).waitFor({ timeout: 20000 }).catch(async (e) => { await page.screenshot({ path: OUT + "/cal-fail.png" }); throw e; }); }

@@ -1,6 +1,7 @@
 "use client";
 import { Check, Delete, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useT, type LT } from "@/lib/i18n";
 import { useFmt } from "@/core/ledger/fmt";
 import { Speak } from "@/components/ui";
@@ -19,18 +20,21 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
   }, [open, onClose]);
   return (
     <>
+      <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/55 sm:items-center" onClick={onClose}>
-          <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-            className={`rise safe-b flex max-h-[94dvh] w-full flex-col rounded-t-[28px] bg-paper shadow-2xl outline-none sm:rounded-[28px] ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"}`}>
+        <motion.div key="sheet" className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 backdrop-blur-sm sm:items-center" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+          <motion.div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
+            initial={{ y: 80, opacity: 0.6 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}
+            className={`safe-b flex max-h-[94dvh] w-full flex-col rounded-t-[28px] border border-white/70 bg-paper/95 shadow-2xl outline-none backdrop-blur-xl sm:rounded-[28px] ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"}`}>
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
               <h2 className="flex-1 text-xl font-semibold">{title}</h2>
               <button onClick={onClose} className="grid h-12 w-12 place-items-center rounded-full bg-ivory-2" aria-label={t({ en: "Close", hi: "बंद करो", bn: "বন্ধ করো" })}><X size={22} /></button>
             </div>
             <div className="overflow-y-auto overscroll-contain p-4">{children}</div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </>
   );
 }
@@ -75,15 +79,15 @@ export function ReadBack({ say, children, onYes, onNo, busy, yesLabel, error }: 
   const t = useT();
   return (
     <div className="grid gap-3">
-      <div className="rounded-2xl border-2 border-gold/60 bg-gold-2/15 p-4">
+      <motion.div className="rounded-2xl border-2 border-gold/60 bg-gold-2/15 p-4" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}>
         <p className="text-xl font-semibold leading-snug">{say}</p>
         <Speak text={say} className="mt-3" />
-      </div>
+      </motion.div>
       {children}
       {error && <p role="alert" className="rounded-xl bg-terracotta/10 p-3 font-semibold text-terracotta">{error}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={onNo} disabled={busy} className="btn btn-no btn-xl"><X size={26} />{t({ en: "No, change", hi: "नहीं, बदलो", bn: "না, বদলাও" })}</button>
-        <button type="button" onClick={onYes} disabled={busy} className="btn btn-yes btn-xl"><Check size={26} />{t(yesLabel ?? { en: "Yes, save", hi: "हाँ, सेव करो", bn: "হ্যাঁ, সেভ" })}</button>
+        <motion.button whileTap={{ scale: 0.96, y: 3 }} type="button" onClick={onNo} disabled={busy} className="btn btn-no btn-xl"><X size={26} />{t({ en: "No, change", hi: "नहीं, बदलो", bn: "না, বদলাও" })}</motion.button>
+        <motion.button whileTap={{ scale: 0.96, y: 3 }} type="button" onClick={onYes} disabled={busy} className="btn btn-yes btn-xl sheen"><Check size={26} />{t(yesLabel ?? { en: "Yes, save", hi: "हाँ, सेव करो", bn: "হ্যাঁ, সেভ" })}</motion.button>
       </div>
     </div>
   );

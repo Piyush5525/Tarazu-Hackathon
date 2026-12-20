@@ -24,7 +24,7 @@ describe.skipIf(!built)("v1 API over HTTP (real server, real SQLite file)", () =
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-v1-")); await start();
     const anon = new TarazuApi(BASE); oc = await anon.createShop({ shopName: "Gupta Kirana", ownerName: "Meena", deviceName: "Owner phone" }); o = new TarazuApi(BASE, oc.token);
-    const inv = await o.invite(); hc = await anon.join({ code: inv.code, name: "Raju", deviceName: "Helper phone" }); h = new TarazuApi(BASE, hc.token);
+    await o.addHelper({ name: "Raju", login: "raju@mail.com", password: "raju-pass" }); hc = await anon.login({ login: "raju@mail.com", password: "raju-pass", deviceName: "Helper phone" }); h = new TarazuApi(BASE, hc.token);
   }, 90_000);
   afterAll(async () => { if (proc) { proc.removeAllListeners("exit"); proc.kill(); await new Promise((r) => setTimeout(r, 600)); } fs.rmSync(dir, { recursive: true, force: true }); });
 

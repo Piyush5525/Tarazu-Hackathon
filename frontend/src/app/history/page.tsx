@@ -11,6 +11,7 @@ import { useShop } from "@/core/ledger/client";
 import { ReadBack, Sheet, Field, inputCls } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
 import type { Ev } from "@/core/ledger/types";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT"]);
 export default function HistoryPage() {
@@ -39,7 +40,8 @@ export default function HistoryPage() {
   if (!book) return null;
   const sel = "min-h-12 rounded-2xl border border-line bg-white px-3 font-semibold";
   return (
-    <div className="mx-auto grid max-w-4xl gap-3">
+    <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-3">
+      <PageHero kind="coins" height={170} title={t({ en: "History", hi: "हिसाब", bn: "হিসাব" })} sub={t({ en: "Every entry, who wrote it, and whether it reached the shop computer", hi: "हर एंट्री, किसने लिखी, और दुकान के कंप्यूटर तक पहुँची या नहीं", bn: "প্রতিটি এন্ট্রি, কে লিখেছে, আর দোকানের কম্পিউটারে পৌঁছেছে কিনা" })} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <select className={sel} value={who} onChange={(e) => setWho(e.target.value)} aria-label="person"><option value="">{t({ en: "Everyone", hi: "सब लोग", bn: "সবাই" })}</option>{actors.map((a) => <option key={a}>{a}</option>)}</select>
         <select className={sel} value={prod} onChange={(e) => setProd(e.target.value)} aria-label="item"><option value="">{t({ en: "All items", hi: "सब सामान", bn: "সব জিনিস" })}</option>{[...book.products.values()].map((p) => <option key={p.productId} value={p.productId}>{productName(p, lang)}</option>)}</select>
