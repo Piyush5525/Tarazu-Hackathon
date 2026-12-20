@@ -42,13 +42,33 @@ CREATE INDEX IF NOT EXISTS events_shop_cursor ON events (shop_id, cursor);
 CREATE TABLE IF NOT EXISTS quarantine (id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id TEXT NOT NULL, device_id TEXT NOT NULL, event_id TEXT, device_seq INTEGER, reason TEXT NOT NULL, body TEXT, at INTEGER NOT NULL);
 `;
 
+/** Schema history. MIGRATIONS[i] takes a database from version i to i+1 (stored in PRAGMA user_version). Never edit an entry that has shipped: append a new one.
+ *  Version 1 is the original schema; it is idempotent (IF NOT EXISTS), so a database made before versioning existed (user_version 0) upgrades in place without data loss. */
+export const MIGRATIONS: string[] = [SCHEMA];
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
 export class Store {
   db: Db;
   constructor(file: string) {
     if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
     this.db = new sqlite.DatabaseSync(file);
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;");
-    this.db.exec(SCHEMA);
+    this.migrate();
+  }
+  schemaVersion(): number { return Number((this.db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version); }
+  private migrate() {
+    const cur = this.schemaVersion();
+    if (cur > MIGRATIONS.length) { this.db.close(); throw new Error(`this database is from a newer Tarazu (schema ${cur}, this build knows ${MIGRATIONS.length}); refusing to open it`); }
+    for (let v = cur; v < MIGRATIONS.length; v++) {
+      this.db.exec("BEGIN IMMEDIATE");
+      try { this.db.exec(MIGRATIONS[v]); this.db.exec(`PRAGMA user_version = ${v + 1}`); this.db.exec("COMMIT"); } catch (e) { this.db.exec("ROLLBACK"); throw e; }
+    }
+  }
+  /** A consistent copy of the live database (safe while phones are syncing). Refuses to overwrite. */
+  backup(dest: string) {
+    if (fs.existsSync(dest)) throw new Error("backup file already exists");
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    this.db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
   }
   private tx<T>(fn: () => T): T {
     this.db.exec("BEGIN IMMEDIATE");
