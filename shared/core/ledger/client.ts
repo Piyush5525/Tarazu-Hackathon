@@ -233,6 +233,8 @@ export async function passwordLogin(p: { login: string; password: string; device
   await db.meta.put({ key: "creds", value: c });
   await activate(c);
 }
+export async function requestPasswordReset(login: string) { return post<{ ok: boolean; resendAfter: number; email: string }>("/api/auth/reset-request", { login }); }
+export async function confirmPasswordReset(p: { login: string; code: string; password: string }) { return post<{ ok: boolean }>("/api/auth/reset-confirm", p); }
 export async function setMyCredentials(login: string, password: string) { return post<{ ok: boolean; login: string }>("/api/shop/credentials", { login, password }, creds!.token); }
 export async function myAccount() {
   const r = await fetch("/api/shop/me", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });

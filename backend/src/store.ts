@@ -20,6 +20,31 @@ const token = () => randomBytes(32).toString("base64url");
 const rid = () => randomBytes(9).toString("base64url");
 
 export const MIN_PASSWORD = 6;
+export const RESET_TTL_MS = 10 * 60_000;
+export const RESET_MAX_TRIES = 5;
+const RESET_RESEND_MS = 30_000;
+const resetCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
+
+/** Where a password-reset code goes. By default an email through the SMTP account set in the environment (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM);
+ *  with no SMTP set it is printed on the shop computer's console so the owner can still help. */
+export type ResetNotice = { email: string; memberName: string; shopName: string; code: string; expiresAt: number };
+export const defaultResetSink = (n: ResetNotice) => {
+  const host = process.env.SMTP_HOST;
+  if (!host) {
+    const line = "=".repeat(46);
+    console.log(`\n${line}\n  TARAZU PASSWORD RESET CODE   ${n.code.slice(0, 3)} ${n.code.slice(3)}\n  for ${n.memberName} · ${n.email} · ${n.shopName}\n  (no SMTP_HOST set, so no email was sent)\n${line}\n`);
+    return;
+  }
+  void (async () => {
+    try {
+      const nm = await import("nodemailer");
+      const port = Number(process.env.SMTP_PORT || 587);
+      const tr = nm.createTransport({ host, port, secure: port === 465, auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined });
+      await tr.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to: n.email, subject: `Tarazu password reset code: ${n.code}`,
+        text: `Hello ${n.memberName},\n\nYour Tarazu password reset code for ${n.shopName} is ${n.code}.\nIt works once and expires in 10 minutes. If you did not ask for it, ignore this email.\n` });
+    } catch (e) { console.error("[reset email failed]", (e as Error).message); }
+  })();
+};
 export const MAX_LOGIN_TRIES = 8;
 
 /** Indian mobile numbers: +91 / 0 prefixes dropped; 10 digits starting 6-9. Returns null if it is not one. */
@@ -93,7 +118,12 @@ const V3_PASSWORD = (db: Db) => {
   if (cols.includes("phone")) db.exec("UPDATE members SET login=phone WHERE login IS NULL AND phone IS NOT NULL");   // databases made by the earlier OTP build
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS members_login ON members (login) WHERE login IS NOT NULL AND revoked = 0");
 };
-export const MIGRATIONS: (string | ((db: Db) => void))[] = [SCHEMA, SCHEMA_V2, V3_PASSWORD];
+/** Version 4: password-reset codes sent by email. Only a hash of the code is kept. */
+const V4_RESET = `
+CREATE TABLE IF NOT EXISTS resets (id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id), code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, used_at INTEGER, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS resets_member ON resets (member_id, created_at);
+`;
+export const MIGRATIONS: (string | ((db: Db) => void))[] = [SCHEMA, SCHEMA_V2, V3_PASSWORD, V4_RESET];
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
 export class Store {
@@ -196,6 +226,60 @@ export class Store {
   myLogin(a: Auth): string | null {
     const r = this.db.prepare("SELECT login FROM members WHERE id=? AND pass_hash IS NOT NULL").get(a.memberId) as { login: string | null } | undefined;
     return r?.login ? maskLogin(r.login) : null;
+  }
+
+  resetSink: (n: ResetNotice) => void = defaultResetSink;
+  private resetAsks: number[] = [];
+  /** "Forgot password": email a 6-digit code to a member whose login is an email address. The answer is the same whether or not the address is known. */
+  requestReset(rawLogin: unknown) {
+    const now = Date.now(), login = normLogin(rawLogin);
+    if (!login || !login.includes("@")) throw new ApiError(400, "bad_email", "enter the email address you log in with");
+    this.resetAsks = this.resetAsks.filter((t) => now - t < 60_000);
+    if (this.resetAsks.length >= 20) throw new ApiError(429, "slow_down", "too many requests; wait a minute");
+    this.resetAsks.push(now);
+    const generic = { ok: true, resendAfter: RESET_RESEND_MS, expiresAt: now + RESET_TTL_MS, email: maskLogin(login) };
+    const m = this.db.prepare("SELECT m.id mid, m.name mname, s.name sname FROM members m JOIN shops s ON s.id=m.shop_id WHERE m.login=? AND m.revoked=0 AND m.pass_hash IS NOT NULL").get(login) as { mid: string; mname: string; sname: string } | undefined;
+    if (!m) return generic;
+    const last = this.db.prepare("SELECT created_at FROM resets WHERE member_id=? ORDER BY created_at DESC LIMIT 1").get(m.mid) as { created_at: number } | undefined;
+    if (last && now - last.created_at < RESET_RESEND_MS) throw new ApiError(429, "wait_resend", "a code was just sent; wait a few seconds");
+    if ((this.db.prepare("SELECT COUNT(*) n FROM resets WHERE member_id=? AND created_at>?").get(m.mid, now - 3600_000) as { n: number }).n >= 6) throw new ApiError(429, "slow_down", "too many codes this hour; try later");
+    const id = "r_" + rid(), c = resetCode(), exp = now + RESET_TTL_MS;
+    this.tx(() => {
+      this.db.prepare("UPDATE resets SET used_at=? WHERE member_id=? AND used_at IS NULL").run(now, m.mid);   // only the newest code works
+      this.db.prepare("INSERT INTO resets (id,member_id,code_hash,expires_at,created_at) VALUES (?,?,?,?,?)").run(id, m.mid, hash(id + ":" + c), exp, now);
+    });
+    try { this.resetSink({ email: login, memberName: m.mname, shopName: m.sname, code: c, expiresAt: exp }); } catch { /* sending must not break the request */ }
+    return generic;
+  }
+
+  private resetFails: number[] = [];
+  /** Check the emailed code and set the new password. Does not log in: the person then logs in normally. */
+  confirmReset(p: { login: unknown; code: unknown; password: unknown }) {
+    const now = Date.now(), login = normLogin(p.login), c = String(p.code ?? "").replace(/\D/g, "");
+    this.resetFails = this.resetFails.filter((t) => now - t < 60_000);
+    if (this.resetFails.length >= 30) throw new ApiError(429, "slow_down", "too many wrong codes; wait a minute");
+    if (!login || !login.includes("@")) throw new ApiError(400, "bad_email", "enter the email address you log in with");
+    if (c.length !== 6) throw new ApiError(400, "bad_input", "the code has 6 digits");
+    const pw = pwArg(p.password);
+    const o = this.db.prepare(`SELECT r.id, r.code_hash, r.expires_at, r.attempts, m.id mid FROM resets r JOIN members m ON m.id=r.member_id
+      WHERE m.login=? AND m.revoked=0 AND r.used_at IS NULL ORDER BY r.created_at DESC LIMIT 1`).get(login) as { id: string; code_hash: string; expires_at: number; attempts: number; mid: string } | undefined;
+    if (!o) { this.resetFails.push(now); throw new ApiError(401, "bad_reset", "wrong code"); }
+    if (o.expires_at < now) throw new ApiError(410, "reset_expired", "this code has expired; ask for a new one");
+    if (o.attempts >= RESET_MAX_TRIES) throw new ApiError(429, "reset_locked", "too many wrong tries; ask for a new code");
+    if (hash(o.id + ":" + c) !== o.code_hash) {
+      this.resetFails.push(now);
+      this.db.prepare("UPDATE resets SET attempts=attempts+1 WHERE id=?").run(o.id);
+      const left = RESET_MAX_TRIES - o.attempts - 1;
+      if (left <= 0) this.db.prepare("UPDATE resets SET used_at=? WHERE id=?").run(now, o.id);
+      throw new ApiError(401, left <= 0 ? "reset_locked" : "bad_reset", left <= 0 ? "too many wrong tries; ask for a new code" : "wrong code", { left: Math.max(0, left) });
+    }
+    const salt = randomBytes(16).toString("hex");
+    this.tx(() => {
+      const used = this.db.prepare("UPDATE resets SET used_at=? WHERE id=? AND used_at IS NULL").run(now, o.id);
+      if (!used.changes) throw new ApiError(410, "reset_expired", "this code was already used");
+      this.db.prepare("UPDATE members SET pass_salt=?, pass_hash=?, fails=0, locked_until=NULL WHERE id=?").run(salt, pwHash(pw, salt), o.mid);
+    });
+    return { ok: true };
   }
 
   private loginFails: number[] = [];

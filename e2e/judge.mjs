@@ -25,7 +25,7 @@ try {
   await O.page.getByLabel("Helper's name").fill("Raju"); await O.page.getByLabel(/Helper's email or mobile/).fill("raju@mail.com"); await O.page.getByLabel(/Password for the helper/).fill("raju-pass");
   await btn(O.page, /Save helper/).click(); await waitText(O.page, /can now log in/);
   await H.page.goto(BASE + "/");
-  await H.page.getByLabel(/Email or mobile number/).fill("raju@mail.com"); await H.page.getByLabel(/^Password/).fill("raju-pass"); await H.page.getByLabel("Name of this phone").fill("Helper phone");
+  await H.page.getByLabel(/Email or mobile number/).fill("raju@mail.com"); await H.page.getByLabel(/^Password/).fill("raju-pass");
   await btn(H.page, /^Log in$/).click(); await H.page.waitForURL("**/counter");
   const replay = await H.page.evaluate(async () => (await fetch("/api/shop/join", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status);
   expectEq("old invite/join route is gone (404)", replay, 404);

@@ -87,3 +87,40 @@ describe("setting up credentials", () => {
     expect(err(() => s.setCredentials(s.auth(owner.token), "9876543210", "secret12")).code).toBe("login_taken");
   });
 });
+
+describe("forgot password by email", () => {
+  const withSink = () => { const x = shop(); const sent: { email: string; code: string }[] = []; x.s.resetSink = (n) => sent.push({ email: n.email, code: n.code }); return { ...x, sent }; };
+  it("an emailed code sets a new password once; the old password stops working", () => {
+    const { s, sent } = withSink();
+    expect(s.requestReset("MEENA@mail.com").ok).toBe(true);
+    expect(sent).toHaveLength(1); expect(sent[0].email).toBe("meena@mail.com");
+    expect(s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "brand-new1" })).toEqual({ ok: true });
+    expect(err(() => s.login({ login: "meena@mail.com", password: "secret12", deviceName: "x" })).code).toBe("bad_login_or_password");
+    expect(s.login({ login: "meena@mail.com", password: "brand-new1", deviceName: "x" }).role).toBe("owner");
+    expect(err(() => s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "again-new1" })).code).toBe("bad_reset");
+  });
+  it("an unknown email gets the same answer and no email; a phone login can not use it", () => {
+    const { s, sent } = withSink();
+    expect(s.requestReset("ghost@mail.com").ok).toBe(true); expect(sent).toHaveLength(0);
+    expect(err(() => s.requestReset("9876543210")).code).toBe("bad_email");
+  });
+  it("wrong codes lock the code after 5 tries, a new code is rate-limited, and a weak new password is refused", () => {
+    const { s, sent } = withSink();
+    s.requestReset("meena@mail.com");
+    expect(err(() => s.requestReset("meena@mail.com")).code).toBe("wait_resend");
+    expect(err(() => s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "1" })).code).toBe("weak_password");
+    for (let i = 0; i < 4; i++) expect(err(() => s.confirmReset({ login: "meena@mail.com", code: "000000", password: "brand-new1" })).code).toBe("bad_reset");
+    expect(err(() => s.confirmReset({ login: "meena@mail.com", code: "000000", password: "brand-new1" })).code).toBe("reset_locked");
+    expect(err(() => s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "brand-new1" })).code).toBe("bad_reset");
+  });
+  it("an expired code is refused, and a reset clears a lockout", () => {
+    const { s, sent } = withSink();
+    for (let i = 0; i < MAX_LOGIN_TRIES; i++) err(() => s.login({ login: "meena@mail.com", password: "wrong-pw", deviceName: "x" }));
+    s.requestReset("meena@mail.com");
+    s.db.prepare("UPDATE resets SET expires_at=?").run(Date.now() - 1);
+    expect(err(() => s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "brand-new1" })).code).toBe("reset_expired");
+    s.db.prepare("UPDATE resets SET expires_at=?, created_at=0").run(Date.now() + 60_000);
+    s.confirmReset({ login: "meena@mail.com", code: sent[0].code, password: "brand-new1" });
+    expect(s.login({ login: "meena@mail.com", password: "brand-new1", deviceName: "x" }).token).toBeTruthy();
+  });
+});
