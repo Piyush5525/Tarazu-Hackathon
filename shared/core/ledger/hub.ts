@@ -1,0 +1,182 @@
+// The shop "server" when there is no computer: the OWNER'S PHONE runs this. It applies the same rules as backend/src/store.ts
+// (sequence gaps, duplicates, quarantine, role checks, cost redaction, single-use invites), but over the owner's own event log,
+// so a helper phone can use the unchanged syncOnce() through any byte pipe (a WebRTC data channel, see frontend/src/lib/p2p.ts).
+// Pure and storage-agnostic: tests drive it in memory, the app backs it with IndexedDB.
+import { sha256 } from "@noble/hashes/sha256";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
+import { allowed, parseEv, redactFor } from "./schema";
+import type { Ack, PullPage } from "./syncer";
+import type { Ev, Role } from "./types";
+
+export type HubMember = { id: string; name: string; role: Role; revoked: boolean };
+export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number };
+export type HubInvite = { codeHash: string; role: Role; expiresAt: number; usedAt: number | null };
+export type HubQuarantine = { deviceId: string; eventId: string; reason: string; at: number };
+export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[] };
+
+/** The owner's event log. The cursor is its arrival order, so a helper pulling "after N" gets exactly what arrived after N. */
+export interface HubLog {
+  find(id: string): Promise<{ cursor: number; ev: Ev } | undefined>;
+  hasOp(opId: string): Promise<boolean>;
+  append(ev: Ev): Promise<number>;
+  range(after: number, limit: number): Promise<{ cursor: number; ev: Ev }[]>;
+  latest(): Promise<number>;
+}
+
+export type Creds = { token: string; shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
+export type HubRequest =
+  | { op: "join"; code: string; name: string; deviceName: string }
+  | { op: "push"; token: string; events: unknown[] }
+  | { op: "pull"; token: string; after: number; limit: number };
+export type HubReply = { status: number; body: unknown };
+
+const INVITE_TTL_MS = 15 * 60_000;
+const hash = (s: string) => bytesToHex(sha256(utf8ToBytes(s)));
+const hex = (n: number) => bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(n)));
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(8)), (b) => ALPHABET[b % ALPHABET.length]).join("");
+const norm = (c: string) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const err = (status: number, code: string, message?: string): HubReply => ({ status, body: { error: code, message } });
+
+export function newHubState(p: { shopName: string; ownerName: string; deviceName: string }, now = Date.now()): { state: HubState; owner: Creds } {
+  const shopId = "s_" + hex(8), memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
+  const state: HubState = {
+    shopId, shopName: p.shopName,
+    members: [{ id: memberId, name: p.ownerName, role: "owner", revoked: false }],
+    devices: [{ id: deviceId, memberId, name: p.deviceName, tokenHash: hash(token), revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: now }],
+    invites: [], quarantine: [],
+  };
+  return { state, owner: { token, shopId, shopName: p.shopName, memberId, memberName: p.ownerName, role: "owner", deviceId, deviceName: p.deviceName } };
+}
+
+export class Hub {
+  constructor(public state: HubState, private log: HubLog, private save: (s: HubState) => Promise<void> = async () => {}, private clock: () => number = Date.now) {}
+  private failed: number[] = [];
+  private queue: Promise<unknown> = Promise.resolve();
+
+  /** Owner-only: a single-use 15-minute code for a new phone. */
+  async createInvite(role: Role = "helper") {
+    const code = newCode(), expiresAt = this.clock() + INVITE_TTL_MS;
+    this.state.invites.push({ codeHash: hash(code), role, expiresAt, usedAt: null });
+    await this.save(this.state);
+    return { code, expiresAt, role };
+  }
+  async revoke(deviceId: string) {
+    const d = this.state.devices.find((x) => x.id === deviceId);
+    if (!d) return false;
+    d.revoked = true; await this.save(this.state); return true;
+  }
+  devices() {
+    return this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { id: d.id, name: d.name, member: m.name, role: m.role, revoked: d.revoked, lastSeq: d.lastSeq, lastSyncAt: d.lastSyncAt, createdAt: d.createdAt }; });
+  }
+
+  /** Requests are handled one at a time: two arriving together can never interleave inside one transaction's worth of checks. */
+  handle(req: HubRequest): Promise<HubReply> {
+    const run = this.queue.then(() => this.dispatch(req));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+  private async dispatch(req: HubRequest): Promise<HubReply> {
+    try {
+      if (req.op === "join") return await this.join(req);
+      const a = this.auth((req as { token?: string }).token);
+      if ("status" in a) return a;
+      if (req.op === "push") return await this.push(a, req.events);
+      if (req.op === "pull") return await this.pull(a, req.after, req.limit);
+      return err(400, "unknown");
+    } catch (e) { return err(500, "hub_failed", e instanceof Error ? e.message : String(e)); }
+  }
+
+  private auth(token: unknown): { device: HubDevice; member: HubMember } | HubReply {
+    if (!token || typeof token !== "string") return err(401, "no_token");
+    const h = hash(token);
+    const device = this.state.devices.find((d) => d.tokenHash === h);
+    if (!device) return err(401, "bad_token");
+    const member = this.state.members.find((m) => m.id === device.memberId)!;
+    if (device.revoked || member.revoked) return err(403, "revoked", "this phone was removed by the owner");
+    return { device, member };
+  }
+
+  private async join(p: { code: string; name: string; deviceName: string }): Promise<HubReply> {
+    const now = this.clock();
+    this.failed = this.failed.filter((t) => now - t < 60_000);
+    if (this.failed.length >= 20) return err(429, "slow_down", "too many wrong codes; wait a minute");
+    const name = String(p.name ?? "").trim(), dev = String(p.deviceName ?? "").trim();
+    if (!name || !dev || name.length > 60 || dev.length > 60) return err(400, "bad_input");
+    const inv = this.state.invites.find((i) => i.codeHash === hash(norm(p.code)));
+    if (!inv) { this.failed.push(now); return err(404, "bad_code"); }
+    if (inv.usedAt) return err(410, "code_used", "this code was already used");
+    if (inv.expiresAt < now) return err(410, "code_expired");
+    inv.usedAt = now;
+    const memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
+    this.state.members.push({ id: memberId, name, role: inv.role, revoked: false });
+    this.state.devices.push({ id: deviceId, memberId, name: dev, tokenHash: hash(token), revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: now });
+    await this.save(this.state);
+    const creds: Creds = { token, shopId: this.state.shopId, shopName: this.state.shopName, memberId, memberName: name, role: inv.role, deviceId, deviceName: dev };
+    return { status: 200, body: creds };
+  }
+
+  private async push(a: { device: HubDevice; member: HubMember }, raw: unknown[]): Promise<HubReply> {
+    if (!Array.isArray(raw) || raw.length > 500) return err(400, "bad_batch");
+    const { device, member } = a, acks: Ack[] = [], now = this.clock();
+    const quarantine = (eventId: string, reason: string) => this.state.quarantine.push({ deviceId: device.id, eventId, reason, at: now });
+    for (const item of raw) {
+      const p = parseEv(item), idOf = String((item as { id?: unknown })?.id ?? "?");
+      if (!p.ok) {
+        const seq = Number((item as { seq?: unknown })?.seq);
+        quarantine(idOf, "invalid: " + p.error);
+        if (Number.isInteger(seq) && seq === device.lastSeq + 1 && (item as { deviceId?: string }).deviceId === device.id) device.lastSeq = seq;
+        acks.push({ id: idOf, status: "rejected", reason: p.error });
+        continue;
+      }
+      const ev = p.ev;
+      const bad =
+        ev.deviceId !== device.id ? "device does not match this phone's credentials" :
+        ev.actorId !== member.id || ev.actorName !== member.name ? "actor does not match the signed-in person" :
+        ev.actorRole !== member.role ? "role does not match" :
+        ev.deviceName !== device.name ? "device name does not match" : allowed(member.role, ev);
+      const existing = await this.log.find(ev.id);
+      if (existing) {
+        if (JSON.stringify(existing.ev) === JSON.stringify(ev)) acks.push({ id: ev.id, status: "duplicate", cursor: existing.cursor }); else { quarantine(ev.id, "same id, different content"); acks.push({ id: ev.id, status: "quarantined", reason: "an entry with this id already exists with different content" }); }
+        continue;
+      }
+      if (ev.seq <= device.lastSeq) { quarantine(ev.id, "sequence already used by a different event"); acks.push({ id: ev.id, status: "quarantined", reason: "device sequence already used" }); continue; }
+      if (ev.seq > device.lastSeq + 1) { acks.push({ id: ev.id, status: "gap", expectedSeq: device.lastSeq + 1 }); continue; }
+      if (bad) { quarantine(ev.id, bad); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: bad }); continue; }
+      if (await this.log.hasOp(ev.opId)) { quarantine(ev.id, "operation id reused"); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
+      const cursor = await this.log.append(ev);
+      device.lastSeq = ev.seq;
+      acks.push({ id: ev.id, status: "accepted", cursor });
+    }
+    device.lastSyncAt = now;
+    await this.save(this.state);
+    return { status: 200, body: { acks, cursor: await this.log.latest() } };
+  }
+
+  private async pull(a: { device: HubDevice; member: HubMember }, after: number, limit: number): Promise<HubReply> {
+    const lim = Math.max(1, Math.min(1000, (limit | 0) || 300)), from = Math.max(0, after | 0);
+    const rows = await this.log.range(from, lim + 1);
+    const page = rows.slice(0, lim);
+    a.device.lastSyncAt = this.clock();
+    await this.save(this.state);
+    const out: PullPage & { deviceLastSeq: number; me: unknown } = {
+      events: page.map((r) => ({ cursor: r.cursor, ev: redactFor(a.member.role, r.ev) })),
+      nextCursor: page.length ? page[page.length - 1].cursor : from,
+      hasMore: rows.length > lim,
+      serverCursor: await this.log.latest(),
+      deviceLastSeq: a.device.lastSeq,
+      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id },
+    };
+    return { status: 200, body: out };
+  }
+}
+
+/** Test/in-memory log. */
+export class MemoryLog implements HubLog {
+  rows: { cursor: number; ev: Ev }[] = [];
+  async find(id: string) { return this.rows.find((r) => r.ev.id === id); }
+  async hasOp(opId: string) { return this.rows.some((r) => r.ev.opId === opId); }
+  async append(ev: Ev) { const cursor = this.rows.length + 1; this.rows.push({ cursor, ev }); return cursor; }
+  async range(after: number, limit: number) { return this.rows.filter((r) => r.cursor > after).slice(0, limit); }
+  async latest() { return this.rows.length; }
+}
