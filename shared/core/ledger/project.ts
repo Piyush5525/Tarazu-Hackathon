@@ -18,7 +18,7 @@ const lc = (e: Ev) => { let s = 0; for (const k in e.vv) s += e.vv[k]; return s;
 export const byOrder = (a: Ev, b: Ev) => lc(a) - lc(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const hid = (s: string) => "c_" + bytesToHex(sha256(utf8ToBytes(s))).slice(0, 14);
 
-const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT"]);
+const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "PURCHASE", "SUPPLIER_PAYMENT"]);
 
 /** Signed effect of one event on each entity. */
 export function deltasOf(e: Ev): { entity: string; d: number }[] {
@@ -32,6 +32,7 @@ export function deltasOf(e: Ev): { entity: string; d: number }[] {
       if (x.customerId) add(entityDue(x.customerId), x.totalPaise - x.paidPaise);
       break;
     case "STOCK_IN": add(entityStock(x.productId), x.qtyBase); break;
+    case "PURCHASE": for (const l of x.lines) add(entityStock(l.productId), l.qtyBase); break;
     case "STOCK_ADJUST": add(entityStock(x.productId), x.deltaBase); break;
     case "CREDIT_GIVEN": add(entityDue(x.customerId), x.amountPaise); break;
     case "PAYMENT": add(entityDue(x.customerId), -x.amountPaise); break;

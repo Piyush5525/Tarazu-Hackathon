@@ -52,6 +52,12 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
       return { title: x.decision === "value" ? pick(lang, `Owner ${who} decided ${what} = ${val}`, `मालिक ${who} ने तय किया: ${what} = ${val}`, `মালিক ${who} ঠিক করেছে: ${what} = ${val}`) : pick(lang, `Owner ${who} reviewed ${what} and kept all entries`, `मालिक ${who} ने ${what} देखा, सब एंट्री रखीं`, `মালিক ${who} দেখে সব এন্ট্রি রেখেছে`) };
     }
     case "PRODUCT_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} item ${x.name}`, `${who} ने सामान ${x.isNew ? "जोड़ा" : "बदला"}: ${x.nameHi ?? x.name}`, `${who} জিনিস ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
+    case "SUPPLIER_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} supplier ${x.name}`, `${who} ने सप्लायर ${x.isNew ? "जोड़ा" : "बदला"}: ${x.name}`, `${who} সরবরাহকারী ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
+    case "PURCHASE": return { title: pick(lang, `${who} recorded a purchase: ${items(x.lines)}`, `${who} ने खरीद लिखी: ${items(x.lines)}`, `${who} কেনা লিখেছে: ${items(x.lines)}`) };
+    case "SUPPLIER_PAYMENT": return { title: pick(lang, `${who} paid a supplier ${m(x.amountPaise)}`, `${who} ने सप्लायर को ${m(x.amountPaise)} दिए`, `${who} সরবরাহকারীকে ${m(x.amountPaise)} দিয়েছে`) };
+    case "CATEGORY_SAVED": return { title: pick(lang, `${who} saved category ${x.name}`, `${who} ने श्रेणी सहेजी: ${x.name}`, `${who} বিভাগ সংরক্ষণ করেছে: ${x.name}`) };
+    case "UNIT_CONVERSION": return { title: pick(lang, `${who} set 1 ${x.unit} = ${nd(String(x.baseQty))} of ${pname(book, x.productId, lang)}`, `${who} ने तय किया: 1 ${x.unit} = ${nd(String(x.baseQty))} ${pname(book, x.productId, lang)}`, `${who} ঠিক করেছে: 1 ${x.unit} = ${nd(String(x.baseQty))} ${pname(book, x.productId, lang)}`) };
+    case "WITHHELD": return { title: pick(lang, `${who} made an entry only the owner can see`, `${who} की एक एंट्री सिर्फ़ मालिक देख सकता है`, `${who}-এর একটি এন্ট্রি শুধু মালিক দেখতে পারেন`) };
     case "CUSTOMER_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} customer ${x.name}`, `${who} ने ग्राहक ${x.isNew ? "जोड़ा" : "बदला"}: ${x.name}`, `${who} গ্রাহক ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
   }
 }

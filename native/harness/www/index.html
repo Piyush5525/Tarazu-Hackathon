@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tarazu device test harness</title>
+<style>body{font:15px system-ui;margin:12px}button{font-size:16px;padding:12px;margin:3px;min-height:48px}input{font-size:16px;padding:10px;width:100%;box-sizing:border-box;margin:3px 0}pre{background:#111;color:#cfc;padding:8px;white-space:pre-wrap;max-height:30vh;overflow:auto}h3{margin:14px 0 4px}</style></head>
+<body><h2>Tarazu device test harness</h2><p>Technical page for testing. Not the shop app.</p><p id="who"></p>
+<h3>1 Pair</h3><input id="base" placeholder="https://your-shop-server" ><input id="shop" placeholder="shop name (owner only)"><input id="code" placeholder="invite code (helper only)">
+<button data-a="pairOwner">Pair as owner</button><button data-a="pairHelper">Pair as helper</button><button data-a="invite">New invite code</button><button data-a="me">What can I do?</button>
+<h3>2 Make entries (saved on THIS phone only)</h3><button data-a="seedCatalog">Add Maggi + Ramesh</button><button data-a="sell">Sell 1 Maggi</button><button data-a="payment">Ramesh pays 200</button>
+<button data-a="count40">Count Maggi = 40</button><button data-a="count60">Count Maggi = 60</button><button data-a="balance1000">Ramesh owes 1000</button><button data-a="balance500">Ramesh owes 500</button>
+<h3>3 Sync</h3><button data-a="cloudSync">Sync with server</button><button data-a="nearby">Sync with nearby phone</button><button data-a="relayUpload">Upload other phone's entries (relay)</button><button data-a="watch">Live updates on</button>
+<h3>Book on this phone</h3><pre id="book"></pre><h3>Log</h3><pre id="log"></pre><button data-a="reset">Erase this phone's test data</button>
+<script src="/harness/harness.js"></script></body></html>
