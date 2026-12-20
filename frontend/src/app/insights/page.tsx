@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { insights, SLOW_DAYS } from "@/core/ledger/insights";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 const DAY = 86_400_000;
 export default function Insights() {
@@ -27,7 +28,9 @@ export default function Insights() {
   const H = ({ icon: I, children }: { icon: typeof Flame; children: React.ReactNode }) => <h2 className="flex items-center gap-2 text-xl font-semibold"><I size={22} className="text-gold-deep" />{children}</h2>;
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="flex flex-wrap items-center gap-2"><h1 className="mr-auto text-3xl font-semibold">{t({ en: "How the shop is doing", hi: "दुकान कैसी चल रही है", bn: "দোকান কেমন চলছে" })}</h1><Speak text={say} /></div>
+      <PageHero kind="bars" title={t({ en: "How the shop is doing", hi: "दुकान कैसी चल रही है", bn: "দোকান কেমন চলছে" })} right={<Speak text={say} />}>
+        <StageChip>{t({ en: "Picture only · your numbers are below", hi: "सिर्फ़ चित्र · आपके अंक नीचे हैं", bn: "শুধু ছবি · আপনার সংখ্যা নিচে" })}</StageChip>
+      </PageHero>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4"><p className="text-sm font-bold text-ink-3">{t({ en: "Sold today", hi: "आज की बिक्री", bn: "আজকের বিক্রি" })}</p><p className="num mt-1 text-3xl font-bold">{money(i.today.paise)}</p><p className="text-sm text-ink-3">{t({ en: `${i.today.bills} bills`, hi: `${nd(String(i.today.bills))} बिल`, bn: `${nd(String(i.today.bills))}টি বিল` })}</p></div>

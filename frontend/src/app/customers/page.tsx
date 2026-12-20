@@ -14,6 +14,7 @@ import { Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitiv
 import { NewCustomerForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
 import { Speak } from "@/components/ui";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 export default function Customers() {
   const t = useT(), book = useBook(), role = useRole(), { money } = useFmt();
@@ -28,6 +29,7 @@ export default function Customers() {
   const sum = [...book.due.values()].reduce((a, s) => a + Math.max(s.value, 0), 0), adv = [...book.due.values()].reduce((a, s) => a + Math.max(-s.value, 0), 0);
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
+      <PageHero kind="book" title={t({ en: "Udhaar", hi: "उधार", bn: "বাকি" })} sub={t({ en: "Who owes you, and who has paid", hi: "किस पर कितना उधार, किसने चुकाया", bn: "কার কাছে কত পাওনা, কে মিটিয়েছে" })} />
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-3"><p className="text-sm font-bold text-ink-3">{t({ en: "Customers owe you", hi: "ग्राहकों से लेना है", bn: "গ্রাহকের কাছে পাবেন" })}</p><p className="num text-3xl font-bold text-bahi">{money(sum)}</p></div>
         <div className="card p-3"><p className="text-sm font-bold text-ink-3">{t({ en: "Advance (you owe)", hi: "एडवांस (आपको देना है)", bn: "অগ্রিম (আপনি দেবেন)" })}</p><p className="num text-3xl font-bold text-verdigris">{money(adv)}</p></div>

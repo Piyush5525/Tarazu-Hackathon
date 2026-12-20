@@ -3,15 +3,12 @@
 import Dexie, { type Table } from "dexie";
 import { create } from "zustand";
 import { DeviceCore, type Ident } from "./device";
-import { Hub, newHubState, type HubLog, type HubReply, type HubRequest, type HubState } from "./hub";
 import { parseEv } from "./schema";
 import { syncOnce, TransportError, type Ack, type Local, type PullPage, type Transport } from "./syncer";
 import type { Delivery, Ev, EventData, Role } from "./types";
 import type { Projection } from "./project";
 
-/** server = a shop computer; hub = THIS phone is the shop server (owner, no computer); peer = a helper phone that syncs straight to the owner's phone. */
-export type Mode = "server" | "hub" | "peer";
-export type Creds = { mode?: Mode; token: string; shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
+export type Creds = { token: string; shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
 type Row = { n?: number; id: string; deviceId: string; seq: number; delivery: Delivery; cursor?: number; why?: string; ev: Ev };
 
 class RetailDb extends Dexie {
@@ -21,7 +18,6 @@ class RetailDb extends Dexie {
     super("tarazu-retail-v1");
     // Later versions add .upgrade() steps; pending (delivery = local) rows must survive every migration.
     this.version(1).stores({ events: "++n,&id,deviceId,delivery,[deviceId+seq]", meta: "key" });
-    this.version(2).stores({ events: "++n,&id,deviceId,delivery,[deviceId+seq],ev.opId", meta: "key" }); // the owner's phone checks operation ids when it acts as the shop server
   }
 }
 
@@ -40,11 +36,9 @@ type Shop = {
   persisted: boolean | null;
   storage: { usage: number; quota: number } | null;
   setupError?: string;
-  /** helper phones connected right now (owner's phone) */
-  peers: number;
 };
 export const useShop = create<Shop>(() => ({
-  phase: "boot", creds: null, rev: 0, persisted: null, storage: null, peers: 0,
+  phase: "boot", creds: null, rev: 0, persisted: null, storage: null,
   sync: { state: "idle", lastOkAt: null, pending: 0, rejected: 0, serverReachable: null, online: true },
 }));
 const set = useShop.setState;
@@ -110,8 +104,6 @@ export async function boot() {
 
 async function activate(c: Creds) {
   creds = c;
-  hub = null;
-  if (c.mode === "hub") { const st = (await db!.meta.get("hub"))?.value as HubState | undefined; if (!st) throw new Error("the shop record on this phone is missing"); hub = new Hub(st, dexLog(), saveHub); }
   await loadAll();
   chan = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tarazu-retail") : null;
   if (chan) chan.onmessage = () => { void refresh(); void reloadDeliveryStates().then(bump); };
@@ -129,113 +121,50 @@ async function askPersist() {
   } catch { /* not supported */ }
 }
 
-// ---------- no computer: the owner's phone is the shop server, a helper's phone syncs straight to it ----------
-/** What the app needs from a phone-to-phone link (implemented by frontend/src/lib/p2p.ts PeerLink). */
-export interface LinkLike {
-  state: string;
-  request(body: HubRequest, timeoutMs?: number): Promise<HubReply>;
-  poke(): void; close(): void;
-  onRequest?: (req: HubRequest) => Promise<HubReply>;
-  onPoke?: () => void;
-  onState?: (s: "connecting" | "open" | "closed") => void;
-}
-let hub: Hub | null = null;
-let peerLink: LinkLike | null = null;
-const helperLinks = new Set<LinkLike>();
-export const modeOf = (): Mode => creds?.mode ?? "server";
-
-const dexLog = (): HubLog => ({
-  find: async (id) => { const r = await db!.events.where("id").equals(id).first(); return r ? { cursor: r.n!, ev: r.ev } : undefined; },
-  hasOp: async (op) => (await db!.events.where("ev.opId").equals(op).count()) > 0,
-  append: async (ev) => db!.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: "synced", ev }),
-  range: async (after, limit) => (await db!.events.where("n").above(after).limit(limit).toArray()).map((r) => ({ cursor: r.n!, ev: r.ev })),
-  latest: async () => (await db!.events.orderBy("n").last())?.n ?? 0,
-});
-const saveHub = async (st: HubState) => { await db!.meta.put({ key: "hub", value: JSON.parse(JSON.stringify(st)) }); };
-
-function setLinks() {
-  const open = [...helperLinks].some((l) => l.state === "open") || (!!peerLink && peerLink.state === "open");
-  set((s) => ({ sync: { ...s.sync, serverReachable: open ? true : s.sync.serverReachable === null ? null : false, state: open && s.sync.state !== "syncing" ? (s.sync.state === "offline" ? "ok" : s.sync.state) : s.sync.state }, peers: [...helperLinks].filter((l) => l.state === "open").length }));
-}
-
-/** Owner side: answer a helper phone on a freshly opened link. */
-export function serveHelper(link: LinkLike) {
-  if (!hub) throw new Error("this phone is not the main phone");
-  helperLinks.add(link);
-  link.onRequest = async (req) => {
-    const reply = await withLock("tarazu-write", () => hub!.handle(req));
-    if (req.op === "push") { await refresh(); chan?.postMessage("p"); bump(); for (const l of helperLinks) if (l !== link) l.poke(); }
-    return reply;
-  };
-  link.onState = () => { if (link.state === "closed") helperLinks.delete(link); setLinks(); };
-  setLinks();
-}
-/** Helper side: use this link as the shop connection from now on, and sync right away. */
-export function attachOwnerLink(link: LinkLike) {
-  if (peerLink && peerLink !== link) peerLink.close();
-  peerLink = link;
-  link.onPoke = () => syncSoon();
-  link.onState = () => { setLinks(); if (link.state === "open") syncSoon(); };
-  setLinks();
-  if (link.state === "open") syncSoon();
-}
-export const hasOwnerLink = () => !!peerLink && peerLink.state === "open";
-
-export async function pairCreateLocal(p: { shopName: string; ownerName: string; deviceName: string }) {
-  db ??= new RetailDb();
-  const { state, owner } = newHubState(p);
-  const c: Creds = { ...owner, mode: "hub" };
-  await db.meta.put({ key: "hub", value: JSON.parse(JSON.stringify(state)) });
-  await db.meta.put({ key: "creds", value: c });
-  await activate(c);
-}
-/** Helper side: join through a link to the owner's phone with the single-use code from the owner's connect code. */
-export async function pairJoinPeer(link: LinkLike, p: { code: string; name: string; deviceName: string }) {
-  db ??= new RetailDb();
-  const reply = await link.request({ op: "join", code: p.code, name: p.name, deviceName: p.deviceName });
-  if (reply.status !== 200) { const b = reply.body as { error?: string; message?: string }; throw Object.assign(new Error(b.message || b.error || String(reply.status)), { code: b.error, status: reply.status }); }
-  const c: Creds = { ...(reply.body as Creds), mode: "peer" };
-  await db.meta.put({ key: "creds", value: c });
-  await activate(c);
-  attachOwnerLink(link);
-}
-async function peerRpc<T>(req: HubRequest): Promise<T> {
-  if (!peerLink || peerLink.state !== "open") throw new TransportError("network");
-  let r: HubReply;
-  try { r = await peerLink.request(req); } catch { throw new TransportError("network"); }
-  if (r.status !== 200) throw new TransportError("http", r.status, (r.body as { error?: string })?.error ?? "");
-  return r.body as T;
-}
-const peerTransport: Transport = {
-  push: (events) => peerRpc<{ acks: Ack[] }>({ op: "push", token: creds!.token, events }),
-  pull: (after, limit) => peerRpc<PullPage>({ op: "pull", token: creds!.token, after, limit }),
-};
-
 // ---------- pairing ----------
 async function post<T>(url: string, body: unknown, token?: string): Promise<T> {
   let r: Response;
   try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); }
   catch { throw new Error("unreachable"); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.message || j.error || String(r.status)), { code: j.error as string, status: r.status });
+  if (!r.ok) throw Object.assign(new Error(j.message || j.error || String(r.status)), { code: j.error as string, status: r.status, left: typeof j.left === "number" ? j.left : undefined });
   return j as T;
 }
-export async function pairCreate(p: { shopName: string; ownerName: string; deviceName: string }) {
+export async function pairCreate(p: { shopName: string; ownerName: string; deviceName: string; phone?: string }) {
   db ??= new RetailDb();
   const c = await post<Creds>("/api/shop/create", p);
   await db.meta.put({ key: "creds", value: c });
   await activate(c);
 }
-export async function pairJoin(p: { code: string; name: string; deviceName: string }) {
+export async function pairJoin(p: { code: string; name: string; deviceName: string; phone?: string }) {
   db ??= new RetailDb();
   const c = await post<Creds>("/api/shop/join", p);
   await db.meta.put({ key: "creds", value: c });
   await activate(c);
 }
-export async function createInvite(role: Role = "helper") { if (hub) return hub.createInvite(role); return post<{ code: string; expiresAt: number; role: Role }>("/api/shop/invite", { role }, creds!.token); }
-export async function revokeDevice(deviceId: string) { if (hub) { await hub.revoke(deviceId); return { ok: true }; } return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
+/** OTP login: the 6-digit code shows on the shop computer and on the owner's phone (no SMS, no internet). */
+export async function otpRequest(phone: string) { return post<{ ok: boolean; expiresAt: number; resendAfter: number; phone: string }>("/api/auth/otp-request", { phone }); }
+export async function otpVerify(p: { phone: string; code: string; deviceName: string }) {
+  db ??= new RetailDb();
+  const c = await post<Creds>("/api/auth/otp-verify", p);
+  await db.meta.put({ key: "creds", value: c });
+  await activate(c);
+}
+export async function setMyPhone(phone: string) { return post<{ ok: boolean; phone: string }>("/api/shop/phone", { phone }, creds!.token); }
+export async function myAccount() {
+  const r = await fetch("/api/shop/me", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()) as { shopName: string; role: Role; memberName: string; deviceName: string; phone: string | null };
+}
+export type PendingOtp = { memberName: string; role: Role; phone: string; code: string; expiresAt: number };
+export async function pendingOtps(): Promise<PendingOtp[]> {
+  const r = await fetch("/api/shop/otps", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()).items;
+}
+export async function createInvite(role: Role = "helper") { return post<{ code: string; expiresAt: number; role: Role }>("/api/shop/invite", { role }, creds!.token); }
+export async function revokeDevice(deviceId: string) { return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
 export async function listDevices() {
-  if (hub) return hub.devices();
   const r = await fetch("/api/shop/devices", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()).devices as { id: string; name: string; member: string; role: Role; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number }[];
@@ -257,10 +186,9 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
     const ev = core!.create(data, opts);
     if (core!.events.size === before) return ev; // same opId: already saved
     try {
-      const d: Delivery = hub ? "synced" : "local"; // the owner's phone IS the shop record: nothing to send
-      const n = await db!.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: d, ev });
+      const n = await db!.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: "local", ev });
       lastN = Math.max(lastN, n);
-      delivery.set(ev.id, { d });
+      delivery.set(ev.id, { d: "local" });
     } catch (e) {
       core!.discard(ev);
       const name = (e as { name?: string })?.name;
@@ -269,7 +197,6 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
     chan?.postMessage("w");
     bump();
     scheduleSync(300);
-    for (const l of helperLinks) l.poke();
     return ev;
   });
 }
@@ -334,12 +261,11 @@ const local: Local = {
 let running = false;
 export async function syncNow(): Promise<void> {
   if (!db || !core || !creds || running) return;
-  if (hub) { setLinks(); return; } // the owner's phone is the server; helpers come to it
   running = true;
   set((s) => ({ sync: { ...s.sync, state: "syncing" } }));
   try {
     await withLock("tarazu-sync", async () => {
-      const r = await syncOnce(local, creds!.mode === "peer" ? peerTransport : transport);
+      const r = await syncOnce(local, transport);
       const reach = r.state === "ok" ? true : r.state === "offline" ? false : true;
       set((s) => ({
         sync: { ...s.sync, state: r.state === "ok" ? "ok" : r.state, serverReachable: reach, lastOkAt: r.state === "ok" ? Date.now() : s.sync.lastOkAt, detail: r.detail, online: typeof navigator === "undefined" ? true : navigator.onLine },
@@ -416,7 +342,6 @@ export async function readiness() {
 }
 
 export async function dropLocalDataAndUnpair() {
-  for (const l of helperLinks) l.close(); helperLinks.clear(); peerLink?.close(); peerLink = null; hub = null;
   await db?.delete(); db = null; core = null; creds = null; delivery.clear(); started = false;
   set({ phase: "unpaired", creds: null, rev: 0 });
 }

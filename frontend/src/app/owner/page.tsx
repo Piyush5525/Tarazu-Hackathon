@@ -8,6 +8,7 @@ import { useBook, useRole } from "@/core/ledger/hooks";
 import { mulDiv } from "@/core/ledger/money";
 import { summarize } from "@/core/ledger/project";
 import { Speak } from "@/components/ui";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 const DAY = 86_400_000;
 export default function Owner() {
@@ -36,8 +37,9 @@ export default function Owner() {
     <div className="card p-4"><p className="flex items-center gap-2 text-sm font-bold text-ink-3"><I size={18} />{label}</p><p className={`num mt-1 text-3xl font-bold ${tone}`}>{v}</p>{sub && <p className="text-sm text-ink-3">{sub}</p>}</div>
   );
   return (
-    <div className="mx-auto grid max-w-4xl gap-4">
-      <div className="flex flex-wrap items-center gap-2"><h1 className="mr-auto text-3xl font-semibold">{t({ en: "Owner overview", hi: "मालिक का हिसाब", bn: "মালিকের হিসাব" })}</h1>
+    <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
+      <PageHero kind="scale" height={170} title={t({ en: "Owner overview", hi: "मालिक का हिसाब", bn: "মালিকের হিসাব" })} />
+      <div className="flex flex-wrap items-center gap-2">
         {(["today", "7", "30", "all"] as const).map((r) => <button key={r} onClick={() => setRange(r)} aria-pressed={range === r} className={`min-h-12 rounded-full border-2 px-4 font-bold ${range === r ? "border-ink bg-ink text-ivory" : "border-line bg-white"}`}>{{ today: t({ en: "Today", hi: "आज", bn: "আজ" }), "7": t({ en: "7 days", hi: "7 दिन", bn: "৭ দিন" }), "30": t({ en: "30 days", hi: "30 दिन", bn: "৩০ দিন" }), all: t({ en: "All", hi: "सब", bn: "সব" }) }[r]}</button>)}</div>
       <Speak text={say} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

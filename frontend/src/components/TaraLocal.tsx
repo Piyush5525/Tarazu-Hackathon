@@ -15,6 +15,7 @@ import { detectLang } from "@/ai/voice/ear";
 import { Sheet } from "./retail/primitives";
 import { TxnHost, useTxn } from "./retail/Txn";
 import { Speak } from "./ui";
+import { Scene3D } from "@/components/motion";
 
 type Src = "rules" | "model" | "unavailable" | "model-rejected" | "rules-fallback";
 type Msg = { from: "me" | "tara"; text: string; ask?: Ask; parsed?: Parsed; src?: Src; ms?: number; model?: string };
@@ -112,15 +113,18 @@ export default function TaraLocal() {
     stop.current = listen(lang, (tx, fin) => { setText(tx); if (fin) { setText(""); void submit(tx); } }, () => setMic(false));
   };
 
+  // the phone tab bar opens Tara with this event (the floating button is only on wide screens)
+  useEffect(() => { const h = () => setShow(true); window.addEventListener("tarazu:tara", h); return () => window.removeEventListener("tarazu:tara", h); }, []);
   return (
     <>
       <TxnHost />
-      <button onClick={() => setShow(true)} aria-label="Tara" className="fixed bottom-[88px] right-3 z-[45] grid h-16 w-16 place-items-center rounded-full border-2 border-gold bg-paper shadow-xl xl:bottom-6 xl:right-6">
+      <button onClick={() => setShow(true)} aria-label="Tara" className="pulse-ring glass fixed bottom-6 right-6 z-[45] hidden h-16 w-16 place-items-center !rounded-full !border-2 !border-gold shadow-xl transition active:scale-95 xl:grid">
         <Image src="/assets/logo-tarazu.svg" alt="" width={40} height={40} />
         <span className="absolute -top-1 -right-1 rounded-full bg-verdigris px-1.5 text-[10px] font-bold text-white">Tara</span>
       </button>
       <Sheet open={show} onClose={() => { setShow(false); stop.current(); stopSpeaking(); }} title={<span className="flex items-center gap-2"><Image src="/assets/logo-tarazu.svg" alt="" width={28} height={28} />Tara</span>} wide>
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          {show && <div className="stage-ink"><Scene3D kind="orb" height={mic || busy ? 150 : 120} /></div>}
           <p className="flex items-start gap-2 rounded-xl bg-ivory-2 p-2 text-sm text-ink-2"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-verdigris" />
             {t({ en: "I only understand what you say. I never save anything: you always check and press Yes.", hi: "मैं सिर्फ़ आपकी बात समझती हूँ। मैं कुछ सेव नहीं करती: आप जाँचकर हाँ दबाते हो।", bn: "আমি শুধু তোমার কথা বুঝি। আমি কিছু সেভ করি না: তুমি দেখে “হ্যাঁ” চাপলে তবেই হয়।" })}</p>
           <p className="flex items-center gap-2 text-sm" aria-live="polite"><Cpu size={16} className={model?.available ? "text-verdigris" : "text-ink-3"} />

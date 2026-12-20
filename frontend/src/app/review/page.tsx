@@ -12,6 +12,7 @@ import type { Conflict, Projection } from "@/core/ledger/project";
 import { Field, inputCls, Keypad, ReadBack, Sheet } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
 import { useStore } from "@/lib/store";
+import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 const nameOf = (book: Projection, entity: string, lang: "en" | "hi" | "bn") =>
   entity.startsWith("stock:") ? productName(book.products.get(entity.slice(6)), lang) : entity.startsWith("due:") ? book.customers.get(entity.slice(4))?.name ?? "?" : entity;
@@ -21,8 +22,8 @@ export default function Review() {
   if (!book) return null;
   const open = book.conflicts.filter((c) => c.open), done = book.conflicts.filter((c) => !c.open && (c.proposals.length || c.resolution));
   return (
-    <div className="mx-auto grid max-w-3xl gap-3">
-      <h1 className="text-3xl font-semibold">{t({ en: "Needs a decision", hi: "फ़ैसला चाहिए", bn: "সিদ্ধান্ত দরকার" })}</h1>
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
+      <PageHero kind="conflict" title={t({ en: "Needs a decision", hi: "फ़ैसला चाहिए", bn: "সিদ্ধান্ত দরকার" })} sub={t({ en: "Both sides are kept until the owner chooses", hi: "मालिक के चुनने तक दोनों रखे हैं", bn: "মালিক বেছে নেওয়া পর্যন্ত দুটোই রাখা আছে" })} />
       {role !== "owner" && <p className="rounded-2xl bg-ivory-2 p-3 font-semibold">{t({ en: "Only the owner can decide these. Nothing is lost: every entry is kept.", hi: "इन पर सिर्फ़ मालिक फ़ैसला करेगा। कुछ खोया नहीं: हर एंट्री रखी है।", bn: "এগুলো শুধু মালিক ঠিক করবে। কিছু হারায়নি।" })}</p>}
       {open.length === 0 && <div className="card flex items-center gap-3 p-5"><CheckCircle2 size={36} className="text-verdigris" /><p className="text-xl font-semibold">{t({ en: "Nothing to review. Both phones agree.", hi: "जाँचने को कुछ नहीं। दोनों फ़ोन एक जैसे हैं।", bn: "যাচাই করার কিছু নেই।" })}</p></div>}
       {open.map((c) => <Card key={c.id} c={c} book={book} owner={role === "owner"} onDecide={() => setPick(c)} />)}
