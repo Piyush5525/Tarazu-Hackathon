@@ -29,13 +29,13 @@ No customer data, `.env`, certs or untracked files were touched. Ignored files (
 | OCR pack (lazy, not in shell) | 13 MB in `public/ocr` | same | separate pack |
 | Server RSS after 3 pages | n/a | 120 MB | n/a |
 | Server ready; HTML for cached route | n/a | 0.8 s; 13–27 ms | n/a |
-| Tests | 42 | **126** | green |
+| Tests | 42 | **133** | green |
 
 **Not measured yet:** cached cold start on a phone, p95 local save, 10,000-transaction projection time, memory on a 2 GB Android phone, battery cost of listening. These need a real phone (none available) or a scripted run (not written yet).
 
 ## 3. Verified this session
 
-- `npm test`: 126 pass (14 import tests + 70 phrasing regressions added). `npm run typecheck`: clean. `npm run build`: passes.
+- `npm test`: 133 pass (16 import tests, 70 phrasing regressions, 5 mass-test regressions). `npm run typecheck`: clean. `npm run build`: passes.
 - `npm run test:e2e` all six: judge (two-phone 90/₹1,100 · 80/₹700 · 70/₹800, conflict 68/₹750 vs 69/₹780 → 69/₹750), journey, install, scan, insights, **import (new)**. `npm run test:e2e:tara` passes with the real `qwen3:1.7b` (Ollama 11434 on loopback, 1.4 GB, RTX 4060 8 GB).
 - `npm run audit:ui` (390 px, en/hi/bn, now incl. `/import`): zero overflow / tap-target / console-error findings. The only category is "untranslated" (149): these are the deliberate English captions under Hindi/Bengali labels plus "Tara" and data names. Not defects, but the audit cannot tell them apart.
 - **Excel/CSV import** (new): `src/core/import/{tabular,xlsx,map,stage}.ts`, page `src/app/import/page.tsx`, linked from Stock and Udhaar (owner only).
@@ -58,6 +58,33 @@ Amounts and quantities are compared by value ("paanch sau" = 500, "dedh" = 1.5);
 - Before this session's rule fixes: rules 86.7% intent / 70% exact on `freehand`. On `freehand2` **before any tuning on it** (the only truly unseen measurement): rules 92.5% / 80%, model 67.5% / 30%, hybrid 97.5% / 82.5%. Both freehand sets were then used to fix the rules (number words such as "twenty"/"दस", feminine "आई", "naam pe ... likh lo", "X paid 300", trailing verbs leaking into item names), so **100% on them is a development result, not a generalisation claim**. They are now regression tests (`tests/tara-freehand.test.ts`, 70 cases).
 - The small model alone is clearly weaker than rules; it is a fallback for paraphrases only. In the hybrid it overrode one correct rules parse on each freehand set (exact slots 96.7% / 97.5% vs rules 100%): open item, needs a rule that keeps a rules parse when it passes the utterance guard.
 - None of this is real shop speech or real audio. These are typed sentences; speech recognition accuracy is unmeasured. Unconfirmed writes in every run: 0.
+
+## 3c. Mass testing (`npx tsx scripts/mass-test.ts [count] [seed]`, add `NOISE=1` for speech-like noise)
+
+Seeded generator: ~45 sentence shapes (sale, credit, stock in, payment, dues and stock questions, two-item sentences) x 50 products x 37 customers (Latin, Devanagari, Bengali) x units x spoken/Devanagari/ASCII numbers, with an optional noise layer (openers such as "Tara", "suno", "bhaiya", closers such as "ji", "jaldi", punctuation, capitals, double spaces). **Typed sentences from templates the developer wrote; this finds parser bugs at scale, it does not measure real shopkeeper speech or speech recognition.**
+
+| Stage | Cases | Intent | All slots | Wrong but "confident" |
+|---|---|---|---|---|
+| First run, seed 1 | 8,000 | 97.3% | 90.5% | 522 |
+| After fixing postposition-in-name, "ke khate" leakage, "received", dues names | 8,000 | 100% | 100% | 0 |
+| Noise mode before filler stripping, seed 7 | 8,000 | 98.6% | 69.6% | 2,323 |
+| Noise mode after filler stripping + leading "haan", seeds 7, 8, 9 | 24,000 | 100% | 100% | 0 |
+| Clean, fresh seeds 2-5, 11 and noisy seed 12 (incl. two-item sentences, number words up to 50) | 48,000 | 100% | 100% | 0 |
+
+Seed 1 and 7 drove the fixes, so those two are development runs; the later fresh seeds only vary the random combinations of the **same templates**, so they show the fixes generalise across names, products and numbers, not across sentence shapes I have not thought of. Six bug classes are locked in `tests/tara-mass-regressions.test.ts`.
+
+## 3d. Ledger scale (`npx tsx scripts/bench-ledger.ts [N]`, Node, this laptop)
+
+| Events | create() p95 | Full rebuild `project()` | Heap |
+|---|---|---|---|
+| 10,500 | 0.003 ms | 78 ms | 30 MB |
+| 30,500 | 0.003 ms | 151 ms | 68 MB |
+
+Node only: no IndexedDB, no browser, no phone. A 2 GB Android phone is untested and will be several times slower; browser save latency (p95 < 200 ms target) is still unmeasured.
+
+## 3e. Model training status: **not trained**
+
+`ml/tara/run_training.ps1` (CUDA venv -> smoke -> LoRA on 4,698 rows -> baseline vs adapter eval on `heldout`, `freehand`, `freehand2`; 204 evaluation rows are excluded from training) was started, but pip is downloading the ~2.5 GB CUDA torch wheel at a measured ~0.25 MB/s, and ~3.4 GB of `Qwen/Qwen3-1.7B` weights follow. Expect 6+ hours of download. It runs unattended; follow it with `Get-Content ml\tara\out\run.log -Wait`. **No adapter exists; nothing is claimed.** Even if it finishes, the adapter only helps sentences the rules classify as "unknown" (the model is a fallback), and it is not deployed unless it beats the frozen baseline and is converted and validated for Ollama.
 
 ## 4. Master-prompt status (honest)
 
@@ -90,8 +117,8 @@ AMD Ryzen 7 7435HS (8C/16T), 23.7 GB RAM, NVIDIA RTX 4060 Laptop 8 GB VRAM, Wind
 
 1. Commit this work on the branch (needs your OK) so the cleanup is reversible by commit, not just by tag.
 2. Collapse navigation to Home / Stock / Khata / Insights + Settings, with one Tara button; keep every existing route reachable under Settings until e2e is updated.
-3. Add import templates (CSV download) and the date-ambiguity question; add "past sales for analytics" mode.
-4. Write the printable handwriting-collection sheet and the 10k-ledger and p95-save benchmarks (can run without a phone).
+3. ~~Import templates~~ done (`public/templates/*.csv`, tested). Still open: the date-ambiguity question and "past sales for analytics" mode.
+4. ~~Printable handwriting sheet~~ done (`docs/research/handwriting-collection-sheet.html`, fictional records); ~~10k ledger benchmark~~ done (Node). Still open: browser p95 save.
 5. Benchmark offline ASR (whisper.cpp small, Hindi/English) on the 4060 and on CPU with the samples in item 3; record WER/latency.
 6. Backtest the demand forecast against a naive baseline.
 
