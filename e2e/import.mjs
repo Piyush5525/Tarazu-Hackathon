@@ -5,7 +5,7 @@ const fx = (n) => path.resolve("e2e/fixtures", n);
 const server = await startServer(), browser = await launch(); let failed = false;
 try {
   const { page, ctx } = await phone(browser, "import");
-  await page.goto(BASE + "/"); await btn(page, /owner/i).click();
+  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
   await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   await page.goto(BASE + "/stock"); await sleep(600);
   await page.getByRole("link", { name: /Bring in Excel/ }).click(); await page.waitForURL("**/import");

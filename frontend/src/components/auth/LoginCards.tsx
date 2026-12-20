@@ -1,73 +1,78 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
-import { KeyRound, Phone, Save } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Save, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { myAccount, pendingOtps, setMyPhone, type PendingOtp } from "@/core/ledger/client";
-import { Speak } from "@/components/ui";
+import { addHelper, myAccount, setMyCredentials } from "@/core/ledger/client";
 
-/** Owner only: login codes waiting right now, so a helper with a new phone can be let in. Refreshes every few seconds while open. */
-export function PendingCodes() {
+function useLoginErr() {
   const t = useT();
-  const [items, setItems] = useState<PendingOtp[] | null>(null), [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    let on = true;
-    const load = () => { if (document.visibilityState === "visible") pendingOtps().then((x) => on && setItems(x)).catch(() => on && setItems((p) => p ?? [])); };
-    load(); const a = setInterval(load, 4000), b = setInterval(() => setNow(Date.now()), 1000);
-    return () => { on = false; clearInterval(a); clearInterval(b); };
-  }, []);
-  const live = (items ?? []).filter((i) => i.expiresAt > now);
-  return (
-    <section className="card grid grid-cols-[minmax(0,1fr)] gap-3 p-4" aria-live="polite">
-      <h2 className="flex items-center gap-2 text-xl font-semibold"><KeyRound size={22} className="text-gold-deep" />{t({ en: "Login codes waiting", hi: "लॉगिन कोड इंतज़ार में", bn: "অপেক্ষমাণ লগইন কোড" })}</h2>
-      {live.length === 0 && <p className="text-ink-3">{t({ en: "None right now. When someone logs in on a new phone, their code shows here and on the shop computer.", hi: "अभी कोई नहीं। कोई नए फ़ोन पर लॉगिन करेगा तो उसका कोड यहाँ और दुकान के कंप्यूटर पर दिखेगा।", bn: "এখন কিছু নেই। কেউ নতুন ফোনে লগইন করলে কোড এখানে আর দোকানের কম্পিউটারে দেখাবে।" })}</p>}
-      <AnimatePresence initial={false}>
-        {live.map((i) => {
-          const s = Math.max(0, Math.round((i.expiresAt - now) / 1000));
-          const digits = i.code.split("").join(" ");
-          const say = t({ en: `Login code for ${i.memberName}: ${digits}`, hi: `${i.memberName} का लॉगिन कोड: ${digits}`, bn: `${i.memberName}-এর লগইন কোড: ${digits}` });
-          return (
-            <motion.div key={i.code + i.memberName} layout initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="glass-ink grid gap-2 p-4">
-              <p className="font-bold">{i.memberName} <span className="font-semibold text-gold-2">· {i.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })} · {i.phone}</span></p>
-              <p className="num text-5xl font-bold tracking-[0.18em] text-gold-2">{i.code.slice(0, 3)} {i.code.slice(3)}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-ivory/80">{t({ en: `Valid ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} more. Tell it only to ${i.memberName}, face to face.`, hi: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} और चलेगा। सिर्फ़ ${i.memberName} को, आमने-सामने बताओ।`, bn: `আর ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} চলবে। শুধু ${i.memberName}-কে, সামনাসামনি বলো।` })}</span>
-                <Speak text={say} className="ml-auto !bg-white/10 !text-gold-2" />
-              </div>
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </section>
-  );
+  return (e: unknown) => {
+    const c = (e as { code?: string }).code;
+    return c === "bad_login" ? t({ en: "Enter a valid email, or a 10-digit mobile number.", hi: "सही ईमेल या 10 अंकों का मोबाइल नंबर डालो।", bn: "সঠিক ইমেল বা ১০ সংখ্যার মোবাইল নম্বর দাও।" })
+      : c === "login_taken" ? t({ en: "This email or number is already used by someone in a shop.", hi: "यह ईमेल या नंबर किसी और के नाम पर है।", bn: "এই ইমেল বা নম্বর অন্য কারও নামে আছে।" })
+      : c === "weak_password" ? t({ en: "Password needs at least 6 characters.", hi: "पासवर्ड में कम से कम 6 अक्षर चाहिए।", bn: "পাসওয়ার্ডে অন্তত ৬টি অক্ষর লাগবে।" })
+      : t({ en: "Needs the shop computer. Try on the shop Wi-Fi.", hi: "दुकान का कंप्यूटर चाहिए। दुकान के वाई-फ़ाई पर कोशिश करो।", bn: "দোকানের কম্পিউটার লাগবে। দোকানের ওয়াই-ফাইয়ে চেষ্টা করো।" });
+  };
 }
 
-/** Everyone: the number they log back in with on a new phone. */
-export function MyLoginNumber() {
+function PwBox({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder: string }) {
   const t = useT();
-  const [cur, setCur] = useState<string | null | undefined>(undefined), [v, setV] = useState(""), [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
-  useEffect(() => { myAccount().then((a) => setCur(a.phone)).catch(() => setCur(undefined)); }, []);
+  const [show, setShow] = useState(false);
+  return (
+    <div className="flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-2xl border border-line bg-white pl-3 focus-within:border-verdigris">
+      <input aria-label={label} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent py-2 text-lg outline-none" type={show ? "text" : "password"} autoComplete="new-password" value={value} onChange={(e) => onChange(e.target.value.slice(0, 128))} />
+      <button type="button" className="grid h-12 w-12 shrink-0 place-items-center text-ink-2" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label={show ? t({ en: "Hide password", hi: "पासवर्ड छिपाओ", bn: "পাসওয়ার্ড লুকাও" }) : t({ en: "Show password", hi: "पासवर्ड दिखाओ", bn: "পাসওয়ার্ড দেখাও" })}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button>
+    </div>
+  );
+}
+const cls = "min-h-12 rounded-2xl border border-line bg-white px-3 text-lg outline-none focus:border-verdigris";
+
+/** Everyone: the email or mobile number and password they log back in with on a new phone. */
+export function MyLogin() {
+  const t = useT(), errText = useLoginErr();
+  const [cur, setCur] = useState<string | null | undefined>(undefined), [l, setL] = useState(""), [pw, setPw] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { myAccount().then((a) => setCur(a.login)).catch(() => setCur(undefined)); }, []);
   const save = async () => {
     setBusy(true); setMsg(null);
-    try { const r = await setMyPhone(v); setCur(r.phone); setV(""); setMsg({ ok: true, text: t({ en: "Saved. You can log in with this number on a new phone.", hi: "सेव हुआ। नए फ़ोन पर इस नंबर से लॉगिन कर सकते हो।", bn: "সেভ হয়েছে। নতুন ফোনে এই নম্বর দিয়ে লগইন করা যাবে।" }) }); }
-    catch (e) {
-      const c = (e as { code?: string }).code;
-      setMsg({ ok: false, text: c === "bad_phone" ? t({ en: "Enter a 10-digit mobile number.", hi: "10 अंकों का मोबाइल नंबर डालो।", bn: "১০ সংখ্যার মোবাইল নম্বর দাও।" }) : c === "phone_taken" ? t({ en: "This number is already used by someone in a shop.", hi: "यह नंबर किसी और के नाम पर है।", bn: "এই নম্বর অন্য কারও নামে আছে।" }) : t({ en: "Needs the shop computer. Try on the shop Wi-Fi.", hi: "दुकान का कंप्यूटर चाहिए। दुकान के वाई-फ़ाई पर कोशिश करो।", bn: "দোকানের কম্পিউটার লাগবে। দোকানের ওয়াই-ফাইয়ে চেষ্টা করো।" }) });
-    }
+    try { const r = await setMyCredentials(l, pw); setCur(r.login); setL(""); setPw(""); setMsg({ ok: true, text: t({ en: "Saved. You can log in with this on a new phone.", hi: "सेव हुआ। नए फ़ोन पर इससे लॉगिन कर सकते हो।", bn: "সেভ হয়েছে। নতুন ফোনে এটা দিয়ে লগইন করা যাবে।" }) }); }
+    catch (e) { setMsg({ ok: false, text: errText(e) }); }
     setBusy(false);
   };
   return (
     <section className="card grid grid-cols-[minmax(0,1fr)] gap-3 p-4">
-      <h2 className="flex items-center gap-2 text-xl font-semibold"><Phone size={22} className="text-verdigris" />{t({ en: "My login number", hi: "मेरा लॉगिन नंबर", bn: "আমার লগইন নম্বর" })}</h2>
-      <p className="text-ink-2">{cur ? <>{t({ en: "Saved:", hi: "सेव है:", bn: "সেভ আছে:" })} <b className="num">+91 {cur}</b></> : cur === null ? t({ en: "Not added yet. Add it so you can log back in if you change phones.", hi: "अभी नहीं जोड़ा। जोड़ो ताकि फ़ोन बदलने पर फिर लॉगिन कर सको।", bn: "এখনও যোগ করা হয়নি। যোগ করো, যাতে ফোন বদলালে আবার লগইন করা যায়।" }) : t({ en: "Needs the shop computer to show.", hi: "दिखाने के लिए दुकान का कंप्यूटर चाहिए।", bn: "দেখাতে দোকানের কম্পিউটার লাগবে।" })}</p>
+      <h2 className="flex items-center gap-2 text-xl font-semibold"><KeyRound size={22} className="text-verdigris" />{t({ en: "My login", hi: "मेरा लॉगिन", bn: "আমার লগইন" })}</h2>
+      <p className="text-ink-2">{cur ? <>{t({ en: "Saved:", hi: "सेव है:", bn: "সেভ আছে:" })} <b className="num">{cur}</b></> : cur === null ? t({ en: "Not added yet. Add an email or number and a password so you can log back in if you change phones.", hi: "अभी नहीं जोड़ा। ईमेल या नंबर और पासवर्ड जोड़ो ताकि फ़ोन बदलने पर फिर लॉगिन कर सको।", bn: "এখনও যোগ করা হয়নি। ইমেল বা নম্বর আর পাসওয়ার্ড যোগ করো, যাতে ফোন বদলালে আবার লগইন করা যায়।" }) : t({ en: "Needs the shop computer to show.", hi: "दिखाने के लिए दुकान का कंप्यूटर चाहिए।", bn: "দেখাতে দোকানের কম্পিউটার লাগবে।" })}</p>
+      <input aria-label={t({ en: "Email or mobile number", hi: "ईमेल या मोबाइल नंबर", bn: "ইমেল বা মোবাইল নম্বর" })} className={cls} value={l} onChange={(e) => setL(e.target.value.slice(0, 120))} inputMode="email" autoCapitalize="none" autoComplete="username" placeholder="name@mail.com / 9876543210" />
       <div className="flex gap-2">
-        <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-white px-3 focus-within:border-verdigris">
-          <span className="num text-ink-3">+91</span>
-          <input aria-label={t({ en: "Mobile number", hi: "मोबाइल नंबर", bn: "মোবাইল নম্বর" })} className="num min-w-0 flex-1 bg-transparent py-2 text-lg outline-none" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d\s+-]/g, "").slice(0, 16))} inputMode="tel" placeholder="98765 43210" />
-        </div>
-        <button className="btn btn-yes shrink-0" disabled={busy || v.replace(/\D/g, "").length < 10} onClick={save}><Save size={20} />{t({ en: "Save", hi: "सेव", bn: "সেভ" })}</button>
+        <PwBox value={pw} onChange={setPw} label={t({ en: "New password", hi: "नया पासवर्ड", bn: "নতুন পাসওয়ার্ড" })} placeholder={t({ en: "New password (6+)", hi: "नया पासवर्ड (6+)", bn: "নতুন পাসওয়ার্ড (৬+)" })} />
+        <button className="btn btn-yes shrink-0" disabled={busy || !l.trim() || pw.length < 6} onClick={save}><Save size={20} />{t({ en: "Save", hi: "सेव", bn: "সেভ" })}</button>
       </div>
       {msg && <p role="status" className={`font-semibold ${msg.ok ? "text-verdigris" : "text-terracotta"}`}>{msg.text}</p>}
     </section>
+  );
+}
+
+/** Owner only: make a helper's account (or set a new password for a helper who forgot theirs). The helper logs in on their own phone. */
+export function AddHelper() {
+  const t = useT(), errText = useLoginErr();
+  const [n, setN] = useState(""), [l, setL] = useState(""), [pw, setPw] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try { await addHelper({ name: n.trim(), login: l, password: pw }); setMsg({ ok: true, text: t({ en: `Done. ${n.trim()} can now log in on their phone with this email/number and password.`, hi: `हो गया। ${n.trim()} अब अपने फ़ोन पर इस ईमेल/नंबर और पासवर्ड से लॉगिन कर सकते हैं।`, bn: `হয়ে গেছে। ${n.trim()} এখন নিজের ফোনে এই ইমেল/নম্বর আর পাসওয়ার্ড দিয়ে লগইন করতে পারবে।` }) }); setN(""); setL(""); setPw(""); }
+    catch (e) { setMsg({ ok: false, text: errText(e) }); }
+    setBusy(false);
+  };
+  return (
+    <div className="grid gap-2 rounded-2xl border-2 border-gold p-4">
+      <h3 className="flex items-center gap-2 text-lg font-semibold"><UserPlus size={20} className="text-gold-deep" />{t({ en: "Add a helper", hi: "हेल्पर जोड़ो", bn: "সহকারী যোগ করো" })}</h3>
+      <input aria-label={t({ en: "Helper's name", hi: "हेल्पर का नाम", bn: "সহকারীর নাম" })} placeholder={t({ en: "Helper's name", hi: "हेल्पर का नाम", bn: "সহকারীর নাম" })} className={cls} value={n} onChange={(e) => setN(e.target.value.slice(0, 60))} />
+      <input aria-label={t({ en: "Helper's email or mobile number", hi: "हेल्पर का ईमेल या मोबाइल नंबर", bn: "সহকারীর ইমেল বা মোবাইল নম্বর" })} placeholder="name@mail.com / 9876543210" className={cls} value={l} onChange={(e) => setL(e.target.value.slice(0, 120))} inputMode="email" autoCapitalize="none" autoComplete="off" />
+      <PwBox value={pw} onChange={setPw} label={t({ en: "Password for the helper", hi: "हेल्पर का पासवर्ड", bn: "সহকারীর পাসওয়ার্ড" })} placeholder={t({ en: "Password (6+)", hi: "पासवर्ड (6+)", bn: "পাসওয়ার্ড (৬+)" })} />
+      <button className="btn btn-gold" disabled={busy || !n.trim() || !l.trim() || pw.length < 6} onClick={save}><Save size={20} />{t({ en: "Save helper", hi: "हेल्पर सेव करो", bn: "সহকারী সেভ করো" })}</button>
+      <p className="text-sm text-ink-2">{t({ en: "If a helper forgot the password, enter the same email/number here with a new password.", hi: "हेल्पर पासवर्ड भूल जाए तो वही ईमेल/नंबर नए पासवर्ड के साथ यहाँ डालो।", bn: "সহকারী পাসওয়ার্ড ভুলে গেলে একই ইমেল/নম্বর নতুন পাসওয়ার্ড দিয়ে এখানে দাও।" })}</p>
+      {msg && <p role="status" className={`font-semibold ${msg.ok ? "text-verdigris" : "text-terracotta"}`}>{msg.text}</p>}
+    </div>
   );
 }

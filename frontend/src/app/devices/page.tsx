@@ -1,29 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { CheckCircle2, Download, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import InstallCard from "@/components/retail/InstallCard";
 import { HelperConnect, OwnerConnect } from "@/components/retail/PeerConnect";
-import { createInvite, exportBackup, listDevices, modeOf, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
+import { exportBackup, listDevices, modeOf, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
 import { useRole } from "@/core/ledger/hooks";
 import { useStore } from "@/lib/store";
-import { MyLoginNumber, PendingCodes } from "@/components/auth/LoginCards";
+import { AddHelper, MyLogin } from "@/components/auth/LoginCards";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 type Dev = Awaited<ReturnType<typeof listDevices>>[number];
 export default function Devices() {
   const t = useT(), role = useRole(), creds = useShop((s) => s.creds), sync = useShop((s) => s.sync), rev = useShop((s) => s.rev), peers = useShop((s) => s.peers), { digits, setDigits } = useStore();
-  const [devs, setDevs] = useState<Dev[] | null>(null), [derr, setDerr] = useState(false), [inv, setInv] = useState<{ code: string; expiresAt: number; qr: string } | null>(null);
+  const [devs, setDevs] = useState<Dev[] | null>(null), [derr, setDerr] = useState(false);
   const [ready, setReady] = useState<Awaited<ReturnType<typeof readiness>>>([]), [msg, setMsg] = useState<string | null>(null);
   const load = () => { if (role === "owner") listDevices().then((d) => { setDevs(d); setDerr(false); }).catch(() => setDerr(true)); };
   useEffect(load, [role, sync.lastOkAt, peers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void readiness().then(setReady); }, [rev, sync.state]);
   if (!creds) return null;
-  const invite = async () => {
-    try { const r = await createInvite("helper"); setInv({ ...r, qr: await QRCode.toDataURL(`${location.origin}/?code=${r.code}`, { margin: 1, width: 220 }) }); }
-    catch { setMsg(t({ en: "Cannot reach the shop computer right now. Invites need it.", hi: "अभी दुकान का कंप्यूटर नहीं मिल रहा। न्योते के लिए ज़रूरी है।", bn: "এখন দোকানের কম্পিউটার পাওয়া যাচ্ছে না। আমন্ত্রণের জন্য এটা লাগবে।" })); }
-  };
   const detail = (c: { id: string; ok: boolean; detail: string }) => {
     const n = c.detail.match(/\d+/)?.[0] ?? "";
     switch (c.id) {
@@ -44,7 +39,6 @@ export default function Devices() {
       <PageHero kind="phones" title={t({ en: "Phones & backup", hi: "फ़ोन और बैकअप", bn: "ফোন ও ব্যাকআপ" })} sub={creds.shopName}>
         <StageChip tone="ok">{t({ en: "No internet used", hi: "इंटरनेट नहीं लगता", bn: "ইন্টারনেট লাগে না" })}</StageChip>
       </PageHero>
-      {role === "owner" && <PendingCodes />}
       <section className="card grid gap-2 p-4"><h2 className="text-2xl font-semibold">{creds.shopName}</h2>
         <p className="text-ink-2">{creds.memberName} · {creds.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })} · {creds.deviceName}</p>
         <p className="text-ink-2">{t({ en: "Last synced", hi: "आख़िरी बार भेजा", bn: "শেষ পাঠানো" })}: <b>{ago(sync.lastOkAt)}</b> · {t({ en: "waiting to send", hi: "भेजना बाकी", bn: "পাঠানো বাকি" })}: <b>{sync.pending}</b></p>
@@ -60,11 +54,9 @@ export default function Devices() {
           {devs?.map((d) => <div key={d.id} className="flex items-center gap-2 rounded-xl border border-line bg-white p-3"><div className="min-w-0 flex-1"><p className="truncate font-bold">{d.name} <span className="font-normal text-ink-3">· {d.member} ({d.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })})</span></p><p className="text-sm text-ink-3">{t({ en: "last sync", hi: "आख़िरी भेजा", bn: "শেষ পাঠানো" })}: {ago(d.lastSyncAt)}</p></div>
             {d.revoked ? <span className="chip chip-warn">{t({ en: "removed", hi: "हटाया", bn: "সরানো" })}</span> : d.id !== creds.deviceId && <button className="btn btn-no !min-h-12" onClick={async () => { if (confirm(t({ en: `Remove ${d.name}? It will stop syncing the next time it connects. Entries it already sent stay.`, hi: `${d.name} हटाएँ? अगली बार जुड़ने पर वो भेजना बंद कर देगा। जो भेज चुका वो रहेगा।` }))) { await revokeDevice(d.id); load(); } }}><ShieldOff size={18} />{t({ en: "Remove", hi: "हटाओ", bn: "সরাও" })}</button>}</div>)}
           {creds.mode === "hub" && <><OwnerConnect newHelper={false} /><OwnerConnect newHelper /></>}
-          {creds.mode !== "hub" && <button className="btn btn-gold" onClick={invite}><KeyRound size={20} />{t({ en: "Add a helper's phone", hi: "हेल्पर का फ़ोन जोड़ो", bn: "সহকারীর ফোন যোগ করো" })}</button>}
-          {inv && <div className="grid place-items-center gap-2 rounded-2xl border-2 border-gold p-4 text-center"><p className="num text-4xl font-bold tracking-[0.25em]">{inv.code}</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={inv.qr} alt="QR" width={220} height={220} />
-            <p className="text-sm text-ink-2">{t({ en: "Works once, for 15 minutes. The helper opens this app on the shop Wi-Fi and enters it.", hi: "एक बार, 15 मिनट के लिए चलेगा। हेल्पर दुकान के वाई-फ़ाई पर ऐप खोलकर डाले।", bn: "একবারই চলবে, ১৫ মিনিট। সহকারী দোকানের ওয়াই-ফাইয়ে অ্যাপ খুলে এটা দেবে।" })}</p></div>}
+          {creds.mode !== "hub" && <AddHelper />}
           <p className="text-sm text-ink-3">{t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
-      <Reveal><MyLoginNumber /></Reveal>
+      <Reveal><MyLogin /></Reveal>
       <InstallCard />
       {role === "owner" && <section className="card grid gap-2 p-4"><h2 className="text-xl font-semibold">{t({ en: "Backup", hi: "बैकअप", bn: "ব্যাকআপ" })}</h2>
         <button className="btn btn-ink" onClick={backup}><Download size={20} />{t({ en: "Save a backup file", hi: "बैकअप फ़ाइल सेव करो", bn: "ব্যাকআপ ফাইল সেভ" })}</button>

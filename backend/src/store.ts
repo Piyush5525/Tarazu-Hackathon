@@ -2,7 +2,7 @@
 // Server-only. Never import from client code.
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
-import { randomBytes } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { allowed, parseEv, redactFor } from "@/core/ledger/schema";
@@ -14,14 +14,9 @@ const sqlite = (process as unknown as { getBuiltinModule(n: string): typeof impo
 const hash = (s: string) => bytesToHex(sha256(utf8ToBytes(s)));
 const token = () => randomBytes(32).toString("base64url");
 const rid = () => randomBytes(9).toString("base64url");
-const ALPHA = "23456789ABCDEFGHJKMNPQRSTVWXYZ"; // no 0/O/1/I/L
-const code = () => Array.from(randomBytes(8), (b) => ALPHA[b % ALPHA.length]).join("");
 
-export const INVITE_TTL_MS = 15 * 60_000;
-export const OTP_TTL_MS = 5 * 60_000;
-export const OTP_MAX_TRIES = 5;
-const OTP_RESEND_MS = 30_000;
-const otpCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
+export const MIN_PASSWORD = 6;
+export const MAX_LOGIN_TRIES = 8;
 
 /** Indian mobile numbers: +91 / 0 prefixes dropped; 10 digits starting 6-9. Returns null if it is not one. */
 export function normPhone(raw: unknown): string | null {
@@ -30,14 +25,23 @@ export function normPhone(raw: unknown): string | null {
   else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
-export const maskPhone = (p: string) => p.slice(0, 2) + "••••" + p.slice(-4);
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** What a person types to log in: an email (lower-cased) or an Indian mobile number (10 digits). Null if it is neither. */
+export function normLogin(raw: unknown): string | null {
+  const t = String(raw ?? "").trim();
+  if (!t) return null;
+  if (t.includes("@")) return t.length <= 120 && EMAIL.test(t) ? t.toLowerCase() : null;
+  return normPhone(t);
+}
+export const maskLogin = (l: string) => l.includes("@") ? l.replace(/^(.{1,2}).*(@.*)$/, "$1•••$2") : l.slice(0, 2) + "••••" + l.slice(-4);
 
-/** Where a fresh login code is shown. Never a paid service: by default the shop computer's own console. */
-export type OtpNotice = { shopName: string; memberName: string; role: Role; phone: string; code: string; expiresAt: number };
-export const consoleOtpSink = (n: OtpNotice) => {
-  const line = "=".repeat(46);
-  console.log(`\n${line}\n  TARAZU LOGIN CODE   ${n.code.slice(0, 3)} ${n.code.slice(3)}\n  for ${n.memberName} (${n.role}) · ${maskPhone(n.phone)} · ${n.shopName}\n  valid until ${new Date(n.expiresAt).toLocaleTimeString("en-IN")} · tell it only to that person\n${line}\n`);
-};
+const pwHash = (pw: string, salt: string) => scryptSync(pw, salt, 32).toString("hex");
+function pwArg(raw: unknown): string {
+  const pw = String(raw ?? "");
+  if (pw.length < MIN_PASSWORD) throw new ApiError(400, "weak_password", `password needs at least ${MIN_PASSWORD} characters`);
+  if (pw.length > 128) throw new ApiError(400, "bad_input", "password is too long");
+  return pw;
+}
 
 export type Auth = { shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
 export class ApiError extends Error { constructor(public status: number, public code: string, msg?: string, public extra?: Record<string, unknown>) { super(msg ?? code); } }
@@ -64,7 +68,7 @@ CREATE TABLE IF NOT EXISTS quarantine (id INTEGER PRIMARY KEY AUTOINCREMENT, sho
 
 /** Schema history. MIGRATIONS[i] takes a database from version i to i+1 (stored in PRAGMA user_version). Never edit an entry that has shipped: append a new one.
  *  Version 1 is the original schema; it is idempotent (IF NOT EXISTS), so a database made before versioning existed (user_version 0) upgrades in place without data loss. */
-/** Version 2: phone numbers for OTP login. Additive only: existing members simply have no phone until they add one. */
+/** Version 2 (kept as shipped): phone numbers and the OTP table. The OTP table is no longer used; it stays so old databases keep opening. */
 const V2_OTP = (db: Db) => {
   const cols = db.prepare("PRAGMA table_info(members)").all() as { name: string }[];
   if (!cols.some((c) => c.name === "phone")) db.exec("ALTER TABLE members ADD COLUMN phone TEXT");   // idempotent, like version 1
@@ -76,7 +80,18 @@ CREATE TABLE IF NOT EXISTS otps (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFE
   code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, used_at INTEGER, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS otps_member ON otps (member_id, created_at);
 `;
-export const MIGRATIONS: (string | ((db: Db) => void))[] = [SCHEMA, V2_OTP];
+/** Version 3: email-or-phone + password login. Additive: members made earlier have no password until they set one while signed in. A phone saved by version 2 becomes the login name. */
+const V3_PASSWORD = (db: Db) => {
+  const cols = (db.prepare("PRAGMA table_info(members)").all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes("login")) db.exec("ALTER TABLE members ADD COLUMN login TEXT");
+  if (!cols.includes("pass_salt")) db.exec("ALTER TABLE members ADD COLUMN pass_salt TEXT");
+  if (!cols.includes("pass_hash")) db.exec("ALTER TABLE members ADD COLUMN pass_hash TEXT");
+  if (!cols.includes("fails")) db.exec("ALTER TABLE members ADD COLUMN fails INTEGER NOT NULL DEFAULT 0");
+  if (!cols.includes("locked_until")) db.exec("ALTER TABLE members ADD COLUMN locked_until INTEGER");
+  db.exec("UPDATE members SET login=phone WHERE login IS NULL AND phone IS NOT NULL");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS members_login ON members (login) WHERE login IS NOT NULL AND revoked = 0");
+};
+export const MIGRATIONS: (string | ((db: Db) => void))[] = [SCHEMA, V2_OTP, V3_PASSWORD];
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
 export class Store {
@@ -109,14 +124,14 @@ export class Store {
   close() { this.db.close(); }
 
   // ---------- pairing ----------
-  createShop(p: { shopName: string; ownerName: string; deviceName: string; phone?: string }) {
+  createShop(p: { shopName: string; ownerName: string; deviceName: string; login?: string; password?: string }) {
     const names = [p.shopName, p.ownerName, p.deviceName].map((s) => String(s ?? "").trim());
     if (names.some((n) => !n || n.length > 60)) throw new ApiError(400, "bad_input", "names must be 1-60 characters");
-    const phone = this.phoneArg(p.phone);
+    const cr = this.credArg(p.login, p.password);
     return this.tx(() => {
       const shopId = "s_" + rid(), memberId = "m_" + rid(), deviceId = "d_" + rid(), tok = token(), now = Date.now();
       this.db.prepare("INSERT INTO shops VALUES (?,?,?)").run(shopId, names[0], now);
-      this.db.prepare("INSERT INTO members (id,shop_id,name,role,created_at,phone) VALUES (?,?,?,?,?,?)").run(memberId, shopId, names[1], "owner", now, phone);
+      this.db.prepare("INSERT INTO members (id,shop_id,name,role,created_at,login,pass_salt,pass_hash) VALUES (?,?,?,?,?,?,?,?)").run(memberId, shopId, names[1], "owner", now, cr.login, cr.salt, cr.hash);
       this.db.prepare("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES (?,?,?,?,?,?)").run(deviceId, shopId, memberId, names[2], hash(tok), now);
       return { shopId, shopName: names[0], memberId, memberName: names[1], role: "owner" as Role, deviceId, deviceName: names[2], token: tok };
     });
@@ -131,137 +146,82 @@ export class Store {
     return { shopId: String(r.sid), shopName: String(r.sname), memberId: String(r.mid), memberName: String(r.mname), role: r.role as Role, deviceId: String(r.did), deviceName: String(r.dname) };
   }
 
-  createInvite(a: Auth, role: Role = "helper") {
+  // ---------- email-or-phone + password login ----------
+  /** The owner makes a helper's account: name, email-or-mobile and password. The helper then logs in on their own phone. No codes.
+   *  Giving an existing helper's login again sets a new password (for a helper who forgot theirs). */
+  addHelper(a: Auth, p: { name: unknown; login: unknown; password: unknown }) {
     if (a.role !== "owner") throw new ApiError(403, "owner_only");
-    const c = code(), exp = Date.now() + INVITE_TTL_MS;
-    this.db.prepare("INSERT INTO invites VALUES (?,?,?,?,?,NULL)").run(hash(c), a.shopId, role, a.memberId, exp);
-    return { code: c, expiresAt: exp, role };
+    const name = String(p.name ?? "").trim();
+    if (!name || name.length > 60) throw new ApiError(400, "bad_input", "name must be 1-60 characters");
+    const nl = normLogin(p.login);
+    const same = nl ? this.db.prepare("SELECT id FROM members WHERE login=? AND shop_id=? AND role='helper' AND revoked=0").get(nl, a.shopId) as { id: string } | undefined : undefined;
+    if (same && nl) {
+      const pw = pwArg(p.password), salt = randomBytes(16).toString("hex");
+      this.db.prepare("UPDATE members SET pass_salt=?, pass_hash=?, fails=0, locked_until=NULL, name=? WHERE id=?").run(salt, pwHash(pw, salt), name, same.id);
+      return { ok: true, memberId: same.id, name, login: maskLogin(nl), reset: true };
+    }
+    const cr = this.credArg(p.login, p.password);
+    if (!cr.login) throw new ApiError(400, "bad_login", "enter the helper's email or mobile number");
+    const id = "m_" + rid();
+    this.db.prepare("INSERT INTO members (id,shop_id,name,role,created_at,login,pass_salt,pass_hash) VALUES (?,?,?,?,?,?,?,?)").run(id, a.shopId, name, "helper", Date.now(), cr.login, cr.salt, cr.hash);
+    return { ok: true, memberId: id, name, login: maskLogin(cr.login) };
   }
 
-  private failed: number[] = [];
-  join(p: { code: string; name: string; deviceName: string; phone?: string }) {
+  /** Optional on create: both blank is fine, one without the other or a bad value is an error. */
+  private credArg(rawLogin: unknown, rawPw: unknown): { login: string | null; salt: string | null; hash: string | null } {
+    const blankL = rawLogin === undefined || rawLogin === null || String(rawLogin).trim() === "";
+    const blankP = rawPw === undefined || rawPw === null || String(rawPw) === "";
+    if (blankL && blankP) return { login: null, salt: null, hash: null };
+    if (blankL) throw new ApiError(400, "bad_login", "enter your email or mobile number");
+    const login = normLogin(rawLogin);
+    if (!login) throw new ApiError(400, "bad_login", "enter a valid email or a 10-digit mobile number");
+    if (this.db.prepare("SELECT 1 FROM members WHERE login=? AND revoked=0").get(login)) throw new ApiError(409, "login_taken", "this email or number is already used by someone in a shop");
+    const pw = pwArg(rawPw), salt = randomBytes(16).toString("hex");
+    return { login, salt, hash: pwHash(pw, salt) };
+  }
+  /** A signed-in person adds or changes their own login name and password. */
+  setCredentials(a: Auth, rawLogin: unknown, rawPw: unknown) {
+    const login = normLogin(rawLogin);
+    if (!login) throw new ApiError(400, "bad_login", "enter a valid email or a 10-digit mobile number");
+    const other = this.db.prepare("SELECT id FROM members WHERE login=? AND revoked=0").get(login) as { id: string } | undefined;
+    if (other && other.id !== a.memberId) throw new ApiError(409, "login_taken", "this email or number is already used by someone in a shop");
+    const pw = pwArg(rawPw), salt = randomBytes(16).toString("hex");
+    this.db.prepare("UPDATE members SET login=?, pass_salt=?, pass_hash=? WHERE id=?").run(login, salt, pwHash(pw, salt), a.memberId);
+    return { ok: true, login: maskLogin(login) };
+  }
+  myLogin(a: Auth): string | null {
+    const r = this.db.prepare("SELECT login FROM members WHERE id=? AND pass_hash IS NOT NULL").get(a.memberId) as { login: string | null } | undefined;
+    return r?.login ? maskLogin(r.login) : null;
+  }
+
+  private loginFails: number[] = [];
+  /** Email or phone + password. On success this phone becomes a new device of that person.
+   *  A wrong name and a wrong password get the same answer, so it can not be used to find out who has an account. */
+  login(p: { login: unknown; password: unknown; deviceName: unknown }) {
     const now = Date.now();
-    this.failed = this.failed.filter((t) => now - t < 60_000);
-    if (this.failed.length >= 20) throw new ApiError(429, "slow_down", "too many wrong codes; wait a minute");
-    const c = String(p.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const name = String(p.name ?? "").trim(), dev = String(p.deviceName ?? "").trim();
-    if (!name || !dev || name.length > 60 || dev.length > 60) throw new ApiError(400, "bad_input");
-    const phone = this.phoneArg(p.phone);
-    return this.tx(() => {
-      const inv = this.db.prepare("SELECT * FROM invites WHERE code_hash=?").get(hash(c)) as { shop_id: string; role: Role; expires_at: number; used_at: number | null } | undefined;
-      if (!inv) { this.failed.push(now); throw new ApiError(404, "bad_code"); }
-      if (inv.used_at) throw new ApiError(410, "code_used", "this code was already used");
-      if (inv.expires_at < now) throw new ApiError(410, "code_expired");
-      this.db.prepare("UPDATE invites SET used_at=? WHERE code_hash=?").run(now, hash(c));
-      const memberId = "m_" + rid(), deviceId = "d_" + rid(), tok = token();
-      const shop = this.db.prepare("SELECT name FROM shops WHERE id=?").get(inv.shop_id) as { name: string };
-      this.db.prepare("INSERT INTO members (id,shop_id,name,role,created_at,phone) VALUES (?,?,?,?,?,?)").run(memberId, inv.shop_id, name, inv.role, now, phone);
-      this.db.prepare("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES (?,?,?,?,?,?)").run(deviceId, inv.shop_id, memberId, dev, hash(tok), now);
-      return { shopId: inv.shop_id, shopName: shop.name, memberId, memberName: name, role: inv.role, deviceId, deviceName: dev, token: tok };
-    });
-  }
-
-  // ---------- phone numbers and OTP login ----------
-  /** Optional phone on create/join: blank is fine, a wrong or taken number is an error. */
-  private phoneArg(raw: unknown): string | null {
-    if (raw === undefined || raw === null || String(raw).trim() === "") return null;
-    const p = normPhone(raw);
-    if (!p) throw new ApiError(400, "bad_phone", "enter a 10-digit mobile number");
-    if (this.db.prepare("SELECT 1 FROM members WHERE phone=? AND revoked=0").get(p)) throw new ApiError(409, "phone_taken", "this number is already used by someone in a shop");
-    return p;
-  }
-  /** A signed-in person adds or changes their own login number. */
-  setPhone(a: Auth, raw: unknown) {
-    const p = normPhone(raw);
-    if (!p) throw new ApiError(400, "bad_phone", "enter a 10-digit mobile number");
-    const other = this.db.prepare("SELECT id FROM members WHERE phone=? AND revoked=0").get(p) as { id: string } | undefined;
-    if (other && other.id !== a.memberId) throw new ApiError(409, "phone_taken", "this number is already used by someone in a shop");
-    this.db.prepare("UPDATE members SET phone=? WHERE id=?").run(p, a.memberId);
-    return { ok: true, phone: maskPhone(p) };
-  }
-  myPhone(a: Auth): string | null {
-    const r = this.db.prepare("SELECT phone FROM members WHERE id=?").get(a.memberId) as { phone: string | null } | undefined;
-    return r?.phone ? maskPhone(r.phone) : null;
-  }
-
-  /** Where codes go. Replaced in tests; the default prints on the shop computer. */
-  otpSink: (n: OtpNotice) => void = consoleOtpSink;
-  /** Plain codes live only in memory, only until they expire or are used, so an owner's phone can show them. The database keeps a hash. */
-  private live = new Map<string, { code: string; shopId: string; memberName: string; role: Role; phone: string; expiresAt: number }>();
-  private otpAsks: number[] = [];
-
-  /** Ask for a login code. The answer is the same whether or not the number is known, so it can not be used to find out who has an account. */
-  requestOtp(raw: unknown) {
-    const now = Date.now();
-    const phone = normPhone(raw);
-    if (!phone) throw new ApiError(400, "bad_phone", "enter a 10-digit mobile number");
-    this.otpAsks = this.otpAsks.filter((t) => now - t < 60_000);
-    if (this.otpAsks.length >= 30) throw new ApiError(429, "slow_down", "too many requests; wait a minute");
-    this.otpAsks.push(now);
-    const generic = { ok: true, expiresAt: now + OTP_TTL_MS, resendAfter: OTP_RESEND_MS, phone: maskPhone(phone) };
-    const m = this.db.prepare(`SELECT m.id mid, m.name mname, m.role role, s.id sid, s.name sname FROM members m JOIN shops s ON s.id=m.shop_id
-      WHERE m.phone=? AND m.revoked=0`).get(phone) as { mid: string; mname: string; role: Role; sid: string; sname: string } | undefined;
-    if (!m) return generic;
-    const last = this.db.prepare("SELECT created_at FROM otps WHERE member_id=? ORDER BY created_at DESC LIMIT 1").get(m.mid) as { created_at: number } | undefined;
-    if (last && now - last.created_at < OTP_RESEND_MS) throw new ApiError(429, "wait_resend", "a code was just sent; wait a few seconds");
-    const hourly = (this.db.prepare("SELECT COUNT(*) n FROM otps WHERE member_id=? AND created_at>?").get(m.mid, now - 3600_000) as { n: number }).n;
-    if (hourly >= 6) throw new ApiError(429, "slow_down", "too many codes this hour; ask the owner");
-    const id = "o_" + rid(), c = otpCode(), exp = now + OTP_TTL_MS;
-    this.tx(() => {
-      this.db.prepare("UPDATE otps SET used_at=? WHERE member_id=? AND used_at IS NULL").run(now, m.mid);   // only the newest code works
-      this.db.prepare("INSERT INTO otps (id,shop_id,member_id,code_hash,expires_at,created_at) VALUES (?,?,?,?,?,?)").run(id, m.sid, m.mid, hash(id + ":" + c), exp, now);
-    });
-    for (const [k, v] of this.live) if (v.expiresAt < now || (v.shopId === m.sid && v.memberName === m.mname)) this.live.delete(k);
-    this.live.set(id, { code: c, shopId: m.sid, memberName: m.mname, role: m.role, phone, expiresAt: exp });
-    try { this.otpSink({ shopName: m.sname, memberName: m.mname, role: m.role, phone, code: c, expiresAt: exp }); } catch { /* showing the code must not break the request */ }
-    return generic;
-  }
-
-  private otpFails: number[] = [];
-  /** Check a code; on success this phone becomes a new device of that person, exactly as after joining with an invite. */
-  verifyOtp(p: { phone: unknown; code: unknown; deviceName: unknown }) {
-    const now = Date.now();
-    this.otpFails = this.otpFails.filter((t) => now - t < 60_000);
-    if (this.otpFails.length >= 30) throw new ApiError(429, "slow_down", "too many wrong codes; wait a minute");
-    const phone = normPhone(p.phone), c = String(p.code ?? "").replace(/\D/g, ""), dev = String(p.deviceName ?? "").trim() || "Phone";
-    if (!phone) throw new ApiError(400, "bad_phone", "enter a 10-digit mobile number");
-    if (c.length !== 6) throw new ApiError(400, "bad_input", "the code has 6 digits");
-    if (dev.length > 60) throw new ApiError(400, "bad_input");
-    const o = this.db.prepare(`SELECT o.id, o.code_hash, o.expires_at, o.attempts, m.id mid, m.name mname, m.role role, s.id sid, s.name sname
-      FROM otps o JOIN members m ON m.id=o.member_id JOIN shops s ON s.id=o.shop_id
-      WHERE m.phone=? AND m.revoked=0 AND o.used_at IS NULL ORDER BY o.created_at DESC LIMIT 1`).get(phone) as
-      { id: string; code_hash: string; expires_at: number; attempts: number; mid: string; mname: string; role: Role; sid: string; sname: string } | undefined;
-    if (!o) { this.otpFails.push(now); throw new ApiError(401, "bad_otp", "wrong code"); }
-    if (o.expires_at < now) { this.live.delete(o.id); throw new ApiError(410, "otp_expired", "this code has expired; ask for a new one"); }
-    if (o.attempts >= OTP_MAX_TRIES) throw new ApiError(429, "otp_locked", "too many wrong tries; ask for a new code");
-    if (hash(o.id + ":" + c) !== o.code_hash) {
-      // counted outside any transaction, so the throw below can not undo it
-      this.otpFails.push(now);
-      this.db.prepare("UPDATE otps SET attempts=attempts+1 WHERE id=?").run(o.id);
-      const left = OTP_MAX_TRIES - o.attempts - 1;
-      if (left <= 0) { this.db.prepare("UPDATE otps SET used_at=? WHERE id=?").run(now, o.id); this.live.delete(o.id); }
-      throw new ApiError(401, left <= 0 ? "otp_locked" : "bad_otp", left <= 0 ? "too many wrong tries; ask for a new code" : "wrong code", { left: Math.max(0, left) });
+    this.loginFails = this.loginFails.filter((t) => now - t < 60_000);
+    if (this.loginFails.length >= MAX_LOGIN_TRIES * 3) throw new ApiError(429, "slow_down", "too many wrong tries; wait a minute");
+    const login = normLogin(p.login), pw = String(p.password ?? ""), dev = String(p.deviceName ?? "").trim() || "Phone";
+    if (!login) throw new ApiError(400, "bad_login", "enter a valid email or a 10-digit mobile number");
+    if (!pw || pw.length > 128 || dev.length > 60) throw new ApiError(400, "bad_input");
+    const m = this.db.prepare(`SELECT m.id mid, m.name mname, m.role role, m.pass_salt salt, m.pass_hash hash, m.fails fails, m.locked_until locked, s.id sid, s.name sname
+      FROM members m JOIN shops s ON s.id=m.shop_id WHERE m.login=? AND m.revoked=0`).get(login) as
+      { mid: string; mname: string; role: Role; salt: string | null; hash: string | null; fails: number | null; locked: number | null; sid: string; sname: string } | undefined;
+    const bad = () => { this.loginFails.push(now); return new ApiError(401, "bad_login_or_password", "wrong email/number or password"); };
+    if (!m || !m.salt || !m.hash) { pwHash(pw, "0".repeat(32)); throw bad(); }   // same work either way
+    if (m.locked && m.locked > now) throw new ApiError(429, "locked", "too many wrong tries for this account; wait a few minutes", { retryAfter: m.locked - now });
+    const x = Buffer.from(pwHash(pw, m.salt), "hex"), y = Buffer.from(m.hash, "hex");
+    if (x.length !== y.length || !timingSafeEqual(x, y)) {
+      const f = (m.fails ?? 0) + 1;
+      this.db.prepare("UPDATE members SET fails=?, locked_until=? WHERE id=?").run(f >= MAX_LOGIN_TRIES ? 0 : f, f >= MAX_LOGIN_TRIES ? now + 5 * 60_000 : null, m.mid);
+      throw bad();
     }
     return this.tx(() => {
-      const used = this.db.prepare("UPDATE otps SET used_at=? WHERE id=? AND used_at IS NULL").run(now, o.id);
-      if (!used.changes) throw new ApiError(410, "otp_expired", "this code was already used");
-      this.live.delete(o.id);
+      this.db.prepare("UPDATE members SET fails=0, locked_until=NULL WHERE id=?").run(m.mid);
       const deviceId = "d_" + rid(), tok = token();
-      this.db.prepare("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES (?,?,?,?,?,?)").run(deviceId, o.sid, o.mid, dev, hash(tok), now);
-      return { shopId: o.sid, shopName: o.sname, memberId: o.mid, memberName: o.mname, role: o.role, deviceId, deviceName: dev, token: tok };
+      this.db.prepare("INSERT INTO devices (id,shop_id,member_id,name,token_hash,created_at) VALUES (?,?,?,?,?,?)").run(deviceId, m.sid, m.mid, dev, hash(tok), now);
+      return { shopId: m.sid, shopName: m.sname, memberId: m.mid, memberName: m.mname, role: m.role, deviceId, deviceName: dev, token: tok };
     });
-  }
-
-  /** Codes waiting right now in this shop, for the owner's phone to show. */
-  pendingOtps(a: Auth) {
-    if (a.role !== "owner") throw new ApiError(403, "owner_only");
-    const now = Date.now();
-    const out: { memberName: string; role: Role; phone: string; code: string; expiresAt: number }[] = [];
-    for (const [k, v] of this.live) {
-      if (v.expiresAt < now) { this.live.delete(k); continue; }
-      if (v.shopId === a.shopId) out.push({ memberName: v.memberName, role: v.role, phone: maskPhone(v.phone), code: v.code, expiresAt: v.expiresAt });
-    }
-    return out.sort((x, y) => y.expiresAt - x.expiresAt);
   }
 
   devices(a: Auth) {

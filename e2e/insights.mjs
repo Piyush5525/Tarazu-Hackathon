@@ -6,7 +6,7 @@ try {
   const { page } = await phone(browser, "insights");
   const at = (d) => page.clock.setFixedTime(NOW - d * DAY);
   await at(12);
-  await page.goto(BASE + "/"); await btn(page, /owner/i).click();
+  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
   await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   for (const [n, r, c] of [["Maggi", "10", "40"], ["Biscuit", "5", "40"]]) {
     await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();

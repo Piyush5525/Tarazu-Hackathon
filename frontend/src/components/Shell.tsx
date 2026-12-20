@@ -89,7 +89,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <ShellHeader>
+      {path !== "/" && <ShellHeader>
           <Link href="/" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2" aria-label="Tarazu">
             <Image src="/assets/logo-tarazu.svg" alt="" width={36} height={36} priority />
             <span className="hidden font-display text-2xl font-semibold tracking-tight min-[420px]:inline">Tarazu</span>
@@ -118,9 +118,9 @@ export default function Shell({ children }: { children: ReactNode }) {
               ))}
             </div>
           </div>
-      </ShellHeader>
+      </ShellHeader>}
 
-      <main className="mx-auto min-h-[70vh] max-w-[1560px] px-3 pb-40 pt-4 sm:px-6 sm:pt-6 xl:pb-24">
+      <main className={path === "/" ? "" : "mx-auto min-h-[70vh] max-w-[1560px] px-3 pb-40 pt-4 sm:px-6 sm:pt-6 xl:pb-24"}>
         <motion.div key={path} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
           {children}
         </motion.div>

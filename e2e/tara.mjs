@@ -7,7 +7,7 @@ const run = async (extraEnv, label, fn) => {
 };
 async function setup(P) {
   const { page } = P;
-  await page.goto(BASE + "/"); await btn(page, /I am the owner/).click();
+  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
   await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await waitText(page, /100 packet/);
