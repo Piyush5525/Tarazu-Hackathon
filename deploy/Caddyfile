@@ -1,0 +1,8 @@
+{$TARAZU_DOMAIN} {
+	encode zstd gzip
+	# the live event stream must not be buffered or cut early
+	reverse_proxy tarazu:8080 {
+		flush_interval -1
+		transport http { read_timeout 0 }
+	}
+}

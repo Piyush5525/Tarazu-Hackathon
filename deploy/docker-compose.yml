@@ -1,0 +1,17 @@
+# Self-hosted, HTTPS automatically (Let's Encrypt via Caddy). Needs a domain name pointing at this machine and ports 80/443 open.
+#   TARAZU_DOMAIN=shop.example.com docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  tarazu:
+    build: { context: .., dockerfile: Dockerfile }
+    restart: unless-stopped
+    environment: { TARAZU_DATA_DIR: /data, TARAZU_HTTP: "1", PORT: "8080", TARA_PROVIDER: rules }
+    volumes: [ "tarazu-data:/data" ]
+    expose: [ "8080" ]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: [ "80:80", "443:443" ]
+    environment: { TARAZU_DOMAIN: "${TARAZU_DOMAIN:?set TARAZU_DOMAIN}" }
+    volumes: [ "./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data" ]
+    depends_on: [ tarazu ]
+volumes: { tarazu-data: {}, caddy-data: {} }

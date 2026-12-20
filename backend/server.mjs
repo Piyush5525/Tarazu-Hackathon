@@ -12,13 +12,20 @@ await app.prepare();
 const handle = app.getRequestHandler();
 const onReq = (req, res) => {
   if (req.url === "/ca.crt" && fs.existsSync("certs/tarazu-ca.crt")) { res.writeHead(200, { "content-type": "application/x-x509-ca-cert", "content-disposition": "attachment; filename=tarazu-ca.crt" }); return fs.createReadStream("certs/tarazu-ca.crt").pipe(res); }
+  // technical device-test page (not the shop app): only when TARAZU_HARNESS=1, so a production server never exposes it
+  if (process.env.TARAZU_HARNESS && req.url && req.url.split("?")[0].startsWith("/harness/")) {
+    const f = req.url.split("?")[0].slice("/harness/".length) || "index.html", root = path.resolve("native/harness/www"), full = path.resolve(root, f === "" ? "index.html" : f);
+    if (full.startsWith(root + path.sep) && fs.existsSync(full) && fs.statSync(full).isFile()) { res.writeHead(200, { "content-type": full.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8", "cache-control": "no-store" }); return fs.createReadStream(full).pipe(res); }
+    res.writeHead(404); return res.end();
+  }
   return handle(req, res);
 };
 const srv = secure ? https.createServer({ cert: fs.readFileSync(cert), key: fs.readFileSync(key) }, onReq) : http.createServer(onReq);
 const dataDir = process.env.TARAZU_DATA_DIR || "data";
 const snap = () => { try { const f = backupDb(dataDir, process.env.TARAZU_DB || "tarazu.sqlite", Number(process.env.TARAZU_BACKUP_KEEP || 14)); if (f) console.log("  backup: " + f); } catch (e) { console.error("  backup failed:", e.message); } };
 if (!dev && !process.env.TARAZU_NO_BACKUP) { setTimeout(snap, 30_000).unref(); setInterval(snap, 6 * 3600_000).unref(); }
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { srv.close(); if (!dev && !process.env.TARAZU_NO_BACKUP) snap(); setTimeout(() => process.exit(0), 300).unref(); });
+// graceful stop: stop accepting, fold the write-ahead log into the main file, back up, then exit (hosts send SIGTERM before replacing a container)
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { srv.close(); try { globalThis.__tarazuStore?.db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch {} if (!dev && !process.env.TARAZU_NO_BACKUP) snap(); setTimeout(() => process.exit(0), 300).unref(); });
 srv.listen(port, hostname, () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
   const proto = secure ? "https" : "http";

@@ -1,5 +1,7 @@
 # Phase 1 report: backend foundation
 
+> **Updated in Phase 1.5** (see `PHASE_1_5_REPORT.md`). Items below listed as pending or simulated that Phase 1.5 changed: hub signature/permission checks (now done), polling only (SSE/long-poll added), report caching (done), suppliers/purchases/categories/variants/units (done), view-level permissions (done), native nearby module (source written, **still unbuilt and unrun**), hosted cloud (deployment files written, **nothing deployed**). The numbers in this file are the Phase 1 numbers and are kept as history.
+
 Branch `backend/phase1` (cut from `main`). Date: 2026-12-20. Phase 2 (AI, voice, OCR, prediction) was **not** started.
 
 ## Verified results (run sequentially on this Windows PC, Node 24.19)

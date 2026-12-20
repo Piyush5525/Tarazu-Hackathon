@@ -1,0 +1,9 @@
+node_modules
+frontend/.next
+data
+certs
+.env
+.git
+*.sqlite*
+test-results
+docs/screenshots

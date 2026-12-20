@@ -39,3 +39,10 @@ local only, linked to a nearby phone, on the server, waiting, failed, conflict. 
 
 ## Offline revocation limit
 A removed phone is blocked at the next contact with the server. Phones that are offline and only talk to each other use the directory they last downloaded, so they may keep accepting a removed phone's entries until one of them reaches the server. Those entries are still judged by the server later and rejected if the phone was removed first. This cannot be fully closed without a connection.
+
+## Phase 1.5: live channel, phone-to-phone session, view rules
+* **Live updates.** After a push is accepted (cloud or relay), the server announces only the new cursor number: SSE `GET /api/v1/stream` (heartbeat 20 s, closes with `revoked`), long-poll `GET /api/v1/wait`, and the old pull as the last fallback. The phone then pulls incrementally with its own cursor, so a missed notice costs nothing (reconnect says `changed` and the pull returns exactly what was missed). `TarazuApi.watch` implements stream -> long-poll -> polling with backoff.
+* **Nearby session** (`shared/core/sync/session.ts`): authenticated, encrypted, batched, acknowledged, resumable; see BLUETOOTH_INTEGRATION.md.
+* **View rules (`viewFor`)** apply on every path that hands entries to a helper: cloud pull, relay pull, hub pull, nearby session, export. Cloud/hub omit hidden entries (the cursor still advances); nearby sends content-free `WITHHELD` placeholders so per-origin sequence has no gap.
+* **Signatures after registration.** A keyed phone's entries must be signed on every path; a bad or missing signature never consumes a sequence number (so neither a relay nor a stolen token can block the real phone's next entry).
+* **Read models** (`day_summary`) and an in-memory event cache are derived from the log by cursor; the report is memoised per newest entry.
