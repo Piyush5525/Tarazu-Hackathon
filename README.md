@@ -31,7 +31,8 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 ## Tests
 | Command | What it proves |
 |---|---|
-| `npm test` | 63 unit, property (random 3-device worlds) and sync tests, including a real SQLite store (one suite, `tara-freehand`, is skipped: its data files were lost) |
+| `npm test` | 71 unit, property (random 3-device worlds), sync and **backend-over-HTTP** tests (63 without a build; `tests/backend-http.test.ts` starts the real server and needs `npm run build`): offline on both phones then reconnect, server killed and restarted, concurrent pushes, helper never sees cost, revoke. One suite, `tara-freehand`, is skipped: its data files were lost |
+| `npm run test:https` | private CA and server certificate: verification stays on, private keys are not downloadable (needs `npm run cert`) |
 | `npm run test:api` | 34 HTTP checks of every endpoint in [docs/openapi.yaml](docs/openapi.yaml), real server and SQLite, no browser |
 | `npm run test:e2e` | Real Chrome, two isolated profiles, real offline mode: judge scenario, Hindi user journey, installability |
 | `npm run test:e2e:tara` | Real `qwen3:1.7b`: preview, cancel writes nothing, confirm writes once, honest fallback when the model is off |
@@ -39,7 +40,8 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 | `npm run audit:ui` | Every screen at 390 px in en/hi/bn: overflow, clipped text, tap targets, glitch strings |
 
 ## Honest status
-Verified: everything above, on one Windows laptop with desktop Chrome at phone width.
+Verified (2026-12-20, one Windows laptop, desktop Chrome at phone width): typecheck; 71 unit and backend tests; 34 API contract checks; HTTPS check; all six browser end-to-end scripts; and Tara with the real local `qwen3:1.7b` (`npm run test:model`, `npm run test:e2e:tara`).
+**Before a phone test:** create the firewall rule (`backend/scripts/firewall.ps1`, Administrator) and use the laptop's Mobile Hotspot, not a Public or campus Wi-Fi: see [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
 **Reading quality:** printed and neat block writing reads well; rough joined-up handwriting does not (see [docs/scan-accuracy.md](docs/scan-accuracy.md)). That is why every scanned line is checked by a person. Tested only with rendered text, never with a real paper photo yet.
 **Not yet verified on physical Android phones**, nor the HTTPS certificate flow on a phone. The checklist is [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
 The model is *prompted, not fine-tuned*; LoRA training status is tracked in `docs/lite-progress.md`. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
