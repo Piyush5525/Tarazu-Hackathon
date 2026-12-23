@@ -1,6 +1,6 @@
 // Small models shared by the banner, workflow, layers and sync scenes, and the seamless loop they all run on. Everything is geometry made here.
 import { BoxGeometry, CapsuleGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShadowMaterial, Shape, SphereGeometry, Vector3 } from "three";
-import { C, makeStage, phone, setScreen, slab, std } from "./three-kit.js";
+import { C, makeStage, phone, setScreen, slab, small, std } from "./three-kit.js";
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const ease = (x) => { const k = clamp(x); return k * k * (3 - 2 * k); };
@@ -39,7 +39,7 @@ export const glow = (r = 0.06, c = 0xffc83d) => new Mesh(new SphereGeometry(r, 1
 export const plate = (w, d, m, h = 0.2, r = 0.3) => { const p = slab(w, d, h, r, m, 0.04); p.rotation.x = -Math.PI / 2; return p; };
 
 export function light(s, { at = [-5, 9, 6], reach = 8, power = 2.6, floor = 0, shadow = 0.32 } = {}) {
-  const sun = new DirectionalLight(0xfff4dc, power); sun.position.set(...at); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 40 }); sun.shadow.radius = 5; sun.shadow.bias = -0.0005; s.scene.add(sun);
+  const sun = new DirectionalLight(0xfff4dc, power); sun.position.set(...at); sun.castShadow = true; sun.shadow.mapSize.set(...(small() ? [1024, 1024] : [4096, 4096])); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 40 }); sun.shadow.radius = 4; sun.shadow.bias = -0.0005; s.scene.add(sun);
   if (floor === null) return; const f = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: shadow })); f.rotation.x = -Math.PI / 2; f.position.y = floor; f.receiveShadow = true; s.scene.add(f);
 }
 

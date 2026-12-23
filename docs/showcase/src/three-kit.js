@@ -23,7 +23,7 @@ export function makeStage(host, { fov = 30, label, build }) {
   const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", label); host.append(canvas);
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.toneMapping = ACESFilmicToneMapping; renderer.outputColorSpace = SRGBColorSpace; renderer.toneMappingExposure = 1.02;
-  renderer.shadowMap.enabled = !small(); renderer.shadowMap.type = PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio, small() ? 1.5 : 2));
+  renderer.shadowMap.enabled = !small(); renderer.shadowMap.type = PCFSoftShadowMap; renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2));
   const scene = new Scene(), camera = new PerspectiveCamera(fov, 1, 0.1, 80); scene.environment = room(renderer);
   let seen = false, raf = 0, last = 0, dead = false, dirty = true, busy = 0;
   const st = { host, canvas, renderer, scene, camera, tick: null, resized: null, get aspect() { return camera.aspect; },

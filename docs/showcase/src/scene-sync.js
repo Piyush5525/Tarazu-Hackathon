@@ -8,7 +8,7 @@ export function syncScene(host) {
   return loopScene(host, { label: "Two phones start with 100 packets. Offline, one sells 10 and the other sells 20. When the shop computer is reachable again, both show 70.", fov: 22, seconds: 11, still: 0.9,
     build(s) {
       m = mats(); light(s, { at: [-4, 9, 8], reach: 8, floor: -0.12, shadow: 0.4 });
-      for (const x of [-3.7, 3.7]) { const p = plate(3.3, 2.5, m.ink, 0.22, 0.4), t = plate(3.1, 2.3, m.deep, 0.1, 0.34); p.position.x = t.position.x = x; t.position.y = 0.09; s.scene.add(p, t); const ph = standPhone(s, "counter", 0.95); ph.position.set(x - Math.sign(x) * -0.55, 0.13, -0.1); ph.rotation.y = -Math.sign(x) * 0.22; s.scene.add(ph); }
+      for (const x of [-3.7, 3.7]) { const p = plate(3.3, 2.5, m.ink, 0.22, 0.4), t = plate(3.1, 2.3, m.deep, 0.1, 0.34); p.position.x = t.position.x = x; t.position.y = 0.09; s.scene.add(p, t); const ph = standPhone(s, "counter", 1.05); ph.position.set(x - Math.sign(x) * -0.55, 0.13, -0.1); ph.rotation.y = -Math.sign(x) * 0.22; s.scene.add(ph); }
       lap = laptop(m); lap.scale.setScalar(1.15); lap.position.set(0, 0, -0.7); s.scene.add(lap);
       sold = [-1, 1].flatMap((k) => Array.from({ length: k < 0 ? 1 : 2 }, (_, i) => { const b = box(0.42, 0.42, 0.42, i ? m.clay : m.gold); b.castShadow = true; b.userData = { k, i }; s.scene.add(b); return b; }));
       arcs = [-1, 1].map((k) => new CatmullRomCurve3([new Vector3(k * 3.15, 2.05, -0.1), new Vector3(k * 1.7, 2.65, -0.4), new Vector3(k * 0.35, 1.35, -0.7)])); tubes = arcs.map((c) => { const t = new Mesh(new TubeGeometry(c, 50, 0.026, 8), new MeshBasicMaterial({ color: 0x7fd0b4, transparent: true })); s.scene.add(t); return t; }); dots = Array.from({ length: 12 }, () => { const d = glow(0.075); s.scene.add(d); return d; });
@@ -23,6 +23,6 @@ export function syncScene(host) {
       tubes.forEach((t) => { t.material.color.set(cut > 0.5 ? 0xe0705a : 0x7fd0b4); t.material.opacity = cut > 0.5 ? 0.35 : 0.9; }); lap.userData.lid.emissive.set(0x2fbf94); lap.userData.lid.emissiveIntensity = sync ? 0.5 : 0.12;
       dots.forEach((d, i) => { const w = i % 2, first = i < 6, st = (first ? 0.62 : 0.7) + Math.floor((i % 6) / 2) * 0.016, k = clamp((u - st) / 0.08); d.visible = k > 0 && k < 1; arcs[w].getPoint(first ? ease(k) : 1 - ease(k), d.position); });
       L.a.at.set(-4.55, 1.3, 0.4); L.b.at.set(4.55, 1.3, 0.4); L.an.at.set(-3.7, -0.12, 1.5); L.bn.at.set(3.7, -0.12, 1.5); L.c.at.set(0, -0.1, 0.55); L.say.at.set(0, 3.15, 0);
-      const a = Math.sin(u * Math.PI * 2) * 0.09; s.camera.position.set(Math.sin(a) * s.z * 0.95, 1.2 + s.z * 0.26, Math.cos(a) * s.z * 0.95); s.camera.lookAt(0, 1.15, 0);
+      const a = s.steady ? 0 : Math.sin(u * Math.PI * 2) * 0.09; s.camera.position.set(Math.sin(a) * s.z * 0.95, 1.2 + s.z * 0.26, Math.cos(a) * s.z * 0.95); s.camera.lookAt(0, 1.15, 0);
     } });
 }

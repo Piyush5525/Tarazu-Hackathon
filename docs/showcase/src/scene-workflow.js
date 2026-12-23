@@ -13,7 +13,7 @@ export function workflowScene(host) {
       const m = mats(); light(s, { at: [-5, 10, 7], reach: 10, shadow: 0.38, floor: -0.12 });
       pads = STATIONS.map((_, i) => { const g = new Group(), top = std(0x17604e, { roughness: 0.6, emissive: 0x2fbf94, emissiveIntensity: 0 }); g.add(plate(2.06, 1.9, m.ink, 0.22, 0.36)); const t = plate(1.88, 1.72, top, 0.1, 0.3); t.position.y = 0.09; g.add(t); g.position.set(X(i), 0, Z(i)); g.userData.top = top; s.scene.add(g); return g; });
       const put = (i, o, x = 0, z = -0.1, k = 1) => { o.position.set(x, 0.14, z); o.scale.setScalar(k); pads[i].add(o); return o; };
-      act.phone = put(0, standPhone(s, "counter", 0.66)); act.shield = put(1, shield(m), 0, -0.1, 1.25); act.yes = put(2, yesNo(m), -0.05, 0.05, 1.12); act.book = put(3, book(m), 0, 0, 1.2);
+      act.phone = put(0, standPhone(s, "counter", 0.78)); act.shield = put(1, shield(m), 0, -0.1, 1.25); act.yes = put(2, yesNo(m), -0.05, 0.05, 1.12); act.book = put(3, book(m), 0, 0, 1.2);
       act.page = box(0.86, 0.035, 0.6, m.cream); act.page.castShadow = true; pads[3].add(act.page); act.par = put(4, parcels(m), -0.42, 0.05, 0.84); act.bars = put(4, bars(m), 0.45, 0.1, 0.78); act.lap = put(5, laptop(m), -0.3, -0.4, 0.68); act.p2 = put(5, standPhone(s, "stock", 0.42), 0.55, 0.3);
       const pts = STATIONS.map((_, i) => new Vector3(X(i), 0.02, Z(i))); trail = new CatmullRomCurve3(pts, false, "catmullrom", 0.35); s.scene.add(new Mesh(new TubeGeometry(trail, 200, 0.05, 8), std(0xe3a32a, { roughness: 0.4, metalness: 0.4 })));
       lines = [new CatmullRomCurve3([new Vector3(-0.3, 0.75, -0.4), new Vector3(0.2, 1.5, 0), new Vector3(0.55, 0.95, 0.3)])]; const wire = new Mesh(new TubeGeometry(lines[0], 30, 0.012, 6), new MeshBasicMaterial({ color: 0xffd98a })); pads[5].add(wire); dots = [0, 1, 2].map(() => { const d = glow(0.05); pads[5].add(d); return d; });
@@ -29,7 +29,7 @@ export function workflowScene(host) {
       act.bars.userData.grow(0.35 + 0.65 * pulse(u, AT(4), AT(4) + 0.07, 0.95, 0.995)); act.par.position.y = 0.14 + Math.sin(clamp((u - AT(4)) / 0.07) * Math.PI) * 0.16;
       dots.forEach((d, i) => { const k = (u * 12 + i / 3) % 1; lines[0].getPoint(k, d.position); d.visible = on[5] > 0.3; });
       // wide: the whole path. Narrow: the camera walks along with the entry.
-      const sway = Math.sin(u * Math.PI * 2) * 0.05, cx = s.wide ? 0 : p.x * gone + X(0) * (1 - gone), cz = s.wide ? 0 : p.z * 0.5, dir = new Vector3(Math.sin(sway - 0.06), 0.62, Math.cos(sway - 0.06)).normalize(); s.camera.position.set(cx + dir.x * s.z, 0.55 + dir.y * s.z, cz + dir.z * s.z); s.camera.lookAt(cx, 0.55, cz);
+      const sway = s.steady ? 0.02 : Math.sin(u * Math.PI * 2) * 0.05, cx = s.wide ? 0 : p.x * gone + X(0) * (1 - gone), cz = s.wide ? 0 : p.z * 0.5, dir = new Vector3(Math.sin(sway - 0.06), 0.62, Math.cos(sway - 0.06)).normalize(); s.camera.position.set(cx + dir.x * s.z, 0.55 + dir.y * s.z, cz + dir.z * s.z); s.camera.lookAt(cx, 0.55, cz);
       if (!s.wide) names.forEach((n, i) => (n.on = Math.abs(where - i) < 0.5));
     } });
 }

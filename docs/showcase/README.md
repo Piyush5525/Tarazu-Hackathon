@@ -2,10 +2,7 @@
 
 A page about how Tarazu works, separate from the app. It has no login, calls no server and holds no real shop data.
 
-<picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="assets/animations/hero.jpg">
-<img src="assets/animations/hero.webp" width="1000" alt="A golden balance holds two phones showing real Tarazu screens. It tips when one phone goes offline and levels when both hold the same entries.">
-</picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/animations/banner-still.webp"><img src="assets/animations/banner.webp" width="1000" alt="Tarazu in solid 3D letters. The T is a golden weighing balance with a phone in each pan."></picture>
 
 ## Open it
 
@@ -38,10 +35,7 @@ Opening `index.html` directly from the folder does not work, because browsers bl
 
 The balances, stock and Tara's replies were recorded by running the real ledger, server and assistant code with a made-up shop. The descriptions of each step are written by hand.
 
-<picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="assets/animations/shop.jpg">
-<img src="assets/animations/shop.webp" width="1000" alt="A 3D model of the shop: engines and the ledger stand on the owner's phone, and entries travel through the shop computer to the helper's phone.">
-</picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/animations/layers-still.webp"><img src="assets/animations/layers.webp" width="820" alt="Six floating 3D floors: people, screens, shop rules, intelligence, storage on the phone, and sync."></picture>
 
 ## Put it online with GitHub Pages
 
@@ -61,7 +55,7 @@ The page will then be public at the address GitHub shows. Only this folder is pu
 | Record the figures again | `npx tsx docs/showcase/tools/make-demo-data.mts` |
 | Check links, paths and routes | `node docs/showcase/tools/check.mjs` |
 | Check in Chrome at five sizes too | `node docs/showcase/tools/check.mjs --browser` |
-| Record the README animations again | `node docs/showcase/tools/record.mjs` (also needs Python with Pillow). Add a name to record one: `banner`, `workflow`, `layers`, `sync3d`, `hero` or `shop`. `GPU=1` is much faster |
+| Record the README animations again | `node docs/showcase/tools/record.mjs` (also needs Python with Pillow). Add names to record only those, such as `banner` or `icon-tara`. `GPU=1` is much faster |
 
 Rebuild and commit the `app/` folder with your change.
 
