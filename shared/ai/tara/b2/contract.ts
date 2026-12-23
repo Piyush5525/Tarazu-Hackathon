@@ -4,6 +4,7 @@
 // - `resolution` says how sure the SYSTEM is, in four honest words. There are no probabilities: nothing here is statistical, so no confidence is invented.
 export const B2_VERSION = "tarazu.b2/1" as const;
 import type { ValidatedTransaction } from "./transaction";
+import type { ReadAsk } from "./ask";
 
 export type Resolution = "exact" | "deterministic" | "ambiguous" | "unresolved";
 /** exact: the text equals a local identifier/alias/barcode. deterministic: one rule gave one answer. ambiguous: several answers fit. unresolved: nothing usable. */
@@ -59,6 +60,6 @@ export type PendingDraft = {
 export type TransactionProposal = { version: typeof B2_VERSION; intent: string; slots: Record<string, unknown>; safetyProof: string; association: Association; lang: Lang; /** B2.6 (additive, optional): the validated transaction contract, tarazu.tx/1 */ transaction?: ValidatedTransaction };
 export type B2Result =
   | { version: typeof B2_VERSION; status: "proposal"; proposal: TransactionProposal }
-  | { version: typeof B2_VERSION; status: "read"; proposal: TransactionProposal; /** set when this was a cancellation and an unfinished draft was dropped; nothing in the ledger changed */ cancelledDraft?: boolean }
+  | { version: typeof B2_VERSION; status: "read"; proposal: TransactionProposal; /** set when this was a cancellation and an unfinished draft was dropped; nothing in the ledger changed */ cancelledDraft?: boolean; /** how the question was put, for wording the answer */ ask?: ReadAsk }
   | { version: typeof B2_VERSION; status: "clarify"; clarification: Clarification; association?: Association; draft?: PendingDraft }
   | { version: typeof B2_VERSION; status: "refused"; code: ValidationCode | string; reasons: string[]; clarification: Clarification };

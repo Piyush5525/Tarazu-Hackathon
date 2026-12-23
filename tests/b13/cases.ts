@@ -73,7 +73,7 @@ export const CASES: Case[] = [
   c("k07", "contrast", "hing", "2 Parle-G becho UPI pending hai", NW),
   c("k08", "contrast", "en", "did Sunita Devi pay anything today", NW),
   c("k09", "contrast", "en", "sell 2 Parle-G", ASK),
-  c("k10", "contrast", "en", "how many Parle-G did I sell", NW),
+  c("k10", "contrast", "en", "how many Parle-G did I sell", read("GET_PRODUCT_PERFORMANCE")) /* 2026-12-24: was "no write"; it is now answered for that item, read-only */,
   // ---- amount binding (B2.6): catalogue prices Parle-G 10, Lux 35, sugar 46/kg
   c("a01", "amount", "en", "sell 2 packets of Parle-G for 20 rupees cash", sale([["parleg", 2]], "cash", 2000)),
   c("a02", "amount", "en", "sell 2 packets of Parle-G at 10 rupees each cash", sale([["parleg", 2]], "cash", 2000)),

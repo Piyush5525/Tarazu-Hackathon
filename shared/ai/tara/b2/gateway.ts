@@ -15,6 +15,8 @@ import { DraftStore, upiBind, type DraftScope, type DraftSlots } from "./session
 import { findEntities } from "./entities";
 import { analyseNumeric, toBaseQty } from "./numbers";
 import { decideMode, findPaymentModes } from "./payment";
+import { correction, dropCall, followUp, readQuestion, type ReadReading } from "./ask";
+import { tokenize } from "../tok";
 
 /** reasons from the safety layer that are final for this sentence: they are returned as they are and the entity binder never runs */
 const HARD = new Set<ReasonCode>(["APPROVAL_NO_PROPOSAL", "REPEAT_PREVIOUS", "CONTEXT_DEPENDENT", "MULTI_INTENT", "NEGATION_AMBIGUOUS", "AMBIGUOUS_VERB", "DIRECTION_AMBIGUOUS", "UNSUPPORTED_PAYMENT_MODE", "UPI_PENDING", "UPI_FAILED", "UPI_NOT_CONFIRMED", "PAYMENT_STATUS_CONFLICT", "NOT_UNDERSTOOD", "CLASSIFIER_TEXT_DISAGREE"]);
@@ -30,17 +32,57 @@ export class TaraGateway {
   private now() { return (this.env.now ?? Date.now)(); }
 
   private bnTurn = false;
+  /** the last question answered and the last entry proposed, for "aur kal?" and "nahi 15 nahi 50". Five minutes, one turn for an entry, never after it was saved. */
+  private lastRead: { q: ReadReading; at: number } | null = null; private lastWrite: { d: DraftSlots; at: number } | null = null;
+  private reading(q: ReadReading, lang: Lang, now: number): B2Result {
+    if (!q.ask.unknown && !q.ask.greeting && q.intent !== "HELP") this.lastRead = { q, at: now };
+    return { version: B2_VERSION, status: "read", ask: q.ask, proposal: this.proposal(q.intent, q.slots, { version: B2_VERSION, lines: [], amounts: [], errors: [], complete: true }, lang) };
+  }
+  /** a corrected figure makes a NEW proposal from the verified facts of the last one; it is previewed and confirmed like any other */
+  private corrected(w: DraftSlots, c: { old?: string; now: string }, lang: Lang, text: string): B2Result | null {
+    const book = this.book, d: DraftSlots = { ...w, lines: (w.lines ?? []).map((l) => ({ ...l })) }, pay = d.intent === "RECORD_PAYMENT", ln = d.lines![0], info = ln && book.products.get(ln.productId);
+    if (pay ? !d.amountPaise : d.lines!.length !== 1 || !info) return null;
+    const read = (s: string): number | ValidationError => {
+      const n = analyseNumeric(s);
+      if (pay) { const v = n.amounts[0]?.paise ?? (n.bare[0] ? n.bare[0].milli / 10 : 0); return Number.isInteger(v) && v >= 100 ? v : { code: "missing_amount", params: {} }; }
+      const q = n.quantities[0], r = q ? toBaseQty(q, { baseUnit: info!.baseUnit, unitLabel: info!.unitLabel }) : info!.baseUnit === "pc" && n.bare[0] && n.bare[0].milli % 1000 === 0 && n.bare[0].milli > 0 ? { ok: true as const, baseQty: n.bare[0].milli / 1000 } : { ok: false as const, problem: "unit_missing" as const, detail: "" };
+      return r.ok ? r.baseQty : { code: r.problem, params: { detail: r.detail ?? "", unit: q?.unitRaw ?? "", name: info!.name } };
+    };
+    const v = read(c.now), was = c.old === undefined ? undefined : read(c.old); if (typeof v !== "number") return { version: B2_VERSION, status: "clarify", clarification: this.clar(v, lang) };
+    if (was !== undefined && was !== (pay ? d.amountPaise : ln.baseQty)) return null; // it corrects some other figure
+    if (pay) d.amountPaise = v; else ln.baseQty = v;
+    const v1 = assessCommand({ text: canonical(book, d), book, entities: entitiesOf(d) }); void text;
+    if (v1.action !== "prepare" || !v1.intent) return v1.action === "refuse" ? this.refusedFrom(v1) : this.clarifyFrom(v1);
+    this.lastWrite = { d, at: this.now() };
+    return { version: B2_VERSION, status: "proposal", proposal: this.proposal(v1.intent, v1.slots ?? {}, { version: B2_VERSION, lines: [], amounts: [], errors: [], complete: true }, lang) };
+  }
   private clar(err: ValidationError, lang: Lang, options?: { id: string; label: string }[], slot?: string): Clarification { return clarification(err, lang, options, slot, this.bnTurn); }
   private refusedFrom(v: SafetyVerdict): B2Result { const code = MAP[v.reasons[0]] ?? "safety_refused"; return { version: B2_VERSION, status: "refused", code: v.reasons[0] ?? code, reasons: v.reasons, clarification: { version: B2_VERSION, code, params: {}, question: v.clarification?.question ?? question(code), replyLang: v.lang } }; }
   private clarifyFrom(v: SafetyVerdict, assoc?: Association): B2Result { const c = v.clarification!, code = MAP[c.code] ?? ("multiple_interpretations" as ValidationCode); return { version: B2_VERSION, status: "clarify", clarification: { version: B2_VERSION, code, params: { safetyReason: c.code }, question: c.question, replyLang: c.replyLang, ...(c.candidates?.length ? { options: c.candidates.map((x) => ({ id: x.id, label: x.name })) } : {}) }, ...(assoc ? { association: assoc } : {}) }; }
   private proposal(intent: string, slots: Slots, assoc: Association, lang: Lang, stated: { totalPaise?: number; unitPaise?: number } = {}): TransactionProposal { return { version: B2_VERSION, intent, slots: slots as Record<string, unknown>, safetyProof: issueSafetyProof(intent, slots), association: assoc, lang, transaction: validatedTransaction(intent, slots as Record<string, unknown>, this.book, stated) }; }
 
   /** Turns one utterance into a result. Never writes. */
-  async handle(text: string, opts: { classifierIntent?: string } = {}): Promise<B2Result> {
+  async handle(said: string, opts: { classifierIntent?: string } = {}): Promise<B2Result> {
+    const r = await this.judge(this.named(said), opts);
+    if (r.status === "proposal") this.lastWrite = { d: slotsOf(r.proposal), at: this.now() };
+    return r;
+  }
+  private named(text: string): string { return [...this.book.customers.values()].some((c) => /^(tara|taara|तारा|তারা)\b/i.test(c.name)) ? text : dropCall(text); }
+  private async judge(text: string, opts: { classifierIntent?: string }): Promise<B2Result> {
+    const lw = this.lastWrite && this.now() - this.lastWrite.at < 300_000 ? this.lastWrite.d : null; this.lastWrite = null;
     const book = this.book, now = this.now(), tz = this.env.tzOffsetMin ?? 330, sc = this.scope(), st = this.drafts.get(sc, now);
     this.bnTurn = BENGALI.test(text);
     // 1. the safety layer sees EVERY utterance first, including a short answer to a question
-    const hasDraft = "draft" in st, v0 = assessCommand({ text, book, classifierIntent: opts.classifierIntent, hasDraft, receiptRefs: this.env.receiptRefs });
+    const hasDraft = "draft" in st; let v0 = assessCommand({ text, book, classifierIntent: opts.classifierIntent, hasDraft: hasDraft || !!lw, receiptRefs: this.env.receiptRefs });
+    const today = todayOf(now, tz);
+    if (lw && !hasDraft && !this.bnTurn && !opts.classifierIntent) { const c = correction(text), r = c && this.corrected(lw, c, v0.lang, text); if (r) return r; }
+    // questions first: which report, which days, which item. A read changes nothing; a refusal or a data-changing sentence is not touched here.
+    if (v0.action !== "refuse" && !opts.classifierIntent && !v0.reasons.includes("MULTI_INTENT")) { // two requests in one sentence stay a question
+      const lr = this.lastRead && now - this.lastRead.at < 300_000 ? this.lastRead.q : null, q = (!hasDraft && lr ? followUp(text, lr, book, today) : null) ?? (v0.intent === "CANCEL" ? null : readQuestion(text, book, today, v0.kind === "write"));
+      if (q) { this.drafts.delete(sc); return this.reading(q, v0.lang, now); }
+      // "2 Maggi cash": an item, a number and a way of paying, and nothing else, is a sale. The sentence is judged again from the start as one.
+      if (!hasDraft && !this.bnTurn && v0.kind === "none" && v0.reasons.includes("NOT_UNDERSTOOD") && bareSale(text, book)) { text = "sell " + text; v0 = assessCommand({ text, book, receiptRefs: this.env.receiptRefs }); }
+    }
     if (v0.action === "refuse") { this.drafts.delete(sc); return this.refusedFrom(v0); }
     const hard = v0.action === "clarify" && v0.reasons.some((r) => ((HARD.has(r) && !(r === "UPI_NOT_CONFIRMED" && v0.kind === "write")) || r === "READ_INTENT_CONFLICT" || r === "READ_INTENT_AMBIGUOUS" || r === "NOTHING_TO_CANCEL") && r !== "NOT_UNDERSTOOD");
     // B1.3: Bengali reads are answered; Bengali data-changing commands stay OFF until separately validated. This is decided on the Bengali text itself: nothing is translated or transliterated to get around it.
@@ -61,7 +103,7 @@ export class TaraGateway {
       return { version: B2_VERSION, status: "read", proposal: this.proposal(v0.intent, slots, { version: B2_VERSION, lines: [], amounts: [], errors: [], complete: true }, v0.lang) };
     }
     // 4. writes: bind, then ask for whatever is missing
-    const br = bind(text, book, v0.intent, { receiptRefs: this.env.receiptRefs, catalogue: this.env.catalogue, packs: this.env.packs, today: todayOf(now, tz), tzOffsetMin: tz });
+    const br = bind(text, book, v0.intent, { receiptRefs: this.env.receiptRefs, catalogue: this.env.catalogue, packs: this.env.packs, today, tzOffsetMin: tz });
     if (br.assoc.errors.length) return this.ask(br.assoc, v0.intent, br, text, v0.lang);
     const ent = toEntities(br, v0.intent);
     const v1 = assessCommand({ text, book, classifierIntent: opts.classifierIntent, entities: ent, hasDraft, receiptRefs: this.env.receiptRefs });
@@ -75,7 +117,7 @@ export class TaraGateway {
   async run(p: TransactionProposal, o: { idempotencyKey?: string; confirmation?: { previewHash: string } } = {}): Promise<Reply> {
     const req: IntentRequest = { intent: p.intent, slots: p.slots as Slots, idempotencyKey: o.idempotencyKey, confirmation: o.confirmation, safetyProof: p.safetyProof };
     const r = await this.intents.execute(req);
-    if (r.status === "done") this.drafts.delete(this.scope());
+    if (r.status === "done" || r.status === "already_done") { this.lastWrite = null; if (r.status === "done") this.drafts.delete(this.scope()); }
     return r;
   }
 
@@ -164,6 +206,18 @@ export class TaraGateway {
     this.drafts.delete(sc);
     return { version: B2_VERSION, status: "proposal", proposal: this.proposal(v1.intent, v1.slots ?? {}, { version: B2_VERSION, lines: [], amounts: [], errors: [], complete: true }, lang) };
   }
+}
+/** only an item, a number and a way of paying are in the sentence */
+function bareSale(text: string, book: Projection): boolean {
+  const f = findEntities(text, book, {}), n = analyseNumeric(text), m = findPaymentModes(text);
+  if (f.products.length < 1 || f.products.some((p) => p.resolution !== "exact") || f.customers.length || !m.length || n.amounts.length || n.quantities.length + n.bare.length !== f.products.length) return false;
+  const src = [...text.normalize("NFC")]; for (const s of [...f.products, ...m, ...n.quantities, ...n.bare]) for (let i = s.span.start; i < s.span.end && i < src.length; i++) src[i] = " ";
+  return tokenize(src.join("")).every((t) => ["ka", "ki", "ke", "me", "mein", "se", "aur", "and", "in", "by", "for", "में", "और", "packet", "packets", "piece"].includes(t));
+}
+/** the verified facts of a proposal, in the form a draft holds them */
+function slotsOf(p: TransactionProposal): DraftSlots {
+  const s = p.slots as Slots, lines = s.lines?.map((l) => ({ productId: l.productId!, baseQty: l.qtyBase })) ?? (s.productId ? [{ productId: s.productId, baseQty: s.qtyBase }] : []), partly = p.intent === "CREDIT_SALE" && (s.paidPaise ?? 0) > 0;
+  return { intent: p.intent, ...(s.customerId ? { customerId: s.customerId } : {}), lines, ...(p.intent === "CREDIT_SALE" ? { mode: partly ? "split" : "udhaar" } : s.payMethod ? { mode: s.payMethod } : {}), ...(s.payMethod ? { paidVia: s.payMethod } : {}), ...(s.upiSource === "shopkeeper_attested" ? { upiSource: s.upiSource } : {}), ...(s.amountPaise ? { amountPaise: s.amountPaise } : partly ? { amountPaise: s.paidPaise } : {}) };
 }
 const lexWords = (t: string) => t.trim().split(/\s+/).length;
 

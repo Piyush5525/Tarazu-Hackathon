@@ -10,9 +10,14 @@ import type { B2Result, Clarification, TransactionProposal } from "./contract";
 import { TaraGateway, type GatewayEnv } from "./gateway";
 import type { ValidatedTransaction } from "./transaction";
 import type { SpeechFlowResult } from "@/ai/speech/flow";
+import type { ReadAsk } from "./ask";
+
+/** a report that never comes back (a stuck background worker) must not leave the person waiting */
+const READ_MS = 8000;
+const inTime = <T>(p: Promise<T>): Promise<T | null> => { let t: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<null>((ok) => { t = setTimeout(() => ok(null), READ_MS); })]).finally(() => clearTimeout(t)); };
 
 export type AssistantTurn =
-  | { kind: "answer"; intent: string; data: unknown; cancelledDraft?: boolean }
+  | { kind: "answer"; intent: string; data: unknown; cancelledDraft?: boolean; ask?: ReadAsk; slots?: Record<string, unknown> }
   | { kind: "question"; clarification: Clarification }
   | { kind: "refusal"; code: string; clarification: Clarification }
   | { kind: "preview"; intent: string; preview: Extract<Reply, { status: "needs_confirmation" }>["preview"]; transaction: ValidatedTransaction | null; canConfirm: boolean }
@@ -69,13 +74,22 @@ export class TaraAssistant {
     return { kind: "not_saved", code: r.status === "needs_confirmation" ? "stale_preview" : "unexpected_reply" };
   }
 
+  /** "how is my shop doing": several ledger reports side by side. One this person may not see (profit for a helper) is left out, never estimated. */
+  private async summary(p: TransactionProposal, ask: ReadAsk): Promise<AssistantTurn> {
+    const get = async (intent: string, slots: Record<string, unknown>) => { const x = await inTime(this.gateway.run({ ...p, intent, slots })); return x?.status === "ok" ? x.data : null; };
+    const range = p.slots, [sales, profit, low, dues, expiry] = await Promise.all([get("GET_SALES", range), get("GET_PROFIT", range), get("GET_STOCK", { lowOnly: true }), get("GET_BALANCE", {}), get("GET_EXPIRY", {})]);
+    return sales ? { kind: "answer", intent: "SUMMARY", data: { sales, profit, low, dues, expiry }, ask, slots: range } : { kind: "not_done", code: "too_slow" };
+  }
+
   private async turn(r: B2Result): Promise<AssistantTurn> {
     if (r.status === "clarify") return { kind: "question", clarification: r.clarification };
     if (r.status === "refused") return { kind: "refusal", code: String(r.code), clarification: r.clarification };
     if (r.status === "read") {
       if (r.proposal.intent === "CANCEL") return { kind: "answer", intent: "CANCEL", data: null, cancelledDraft: !!r.cancelledDraft };
-      const x = await this.gateway.run(r.proposal);
-      return x.status === "ok" ? { kind: "answer", intent: r.proposal.intent, data: x.data } : { kind: "not_done", code: x.status === "refused" ? String(x.code) : x.status };
+      if (r.ask?.unknown) return { kind: "not_done", code: r.ask.unknown.what === "item" ? "unknown_item" : "unknown_customer", detail: r.ask.unknown.name };
+      if (r.ask?.summary) return this.summary(r.proposal, r.ask);
+      const x = await inTime(this.gateway.run(r.proposal)); if (!x) return { kind: "not_done", code: "too_slow" };
+      return x.status === "ok" ? { kind: "answer", intent: r.proposal.intent, data: x.data, ask: r.ask, slots: r.proposal.slots } : { kind: "not_done", code: x.status === "refused" ? String(x.code) : x.status };
     }
     const key = (this.o.key ?? newKey)();
     const pv = await this.gateway.run(r.proposal, { idempotencyKey: key });

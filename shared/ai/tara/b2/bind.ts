@@ -47,6 +47,10 @@ export function bind(rawText: string, book: Projection, intent: string | null, o
   const mask = (sp: { start: number; end: number }) => { for (let i = sp.start; i < Math.min(sp.end, src.length); i++) src[i] = " "; };
   [...found.products, ...found.customers, ...found.barcodes, ...batch, ...expiries.map((e) => e.date), ...dates].forEach((e) => mask(e.span));
   const num = analyseNumeric(src.join("")), modes = findPaymentModes(text), mv = decideMode(modes);
+  // "Ramesh ne 500 diye cash": in a repayment with no goods in it, the one plain number is the money that was paid. It is read back in rupees before anything is saved.
+  if (need.receivedAmount && !num.amounts.length && !num.quantities.length && num.bare.length === 1 && !found.products.length && !dates.some((d) => !d.relative)) {
+    const b = num.bare[0]; if (!b.problem && b.milli >= 1000 && b.milli % 10 === 0) { num.amounts.push({ type: "MONEY", span: b.span, paise: b.milli / 10, role: "received", resolution: "deterministic" }); num.bare.length = 0; }
+  }
   const toks = lex(src.join("")).toks, tokAt = (cp: number) => { let lo = 0, hi = toks.length; while (lo < hi) { const m = (lo + hi) >>> 1; if (toks[m].s < cp) lo = m + 1; else hi = m; } return lo; };
   const assoc: Association = { version: B2_VERSION, lines: [], amounts: num.amounts, errors, complete: false, ...(batch[0] ? { batch: batch[0] } : {}), ...(expiries[0] ? { expiry: expiries[0] } : {}), ...(found.barcodes[0] ? { barcode: found.barcodes[0] } : {}) };
   const d0 = dates.find((d) => !d.relative || d.relative !== "today") ?? dates[0]; if (d0) assoc.date = d0;
