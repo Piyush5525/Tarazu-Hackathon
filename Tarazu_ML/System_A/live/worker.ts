@@ -5,7 +5,7 @@ import type { Ev, Role } from "../../../shared/core/ledger/types";
 import type { DateKey, ForecastEngine } from "../A2_Inventory_Optimization/src/types";
 import type { Analysis } from "../A4_Product_Performance/src/analyze";
 import type { InvalidationEvent } from "../orchestration/pipeline";
-import { LiveSystemA, type DataQuality, type LiveConfig } from "./live";
+import { LiveSystemA, type DataQuality, type LiveConfig, type OutlookRow } from "./live";
 import { liveAnalyticsPort } from "./port";
 import type { ExpiryRow, ReorderRow } from "../../../shared/core/shop/tara-commands";
 
@@ -17,12 +17,15 @@ export type ToWorker =
   | { type: "invalidate"; e: InvalidationEvent }
   | { type: "viewer"; viewer: Role }
   /** reorder suggestions (A1 forecast + A2 plan) and expiry alerts (A3) for one viewer, through the same adapter Tara reads (port.ts) */
-  | { type: "insights"; id: number; viewer: Role; asOf: DateKey; nowTs?: number };
+  | { type: "insights"; id: number; viewer: Role; asOf: DateKey; nowTs?: number }
+  /** 7 / 15 / 30-day demand, overstock and selling pace per item (no money in it) */
+  | { type: "outlook"; id: number; viewer: Role; asOf: DateKey; nowTs?: number };
 export type FromWorker =
   | { type: "ready"; events: number }
   | { type: "refreshed"; asOf: DateKey; recomputed: string[]; reused: number; changed: string[]; quality: { productId: string; name: string; observedDays: number; quality: DataQuality[] }[]; alerts: number; conflicts: number; ms: number; stale: boolean }
   | { type: "analytics"; analysis: Analysis; cached: boolean; ms: number }
   | { type: "insights"; id: number; viewer: Role; asOf: DateKey; reorder: ReorderRow[]; expiry: ExpiryRow[]; quality: { productId: string; name: string; observedDays: number; quality: DataQuality[] }[]; ms: number }
+  | { type: "outlook"; id: number; asOf: DateKey; rows: OutlookRow[]; ms: number }
   | { type: "error"; message: string };
 
 export function createLiveHandler(post: (m: FromWorker) => void, makeEngine: () => ForecastEngine, clock: () => number = () => performance.now()) {
@@ -50,6 +53,9 @@ export function createLiveHandler(post: (m: FromWorker) => void, makeEngine: () 
         const reorder = port.reorder(m.viewer) as ReorderRow[], expiry = port.expiry(m.viewer) as ExpiryRow[];
         const quality = [...live.refresh(b, m.asOf, m.nowTs).products.values()];
         post({ type: "insights", id: m.id, viewer: m.viewer, asOf: m.asOf, reorder, expiry, quality, ms: clock() - t0 });
+      } else if (m.type === "outlook") {
+        const t0 = clock(); live.setViewer(m.viewer);
+        post({ type: "outlook", id: m.id, asOf: m.asOf, rows: live.outlook(proj(), m.asOf, m.nowTs), ms: clock() - t0 });
       } else if (m.type === "analytics") {
         const t0 = clock(), a = live.analytics(proj(), m.asOf, m.nowTs); pendingAnalytics = null;
         post({ type: "analytics", analysis: a.analysis, cached: a.cached, ms: clock() - t0 });

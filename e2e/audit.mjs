@@ -19,6 +19,13 @@ try {
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
   await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await page.getByText(/Ramesh/).first().waitFor();
 
+  // one item with a dated batch, one UPI sale of it: so the batch, return and UPI sheets have something real to show
+  await page.goto(BASE + "/stock"); await btn(page, /^Item/).click(); await page.getByLabel("Item name").fill("Milk"); await page.getByLabel(/Selling price/).fill("30"); await page.getByRole("switch", { name: /expiry date/ }).click(); await btn(page, /Save item/).click(); await sleep(600);
+  const dlg = page.locator('[role="dialog"]').last(), pickItem = (n) => dlg.getByRole("button", { name: new RegExp(n) }).first().click();
+  await page.goto(BASE + "/counter"); await page.locator('[data-tara="stockin"]').click(); await pickItem("Milk"); await page.locator('button[aria-label="9"]').click(); await btn(page, /^Add$/).click(); await page.getByLabel(/Batch number/).fill("A1");
+  await page.getByLabel(/Expiry date: year/).selectOption(String(new Date().getFullYear() + 1)); await page.getByLabel(/Expiry date: month/).selectOption("06"); await btn(page, /Use this batch/).click(); await page.locator('button[aria-label="9"]').click(); await btn(page, /^Next/).click(); await btn(page, /^Yes, save/).click(); await sleep(700);
+  await page.goto(BASE + "/counter"); await page.locator('[data-tara="sale"]').click(); await btn(page, /Add item/).click(); await pickItem("Milk"); await page.locator('button[aria-label="2"]').click(); await btn(page, /^Add$/).click(); await btn(page, /Next: payment/).click(); await btn(page, /^UPI$/).click(); await btn(page, /Yes, it came/).click(); await btn(page, /Next: check/).click(); await btn(page, /^Yes, save/).click(); await sleep(700);
+
   const check = async (label) => {
     const r = await page.evaluate(() => {
       const out = { over: document.documentElement.scrollWidth - innerWidth, small: [], clip: [], bad: [], latin: [] };
@@ -54,7 +61,7 @@ try {
   const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
   for (const lang of ["en", "hi", "bn"]) {
     await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
-    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan", "/import"]) {
+    for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan", "/import", "/stock/batches", "/owner/upi"]) {
       ctxName = `${lang}${route}`; await page.goto(BASE + route); await sleep(900); await check(`${lang}${route === "/" ? "/home" : route}`);
     }
     // counter flows
@@ -69,6 +76,13 @@ try {
       if (await first.count()) { await first.click().catch(() => {}); await sleep(500); await check(`${lang}_flow${i}_b`); }
       await page.keyboard.press("Escape");
     }
+    // batch, return, UPI and item sheets, reached without depending on any language
+    const sheetAt = async (route, sel, label, then) => { await page.goto(BASE + route); await sleep(900); await page.locator(sel).first().click().then(async () => { await sleep(600); await check(`${lang}_${label}`); if (then) await then(); }).catch(() => note("flow", `${lang}: ${label} did not open`)); await page.keyboard.press("Escape"); };
+    await page.goto(BASE + "/stock/batches"); await sleep(600);
+    await sheetAt("/stock/batches?show=all", "[data-batch]", "batch", async () => { await page.locator('[role="dialog"] .btn-gold').first().click(); await sleep(400); await check(`${lang}_batch_date`); });
+    await sheetAt("/history?show=bills", "article .btn-gold", "return", async () => { await page.locator('[role="dialog"] [data-line] button').nth(1).click(); await page.locator('[role="dialog"] .btn-gold').last().click(); await sleep(600); await check(`${lang}_return_check`); });
+    await sheetAt("/owner/upi", "[data-upi]", "upi_one", async () => { await page.locator('[role="dialog"] .btn-yes').first().click(); await sleep(500); await check(`${lang}_upi_found`); });
+    await sheetAt("/stock", "main button.card", "item");
     // new item / customer forms and Tara panel
     await page.goto(BASE + "/stock"); await sleep(500); await page.getByRole("button").filter({ hasText: /./ }).first().waitFor();
     await page.goto(BASE + "/counter"); await sleep(500);

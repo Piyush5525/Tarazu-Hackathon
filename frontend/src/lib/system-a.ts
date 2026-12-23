@@ -8,10 +8,11 @@ import type { Role } from "@/core/ledger/types";
 import { getCore, useShop } from "@/core/ledger/client";
 
 export type SystemAInsights = Extract<FromWorker, { type: "insights" }>;
+export type SystemAOutlook = Extract<FromWorker, { type: "outlook" }>;
 
 let worker: Worker | null = null, shopOf: string | null = null, broken: string | null = null;
 const sent = new Set<string>();
-const waiting = new Map<number, { ok: (r: SystemAInsights) => void; no: (e: Error) => void }>();
+const waiting = new Map<number, { ok: (r: SystemAInsights | SystemAOutlook) => void; no: (e: Error) => void }>();
 let nextId = 1;
 
 /** the shop's own day, YYYY-MM-DD, for "as of" */
@@ -29,7 +30,7 @@ function start(): Worker | null {
   shopOf = creds.shopId; broken = null;
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
-    if (m.type === "insights") { waiting.get(m.id)?.ok(m); waiting.delete(m.id); }
+    if (m.type === "insights" || m.type === "outlook") { waiting.get(m.id)?.ok(m); waiting.delete(m.id); }
     else if (m.type === "error") { broken = m.message; for (const w of waiting.values()) w.no(new Error(m.message)); waiting.clear(); }
   };
   worker.onerror = (e) => { broken = e.message || "worker_failed"; for (const w of waiting.values()) w.no(new Error(broken)); waiting.clear(); };
@@ -48,18 +49,21 @@ function catchUp() {
   post({ type: "events", events: fresh });
 }
 
-/** Reorder suggestions and expiry alerts for this person. Cost figures are removed for a helper inside System A and again by Tara's layer. */
-export function systemAInsights(viewer?: Role, timeoutMs = 20_000): Promise<SystemAInsights> {
+function ask<T extends SystemAInsights | SystemAOutlook>(type: T["type"], viewer: Role | undefined, timeoutMs: number): Promise<T> {
   const w = start();
   if (!w) return Promise.reject(new Error(broken ?? "shop_not_open"));
   catchUp();
   const id = nextId++, role = viewer ?? useShop.getState().creds?.role ?? "helper";
   return new Promise((ok, no) => {
     const t = setTimeout(() => { waiting.delete(id); no(new Error("timeout")); }, timeoutMs);
-    waiting.set(id, { ok: (r) => { clearTimeout(t); ok(r); }, no: (e) => { clearTimeout(t); no(e); } });
-    post({ type: "insights", id, viewer: role, asOf: shopDay(), nowTs: Date.now() });
+    waiting.set(id, { ok: (r) => { clearTimeout(t); ok(r as T); }, no: (e) => { clearTimeout(t); no(e); } });
+    post({ type, id, viewer: role, asOf: shopDay(), nowTs: Date.now() });
   });
 }
+/** Reorder suggestions and expiry alerts for this person. Cost figures are removed for a helper inside System A and again by Tara's layer. */
+export const systemAInsights = (viewer?: Role, timeoutMs = 20_000) => ask<SystemAInsights>("insights", viewer, timeoutMs);
+/** Expected demand for 7 / 15 / 30 days, overstock and selling pace. Estimates; carries no money figures for anyone. */
+export const systemAOutlook = (viewer?: Role, timeoutMs = 30_000) => ask<SystemAOutlook>("outlook", viewer, timeoutMs);
 
 /** What Tara's command layer reads for "what should I order" and "what is expiring". */
 export const systemAPort: AnalyticsPort = {

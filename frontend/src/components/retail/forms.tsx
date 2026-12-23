@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { CalendarDays, Check } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { command, saveErrorText } from "@/core/ledger/client";
 import { uid } from "@/core/ledger/device";
@@ -57,6 +57,7 @@ export function ProductForm({ existing, onDone, initialName }: { existing?: Prod
   const [rate, setRate] = useState(existing ? String(existing.ratePaise / 100) : "");
   const [low, setLow] = useState(existing ? String(existing.baseUnit === "pc" ? existing.lowStockBase : existing.lowStockBase / 1000) : "");
   const [open, setOpen] = useState(""), [cost, setCost] = useState(existing?.costPaise !== undefined ? String(existing.costPaise / 100) : "");
+  const [dated, setDated] = useState(!!existing?.expiryTracked);
   const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const opId = useState(uid)[0];
   const k = KINDS.find((x) => x.id === kind)!;
@@ -73,6 +74,7 @@ export function ProductForm({ existing, onDone, initialName }: { existing?: Prod
       const data: ProductData = {
         // what this form does not show stays as it was
         sku: existing?.sku, categoryId: existing?.categoryId, variantOf: existing?.variantOf, variantLabel: existing?.variantLabel,
+        category: existing?.category, shelfLifeDays: existing?.shelfLifeDays, expiryTracked: dated || (existing?.expiryTracked !== undefined ? false : undefined),
         productId, name: name.trim(), nameHi: nameHi.trim() || undefined, aliases: [...new Set(aliases.split(",").map((a) => a.trim()).filter(Boolean))],
         baseUnit: kind, unitLabel: kind === "pc" ? label.trim() || "packet" : kind, ratePaise, rateBase: kind === "pc" ? 1 : 1000, lowStockBase: lowBase,
         costPaise: role === "owner" ? costPaise ?? undefined : undefined, ...(existing ? {} : { isNew: true, openingBase: openBase || undefined }),
@@ -99,6 +101,7 @@ export function ProductForm({ existing, onDone, initialName }: { existing?: Prod
       {role === "owner" && <Field label={`${t({ en: "Your buying cost ₹ (only you can see)", hi: "ख़रीद भाव ₹ (सिर्फ़ आप देख सकते हैं)", bn: "কেনা দাম ₹ (শুধু আপনি দেখবেন)" })} ${t(k.per)}`}><input className={inputCls} value={cost} onChange={(e) => setCost(asciiDigits(e.target.value))} inputMode="decimal" /></Field>}
       <Field label={t({ en: `Warn me when stock is at or below (${kind === "pc" ? label : kind === "g" ? "kg" : "litre"})`, hi: `इतना या कम बचे तो बताओ (${kind === "pc" ? label : kind === "g" ? "किलो" : "लीटर"})`, bn: `এর কম থাকলে জানাও` })}><input className={inputCls} value={low} onChange={(e) => setLow(asciiDigits(e.target.value))} inputMode="decimal" /></Field>
       {!existing && <Field label={t({ en: "How many do you have now? (opening stock)", hi: "अभी कितना है? (शुरुआती माल)", bn: "এখন কতটা আছে? (শুরুর মাল)" })}><input className={inputCls} value={open} onChange={(e) => setOpen(asciiDigits(e.target.value))} inputMode="decimal" /></Field>}
+      <button type="button" role="switch" aria-checked={dated} onClick={() => setDated(!dated)} className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left font-bold ${dated ? "border-verdigris bg-verdigris/10" : "border-line bg-white"}`}><CalendarDays size={22} className="shrink-0" /><span className="flex-1">{t({ en: "Packs have an expiry date", hi: "पैकेट पर ख़राब होने की तारीख़ है", bn: "প্যাকেটে মেয়াদের তারিখ আছে" })}<span className="block text-sm font-normal text-ink-3">{dated ? t({ en: "Tarazu asks for the date each time stock comes", hi: "हर बार माल आने पर तारीख़ पूछी जाएगी", bn: "প্রতিবার মাল এলে তারিখ জিজ্ঞেস করবে" }) : t({ en: "Off: the date is not asked", hi: "बंद: तारीख़ नहीं पूछी जाएगी", bn: "বন্ধ: তারিখ জিজ্ঞেস করবে না" })}</span></span>{dated && <Check size={22} className="shrink-0 text-verdigris" />}</button>
       {existing && <p className="text-sm text-ink-3">{t({ en: "Changing the price never changes old sales. They keep the price they were sold at.", hi: "भाव बदलने से पुरानी बिक्री नहीं बदलती। वो उसी भाव पर रहती है जिस पर बिकी थी।", bn: "দাম বদলালে পুরনো বিক্রি বদলায় না।" })}</p>}
       {err && <p role="alert" className="font-semibold text-terracotta">{err}</p>}
       <button className="btn btn-yes btn-xl" onClick={save} disabled={busy}><Check size={26} />{t({ en: "Save item", hi: "सामान सेव करो", bn: "জিনিস সেভ করো" })}</button>

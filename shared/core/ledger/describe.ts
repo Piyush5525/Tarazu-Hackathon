@@ -25,17 +25,19 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
   switch (x.k) {
     case "SALE": {
       const credit = x.totalPaise - x.paidPaise, c = cname(book, x.customerId);
-      const head = c
+      // the smaller bill left after a part return: the goods the customer kept, not a new sale by whoever took the return
+      const head = ev.opId.startsWith("op-keep_") ? pick(lang, `Bill after a return: ${items(x.lines)}${c ? ` to ${c}` : ""}`, `वापसी के बाद का बिल: ${items(x.lines)}${c ? `, ${c}` : ""}`, `ফেরতের পর বিল: ${items(x.lines)}${c ? `, ${c}` : ""}`) : c
         ? pick(lang, `${who} sold ${items(x.lines)} to ${c}`, `${who} ने ${c} को ${items(x.lines)} बेचा`, `${who} ${c}-কে ${items(x.lines)} বিক্রি করেছে`)
         : pick(lang, `${who} sold ${items(x.lines)}`, `${who} ने ${items(x.lines)} बेचा`, `${who} ${items(x.lines)} বিক্রি করেছে`);
-      const tail = credit === 0 ? pick(lang, `${m(x.totalPaise)} paid`, `${m(x.totalPaise)} नकद मिले`, `${m(x.totalPaise)} নগদ পেয়েছে`)
+      const upi = x.pay?.method === "upi"; // UPI is what the person at the counter said, not a bank check
+      const tail = credit === 0 ? (upi ? pick(lang, `${m(x.totalPaise)} by UPI`, `${m(x.totalPaise)} UPI से`, `${m(x.totalPaise)} UPI-তে`) : pick(lang, `${m(x.totalPaise)} paid`, `${m(x.totalPaise)} नकद मिले`, `${m(x.totalPaise)} নগদ পেয়েছে`))
         : x.paidPaise === 0 ? pick(lang, `${m(x.totalPaise)} on credit`, `${m(x.totalPaise)} उधार`, `${m(x.totalPaise)} বাকি`)
         : pick(lang, `${m(x.paidPaise)} paid, ${m(credit)} on credit`, `${m(x.paidPaise)} मिले, ${m(credit)} उधार`, `${m(x.paidPaise)} পেয়েছে, ${m(credit)} বাকি`);
       return { title: head, detail: tail };
     }
     case "STOCK_IN": return { title: pick(lang, `${who} added stock: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`, `${who} ने माल जोड़ा: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`, `${who} মাল যোগ করেছে: ${qtyText(book, x.productId, x.qtyBase, lang, nd)} ${pname(book, x.productId, lang)}`) };
     case "STOCK_ADJUST": {
-      const why = pick(lang, x.why === "return" ? "customer return" : x.why === "damaged" ? "damaged" : "adjustment", x.why === "return" ? "वापसी" : x.why === "damaged" ? "ख़राब माल" : "सुधार", x.why === "return" ? "ফেরত" : x.why === "damaged" ? "নষ্ট মাল" : "সংশোধন");
+      const why = { return: pick(lang, "customer return", "वापसी", "ফেরত"), damaged: pick(lang, "damaged", "ख़राब माल", "নষ্ট মাল"), expired: pick(lang, "date passed, taken out", "तारीख़ निकली, हटाया", "তারিখ পেরিয়েছে, সরানো"), write_off: pick(lang, "lost, taken out", "खोया, हटाया", "হারানো, সরানো"), other: pick(lang, "adjustment", "सुधार", "সংশোধন") }[x.why];
       return { title: `${who}: ${pname(book, x.productId, lang)} ${x.deltaBase > 0 ? "+" : ""}${qtyText(book, x.productId, x.deltaBase, lang, nd)}`, detail: why };
     }
     case "CREDIT_GIVEN": return { title: pick(lang, `${who} gave ${cname(book, x.customerId)} ${m(x.amountPaise)} on credit`, `${who} ने ${cname(book, x.customerId)} को ${m(x.amountPaise)} उधार दिया`, `${who} ${cname(book, x.customerId)}-কে ${m(x.amountPaise)} ধার দিয়েছে`), detail: x.note };
@@ -44,6 +46,11 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
     case "BALANCE_SET": return { title: pick(lang, `${who} set ${cname(book, x.customerId)}'s balance to ${m(x.duePaise)}`, `${who} ने ${cname(book, x.customerId)} का बाकी ${m(x.duePaise)} किया`, `${who} ${cname(book, x.customerId)}-এর বাকি ${m(x.duePaise)} করেছে`) };
     case "REVERSAL": {
       const t = book.byId.get(x.targetId);
+      if (x.refund && t?.data.k === "SALE") {
+        const from = cname(book, t.data.customerId), back = x.refund.lines.map((l) => `${qtyText(book, l.productId, l.qtyBase, lang, nd)} ${pname(book, l.productId, lang)}`).join(", ");
+        const due = -x.refund.dueChangePaise, money = [x.refund.amountPaise > 0 ? pick(lang, `${m(x.refund.amountPaise)} given back`, `${m(x.refund.amountPaise)} वापस दिए`, `${m(x.refund.amountPaise)} ফেরত দেওয়া`) : "", due > 0 ? pick(lang, `${m(due)} less udhaar`, `${m(due)} उधार घटा`, `${m(due)} বাকি কমেছে`) : ""].filter(Boolean).join(", ");
+        return { title: pick(lang, `${who} took back ${back}${from ? ` from ${from}` : ""}`, `${who} ने ${from ? `${from} से ` : ""}${back} वापस लिया`, `${who} ${from ? `${from}-এর কাছ থেকে ` : ""}${back} ফেরত নিয়েছে`), detail: money || undefined };
+      }
       return { title: pick(lang, `${who} cancelled an entry${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} ने एक एंट्री रद्द की${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} একটি এন্ট্রি বাতিল করেছে`) };
     }
     case "RESOLUTION": {

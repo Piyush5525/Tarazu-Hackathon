@@ -158,15 +158,16 @@ html [role="status"].fixed.bottom-24 { bottom: calc(100px + var(--tz-home)); }
 @media (min-width: 640px) { .tz-chat { left: auto; width: 420px; } }
 @media (min-width: 1024px) { .tz-tara { right: 24px; bottom: 24px; } .tz-hello { right: 112px; bottom: 86px; } .tz-chat { right: 24px; bottom: 128px; height: min(600px, calc(100dvh - 160px)); } }
 
-/* Cards swing up flat as they scroll in. The browser runs this off the main thread; older browsers simply show the cards. */
+/* Every card swings up as it scrolls in and leans away as it scrolls out. useNear.ts marks the cards close to the screen.
+   The browser runs this off the main thread; older browsers simply show the cards. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .tz-main :is(.card, .tz-row) { animation: tz-lift linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-    .tz-main :is(button.card, a.card) { animation: tz-swing linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .tz-page :is(.card, .tz-row)[data-near] { animation: tz-lift linear both; animation-timeline: view(); }
+    .tz-page :is(button.card, a.card)[data-near] { animation-name: tz-swing; }
   }
 }
-@keyframes tz-lift { from { transform: translateY(22px); } to { transform: none; } }
-@keyframes tz-swing { from { transform: perspective(700px) translateY(18px) rotateX(-28deg) scale(0.96); transform-origin: 50% 0; } to { transform: none; transform-origin: 50% 0; } }
+@keyframes tz-lift { entry 0% { opacity: 0.4; transform: translateY(30px) scale(0.96); } entry 70% { opacity: 1; transform: none; } exit 25% { opacity: 1; transform: none; } exit 100% { opacity: 0.4; transform: translateY(-14px) scale(0.95); } }
+@keyframes tz-swing { entry 0% { opacity: 0.4; transform: perspective(700px) translateY(24px) rotateX(-28deg) scale(0.94); } entry 90% { opacity: 1; transform: none; } exit 25% { opacity: 1; transform: none; } exit 100% { opacity: 0.4; transform: perspective(700px) translateY(-12px) rotateX(22deg) scale(0.94); } }
 
 @keyframes tz-float { 0%, 100% { transform: translateY(2.5px) scale(0.99, 1.01); } 50% { transform: translateY(-4.5px) scale(1.012, 0.988); } }
 @keyframes tz-glow { 0%, 100% { transform: scale(0.88); opacity: 0.6; } 50% { transform: scale(1.12); opacity: 1; } }
@@ -200,7 +201,7 @@ html [role="status"].fixed.bottom-24 { bottom: calc(100px + var(--tz-home)); }
 .tz-date[data-sold]::after { content: ""; position: absolute; left: calc(50% - 2.5px); bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: #e9a91c; }
 .tz-date[data-on] { background: var(--tz-green); color: #fff; }
 .tz-plot { position: relative; height: 230px; margin-top: 10px; }
-.tz-plot::after { content: ""; position: absolute; left: 34px; right: 0; bottom: 36px; height: 24px; z-index: 0; border-radius: 10px; background: linear-gradient(rgb(16 44 35 / 0.02), rgb(16 44 35 / 0.11)); transform: perspective(200px) rotateX(38deg); transform-origin: 50% 100%; pointer-events: none; }
+.tz-plot::after { content: ""; position: absolute; left: 38px; right: 0; bottom: 45px; height: 1px; background: rgb(16 44 35 / 0.35); pointer-events: none; }
 .tz-guide { position: absolute; left: 40px; right: 0; border-top: 1px dashed rgb(16 44 35 / 0.16); pointer-events: none; }
 .tz-guide span { position: absolute; right: calc(100% + 5px); top: -9px; font-size: 11px; color: #6b766f; font-variant-numeric: tabular-nums; }
 .tz-strip { position: relative; z-index: 1; height: 100%; margin-left: 38px; display: flex; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none !important; border-radius: 12px; }
@@ -213,14 +214,11 @@ html [role="status"].fixed.bottom-24 { bottom: calc(100px + var(--tz-home)); }
 .tz-read { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 10px 16px; border-radius: 20px; background: rgb(255 255 255 / 0.62); font-weight: 700; }
 .tz-read small { display: block; font-size: 13px; font-weight: 400; color: #5f574a; }
 .tz-read strong { font-size: 24px; }
-/* the column slides up out of a well whose rounded bottom edge is the front of its base */
-.tz-well { position: absolute; left: 15%; right: 15%; bottom: 40px; height: 163px; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 7px 7px; }
-.tz-bar3d { --lo: #c98a10; --mid: #f4bd3c; --hi: #ffe9a8; --cap: #ffe295; position: absolute; inset: 0; border-radius: 50% 50% 0 0 / 7px 7px 0 0; background: linear-gradient(180deg, transparent 55%, rgb(120 70 0 / 0.16)), linear-gradient(90deg, var(--lo), var(--mid) 24%, var(--hi) 38%, var(--mid) 58%, var(--lo)); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
-.tz-bar3d::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 50%; background: radial-gradient(ellipse at 38% 35%, #fff, var(--cap) 60%); box-shadow: inset 0 -1px 1px rgb(120 70 0 / 0.25); }
-.tz-bar3d[data-today] { --lo: #0b3d31; --mid: #1f7d66; --hi: #6fd0b2; --cap: #7fdcbe; }
-.tz-bar3d[data-none] { --lo: #c5cfca; --mid: #dfe6e2; --hi: #f2f5f3; --cap: #eef2f0; }
-.tz-day::before { content: ""; position: absolute; left: 8%; right: 0; bottom: 36px; height: 13px; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 44 35 / 0.34), transparent); }
-.tz-day[aria-pressed="true"]::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 3px; border-radius: 2px; background: #1f6f5c; }
+.tz-well { position: absolute; left: 24%; right: 24%; bottom: 46px; height: 150px; overflow: hidden; }
+.tz-bar3d { position: absolute; inset: 0; border-radius: 7px 7px 0 0; background: #eeb02f; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.tz-bar3d[data-today] { background: #17705a; }
+.tz-day:hover .tz-bar3d { filter: brightness(1.06); }
+.tz-day[aria-pressed="true"]::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 0; height: 3px; border-radius: 2px; background: #1f6f5c; }
 
 /* ---------- iPhone and iPad ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

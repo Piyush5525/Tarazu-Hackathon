@@ -65,9 +65,9 @@ Legend:
 | System A reorder and expiry in the worker | V | `tests/main-integration.test.ts` (worker `insights`), `npm run test:system-a` (247) |
 | System A section on the Report page | I | Renders in the `insights.mjs` run; its rows are not asserted there |
 | A1 parity with the training notebooks | V | V1 1,176 / 1,176, V2 720 / 720 |
-| Batches, dates and FEFO entry from a screen | N | Done in the backend and Tara commands; no manual screen in the redesign |
-| UPI reconciliation screen for the owner | N | `PAY_RECONCILE` exists in the backend only |
-| Profit (owner only, unknown cost excluded) | I | Through Tara (`GET_PROFIT`); no Report card |
+| Batches, dates and FEFO entry from a screen | V | Built later: `docs/FRONTEND_COMPLETION_REPORT.md`, `e2e/workflows.mjs` |
+| UPI reconciliation screen for the owner | V | Built later: `/owner/upi`, `e2e/workflows.mjs` |
+| Profit (owner only, unknown cost excluded) | V | Built later: Owner page, `e2e/workflows.mjs` |
 | Offline speech-to-text | X | No approved model is installed or bundled. Tara says voice is unavailable and never downloads a model by itself |
 | Browser voice typing | E | Off by default (it may use the browser maker's cloud). When turned on, it only fills the box; nothing is sent by itself |
 | Nearby (Bluetooth / Wi-Fi Direct) sync | H | Simulated in tests only |
@@ -119,16 +119,10 @@ The `ml/` folder (Tara model evaluation and the suspended handwriting scaffoldin
 
    Checklist: `docs/two-phone-checklist.md`.
 2. **Voice:** choose and licence an offline speech model, install it, and run `npm run eval:asr` on real recordings before enabling voice.
-3. **Screens still missing:**
-   - batch and expiry entry;
-   - partial returns;
-   - UPI reconciliation for the owner;
-   - a profit card.
-
-   The backend and Tara support each of these.
+3. **Screens:** batch and expiry entry, part returns, UPI checking and the profit report are built. See `docs/FRONTEND_COMPLETION_REPORT.md`.
 4. **Bengali:** writes are refused until reviewed, and no native speaker has checked the strings.
 5. **Forecasts:** trained on practice data; real-shop accuracy is unknown.
-6. **An e2e script for UPI** sales and repayments.
+6. **UPI e2e:** done in `e2e/workflows.mjs`.
 
 ## 7. Commands
 

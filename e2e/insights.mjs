@@ -26,6 +26,12 @@ try {
   expectEq("Maggi may run out", /May run out soon[\s\S]*Maggi/.test(txt), true);
   expectEq("Ramesh listed as owing ₹500", /Who owes you[\s\S]*Ramesh[\s\S]*₹500/.test(txt), true);
   expectEq("last 7 days = 6 sales x ₹30 = ₹180", /₹180/.test(txt), true);
+  // System A with real history: 7 / 15 / 30-day estimates rise with the days, are called estimates, and the pace is counted from sales
+  const exp = page.locator('section[aria-label="expected sales"]'); await exp.getByText(/≈/).first().waitFor({ timeout: 40000 });
+  const guess = async (d) => { await exp.getByRole("radio", { name: d + " days" }).click(); await sleep(200); return Number(/Maggi[\s\S]*?≈ (\d+) packet/.exec(await exp.innerText())?.[1]); };
+  const g7 = await guess(7), g15 = await guess(15), g30 = await guess(30); console.log("  Maggi estimates:", g7, g15, g30);
+  expectEq("estimates rise from 7 to 15 to 30 days", g7 > 0 && g7 < g15 && g15 < g30, true);
+  expectEq("they are called estimates", /estimate[\s\S]*not a promise/.test(await exp.innerText()), true);
   console.log("\nINSIGHTS E2E PASSED");
 } catch (e) { failed = true; console.error("\nINSIGHTS E2E FAILED:", e.message); } finally { await browser.close(); server.stop(); }
 process.exit(failed ? 1 : 0);
