@@ -43,9 +43,12 @@ type Shop = {
   setupError?: string;
   /** helper phones connected right now (owner's phone) */
   peers: number;
+  /** abilities the owner switched off for THIS person, as the shop computer last said (helpers; [] for the owner). Only hides buttons:
+   *  the shop computer enforces them. */
+  denied: string[];
 };
 export const useShop = create<Shop>(() => ({
-  phase: "boot", creds: null, rev: 0, persisted: null, storage: null, peers: 0,
+  phase: "boot", creds: null, rev: 0, persisted: null, storage: null, peers: 0, denied: [],
   sync: { state: "idle", lastOkAt: null, pending: 0, rejected: 0, serverReachable: null, online: true },
 }));
 const set = useShop.setState;
@@ -113,6 +116,12 @@ async function activate(c: Creds) {
   creds = c;
   hub = null;
   if (c.mode === "hub") { const st = (await db!.meta.get("hub"))?.value as HubState | undefined; if (!st) throw new Error("the shop record on this phone is missing"); hub = new Hub(st, dexLog(), saveHub); }
+  // Entry kinds added later (CUSTOMER_EDIT, 2026-12) were skipped by an older app, which still moved its cursor past them. Read the shop
+  // record once more from the start after this upgrade: entries already here are skipped by id, so nothing is doubled.
+  if (c.mode !== "hub" && (((await db!.meta.get("pullVersion"))?.value as number | undefined) ?? 1) < PULL_VERSION) {
+    await db!.meta.put({ key: "cursor", value: 0 }); await db!.meta.put({ key: "pullVersion", value: PULL_VERSION });
+  }
+  const dn = (await db!.meta.get("denied"))?.value; if (Array.isArray(dn)) set({ denied: dn as string[] });
   await loadAll();
   chan = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tarazu-retail") : null;
   if (chan) chan.onmessage = () => { void refresh(); void reloadDeliveryStates().then(bump); };
@@ -121,6 +130,8 @@ async function activate(c: Creds) {
   void askPersist();
   startSyncLoop();
 }
+
+const PULL_VERSION = 2;
 
 async function askPersist() {
   try {
@@ -209,8 +220,13 @@ async function peerRpc<T>(req: HubRequest): Promise<T> {
 }
 const peerTransport: Transport = {
   push: (events) => peerRpc<{ acks: Ack[] }>({ op: "push", token: creds!.token, events }),
-  pull: (after, limit) => peerRpc<PullPage>({ op: "pull", token: creds!.token, after, limit }),
+  pull: async (after, limit) => { const p = await peerRpc<PullPage & { me?: unknown }>({ op: "pull", token: creds!.token, after, limit }); noteDenied(p.me); return p; },
 };
+/** what the owner switched off for this person, as the shop computer or the owner's hub phone reports it on every pull; kept for restarts */
+function noteDenied(me: unknown) {
+  const dn = (me as { denied?: unknown } | null)?.denied;
+  if (Array.isArray(dn) && dn.every((x) => typeof x === "string") && JSON.stringify(dn) !== JSON.stringify(useShop.getState().denied)) { set({ denied: dn as string[] }); void db?.meta.put({ key: "denied", value: dn }); }
+}
 
 // ---------- pairing ----------
 async function post<T>(url: string, body: unknown, token?: string): Promise<T> {
@@ -245,6 +261,20 @@ export async function myAccount() {
 export async function createInvite(role: Role = "helper") { if (hub) return hub.createInvite(role); throw new Error("codes are only for the no-computer mode"); }
 export async function addHelper(p: { name: string; login: string; password: string }) { return post<{ ok: boolean; memberId: string; name: string; login: string }>("/api/shop/helper", p, creds!.token); }
 export async function revokeDevice(deviceId: string) { if (hub) { await hub.revoke(deviceId); return { ok: true }; } return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
+export type MemberRow = { id: string; name: string; role: Role; revoked: boolean; denied: string[]; granted: string[] };
+/** Owner only: the people of this shop and which abilities are switched off for each helper (the shop computer, or this phone when it is the hub). */
+export async function listMembers(): Promise<MemberRow[]> {
+  if (hub) return hub.members();
+  const r = await fetch("/api/v1/members", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()).members as MemberRow[];
+}
+/** Owner only: store a helper's switched-off abilities. The shop computer (or hub) refuses anyone but the owner and refuses to restrict the
+ *  owner; it enforces the new list on every entry from then on. The helper's phone learns it at its next sync (pull().me.denied). */
+export async function setMemberPermissions(memberId: string, denied: string[], granted: string[]) {
+  if (hub) { await hub.setPermissions(memberId, denied, granted); return; }
+  await post("/api/v1/members/permissions", { memberId, denied, granted }, creds!.token);
+}
 export async function listDevices() {
   if (hub) return hub.devices();
   const r = await fetch("/api/shop/devices", { headers: { authorization: `Bearer ${creds!.token}` }, cache: "no-store" });
@@ -305,6 +335,7 @@ const transport: Transport = {
   push: (events) => http<{ acks: Ack[] }>("/api/sync/push", { method: "POST", body: JSON.stringify({ events }) }),
   pull: async (after, limit) => {
     const p = await http<PullPage & { me: unknown }>(`/api/sync/pull?after=${after}&limit=${limit}`);
+    noteDenied(p.me);
     return p;
   },
 };

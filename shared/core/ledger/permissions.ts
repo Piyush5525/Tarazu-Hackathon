@@ -17,7 +17,7 @@ export const OWNER_ONLY = ["resolve_disputes", "pay_suppliers", "manage_people_a
 
 const NEEDS: Record<EventKind, Permission | null> = {
   SALE: "sell", STOCK_IN: "stock_in", STOCK_ADJUST: "stock_adjust", STOCK_COUNT: "stock_count", CREDIT_GIVEN: "give_credit", PAYMENT: "receive_payment",
-  BALANCE_SET: "set_balance", REVERSAL: "reverse", PRODUCT_SAVED: "edit_product", CUSTOMER_SAVED: "edit_customer", RESOLUTION: null,
+  BALANCE_SET: "set_balance", REVERSAL: "reverse", PRODUCT_SAVED: "edit_product", CUSTOMER_SAVED: "edit_customer", CUSTOMER_EDIT: "edit_customer", RESOLUTION: null,
   SUPPLIER_SAVED: "edit_supplier", PURCHASE: "record_purchase", SUPPLIER_PAYMENT: null, CATEGORY_SAVED: "edit_product", UNIT_CONVERSION: "edit_product", BARCODE_SET: "edit_product", WITHHELD: null,
   // System C product / batch layer and System B payment settings
   BARCODE_LINKED: "edit_product", BATCH_DATE_SET: "stock_in", BATCH_RESERVE: "sell", BATCH_STATUS: "stock_adjust",

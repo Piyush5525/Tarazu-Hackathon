@@ -8,7 +8,11 @@ import { uid } from "@/core/ledger/device";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook, useRole } from "@/core/ledger/hooks";
 import { parseRupees, toBase } from "@/core/ledger/money";
-import type { Conflict, Projection } from "@/core/ledger/project";
+import type { Conflict, FieldConflict, Projection } from "@/core/ledger/project";
+import { buildCustomerEdit } from "@/core/ledger/customer";
+import { useShop } from "@/core/ledger/client";
+import { fieldLabel } from "@/components/retail/CustomerEdit";
+import { UserRoundCog } from "lucide-react";
 import { Field, inputCls, Keypad, ReadBack, Sheet } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
 import { useStore } from "@/lib/store";
@@ -22,13 +26,14 @@ const nameOf = (book: Projection, entity: string, lang: "en" | "hi" | "bn") =>
 export default function Review() {
   const t = useT(), book = useBook(), role = useRole(), lang = useStore((s) => s.lang), [pick, setPick] = useState<Conflict | null>(null), [past, setPast] = useState(false), lots = useBatchConflicts();
   if (!book) return null;
-  const open = book.conflicts.filter((c) => c.open), done = book.conflicts.filter((c) => !c.open && (c.proposals.length || c.resolution));
+  const open = book.conflicts.filter((c) => c.open), done = book.conflicts.filter((c) => !c.open && (c.proposals.length || c.resolution)), cust = book.customerConflicts;
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
       <PageHero kind="conflict" title={t({ en: "Needs a decision", hi: "फ़ैसला चाहिए", bn: "সিদ্ধান্ত দরকার" })} sub={t({ en: "Both sides are kept until the owner chooses", hi: "मालिक के चुनने तक दोनों रखे हैं", bn: "মালিক বেছে নেওয়া পর্যন্ত দুটোই রাখা আছে" })} />
       {role !== "owner" && <p className="rounded-2xl bg-ivory-2 p-3 font-semibold">{t({ en: "Only the owner can decide these. Nothing is lost: every entry is kept.", hi: "इन पर सिर्फ़ मालिक फ़ैसला करेगा। कुछ खोया नहीं: हर एंट्री रखी है।", bn: "এগুলো শুধু মালিক ঠিক করবে। কিছু হারায়নি।" })}</p>}
       {lots > 0 && <Link href="/stock/batches?show=disputed" className="card flex min-h-[72px] items-center gap-3 p-4"><CalendarX2 size={26} className="shrink-0 text-terracotta" /><b className="flex-1 text-lg">{t({ en: `${lots} batch ${lots === 1 ? "entry does" : "entries do"} not agree`, hi: `${lots} बैच एंट्री में फ़र्क है`, bn: `${lots}টি ব্যাচ এন্ট্রি মেলে না` })}</b><ChevronRight size={22} className="shrink-0" /></Link>}
-      {open.length === 0 && lots === 0 && <div className="card flex items-center gap-3 p-5"><CheckCircle2 size={36} className="text-verdigris" /><p className="text-xl font-semibold">{t({ en: "Nothing to review. Both phones agree.", hi: "जाँचने को कुछ नहीं। दोनों फ़ोन एक जैसे हैं।", bn: "যাচাই করার কিছু নেই।" })}</p></div>}
+      {cust.map((c) => <CustomerConflictCard key={c.id} c={c} book={book} owner={role === "owner"} />)}
+      {open.length === 0 && lots === 0 && cust.length === 0 && <div className="card flex items-center gap-3 p-5"><CheckCircle2 size={36} className="text-verdigris" /><p className="text-xl font-semibold">{t({ en: "Nothing to review. Both phones agree.", hi: "जाँचने को कुछ नहीं। दोनों फ़ोन एक जैसे हैं।", bn: "যাচাই করার কিছু নেই।" })}</p></div>}
       {open.map((c) => <Card key={c.id} c={c} book={book} owner={role === "owner"} onDecide={() => setPick(c)} />)}
       {done.length > 0 && <button className="btn btn-ghost" onClick={() => setPast(!past)}>{t({ en: `Decided earlier (${done.length})`, hi: `पहले तय हुए (${done.length})`, bn: `আগে ঠিক হয়েছে (${done.length})` })}</button>}
       {past && done.map((c) => <Card key={c.id} c={c} book={book} owner={false} onDecide={() => {}} />)}
@@ -115,3 +120,28 @@ function Decide({ c, book, done }: { c: Conflict; book: Projection; done: () => 
     <Field label={t({ en: "Why this figure? (shown to everyone)", hi: "यह आँकड़ा क्यों? (सबको दिखेगा)", bn: "কেন এই সংখ্যা?" })}><input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} /></Field></ReadBack>;
 }
 function step0(typing: boolean, val: number | null) { return !typing && val === null; }
+
+/** two phones wrote different values for one customer detail. Both stay; the owner picks one, which is saved as an owner edit that has seen both. */
+function CustomerConflictCard({ c, book, owner }: { c: FieldConflict; book: Projection; owner: boolean }) {
+  const t = useT(), denied = useShop((s) => s.denied), [pick, setPick] = useState<string | null | undefined>(undefined), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const opId = useState(uid)[0], name = book.customers.get(c.customerId)?.name ?? "?", label = fieldLabel(t, c.field), none = t({ en: "(empty)", hi: "(खाली)", bn: "(ফাঁকা)" });
+  const choose = async (v: string | null) => {
+    const r = buildCustomerEdit(book, { role: "owner", denied }, c.customerId, { [c.field]: v ?? "" }, [c.field]);
+    if (!r.ok) { setErr(t({ en: "Unable to save changes.", hi: "बदलाव सेव नहीं हो पाए।", bn: "বদল সেভ করা গেল না।" })); return; }
+    setBusy(true); try { await command(r.data, { opId, reason: "owner chose between two phones" }); } catch (e) { setErr(saveMessage(e, t)); } setBusy(false);
+  };
+  if (pick !== undefined) return (
+    <article className="card p-4"><ReadBack say={t({ en: `${name}: ${label} will be "${pick || none}". Both phones will show this. The other value stays in history. No money changes.`, hi: `${name}: ${label} "${pick || none}" होगा। दोनों फ़ोन यही दिखाएँगे। दूसरा हिसाब में रहेगा। पैसा नहीं बदलेगा।`, bn: `${name}: ${label} "${pick || none}" হবে। দুই ফোনেই এটাই দেখাবে। অন্যটি ইতিহাসে থাকবে। টাকা বদলাবে না।` })}
+      busy={busy} error={err} onNo={() => setPick(undefined)} onYes={() => choose(pick)} /></article>);
+  return (
+    <article className="card border-terracotta/40 p-4">
+      <div className="flex flex-wrap items-center gap-2"><UserRoundCog className="text-terracotta" size={22} /><h2 className="min-w-0 flex-1 text-xl font-semibold [overflow-wrap:anywhere]">{name}</h2><span className="chip chip-gold">{t({ en: "Synchronization conflict", hi: "सिंक में टकराव", bn: "সিঙ্কে গরমিল" })}</span></div>
+      <p className="mt-2 text-lg">{t({ en: `Two phones wrote a different ${label.toLowerCase()}.`, hi: `दो फ़ोन ने अलग ${label} लिखा।`, bn: `দুই ফোন আলাদা ${label} লিখেছে।` })}</p>
+      <div className="mt-2 grid gap-2">{c.proposals.map((p) => (
+        <div key={p.evId} className="grid gap-2 rounded-xl border border-line bg-white p-2">
+          <p className="[overflow-wrap:anywhere]"><b>{p.by}</b> <span className="text-sm text-ink-3">({p.device})</span>: <b>{p.value || none}</b></p>
+          {owner && <button className="btn btn-yes !min-h-12" onClick={() => setPick(p.value)}>{t({ en: `This is right: ${p.value || none}`, hi: `यही सही है: ${p.value || none}`, bn: `এটাই ঠিক: ${p.value || none}` })}</button>}
+        </div>))}</div>
+      {!owner && <p className="mt-2 text-sm font-semibold">{t({ en: "Only the owner can choose. Both are kept.", hi: "सिर्फ़ मालिक चुनेगा। दोनों रखे हैं।", bn: "শুধু মালিক বেছে নেবেন। দুটোই রাখা আছে।" })}</p>}
+    </article>);
+}

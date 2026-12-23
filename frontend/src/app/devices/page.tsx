@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { AddHelper, MyLogin } from "@/components/auth/LoginCards";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
 import VoicePacks from "@/components/tarazu/VoicePacks";
+import HelperPermissions from "@/components/retail/HelperPermissions";
 
 type Dev = Awaited<ReturnType<typeof listDevices>>[number];
 export default function Devices() {
@@ -57,6 +58,7 @@ export default function Devices() {
           {creds.mode === "hub" && <><OwnerConnect newHelper={false} /><OwnerConnect newHelper /></>}
           {creds.mode !== "hub" && <AddHelper />}
           <p className="text-sm text-ink-3">{t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
+      {role === "owner" && creds.mode !== "peer" && <HelperPermissions />}
       {creds.mode !== "hub" && creds.mode !== "peer" && <Reveal><MyLogin /></Reveal>}{/* no shop computer in these modes: there is no account to show */}
       <InstallCard />
       {role === "owner" && <section className="card grid gap-2 p-4"><h2 className="text-xl font-semibold">{t({ en: "Backup", hi: "बैकअप", bn: "ব্যাকআপ" })}</h2>

@@ -21,7 +21,7 @@ export type EventKind =
   // owner settings that every device and the server must agree on
   | "POLICY_SET"
   // how a sale or payment was settled, and the owner's later check of a UPI payment against the bank. Neither moves stock or a balance.
-  | "PAY_RECONCILE" | "CUSTOMER_ALIAS";
+  | "PAY_RECONCILE" | "CUSTOMER_ALIAS" | "CUSTOMER_EDIT";
 
 /** A date the way a person gave it: what was typed or read, how exact it is, where it came from, whether somebody checked it against the pack. Never an invented exact date. */
 /** Structured record of a return. Audit data, not free text: what was handed back, what the bill was before and after, and what happened to the customer's due. */
@@ -93,7 +93,12 @@ export type CategoryData = { categoryId: string; name: string; parentId?: string
 /** one purchase line; the cost fields are owner-only unless the owner grants "view_costs" */
 export type PurchaseLine = { productId: string; qtyBase: number; /** how it was bought, for read-back ("2 carton") */ unit?: string; unitQty?: number; lineCostPaise?: number };
 
-export type CustomerData = { customerId: string; name: string; /** owner-verified alternative names (English / Hindi / Roman Hindi), folded from CUSTOMER_ALIAS events; never written by CUSTOMER_SAVED */ aliases?: string[]; phone?: string; note?: string; isNew?: boolean; openingDuePaise?: number };
+export type CustomerData = { customerId: string; name: string; /** owner-verified alternative names (English / Hindi / Roman Hindi), folded from CUSTOMER_ALIAS events; never written by CUSTOMER_SAVED */ aliases?: string[]; phone?: string; note?: string; isNew?: boolean; openingDuePaise?: number;
+  /** profile fields only CUSTOMER_EDIT writes (never CUSTOMER_SAVED) */ altPhone?: string; address?: string };
+/** the profile fields a CUSTOMER_EDIT may change. Nothing about money: dues, opening balance and history are never editable here. */
+export type CustomerField = "name" | "phone" | "altPhone" | "address" | "note";
+/** new value per changed field; null clears an optional field (a name can never be cleared) */
+export type CustomerFieldValues = Partial<Record<CustomerField, string | null>>;
 
 export type EventData =
   | ({ k: "PRODUCT_SAVED" } & ProductData)
@@ -129,6 +134,10 @@ export type EventData =
   | { k: "POLICY_SET"; helperRefund: { enabled: boolean; maxPaise: number } }
   /** the owner checked a recorded UPI payment against the bank: it arrived (matched) or it did not (failed). A failed one is then corrected with a REVERSAL. */
   | { k: "CUSTOMER_ALIAS"; customerId: string; alias: string; op: "add" | "remove" }
+  /** a correction of a customer profile (version 1): only the fields that changed, each with the value its author saw before (`was`), for the
+   *  change review and history. The customer id never changes and no money moves. Fields merge one by one; two different values for the same
+   *  field written without seeing each other are kept side by side until the owner chooses (see project.ts). */
+  | { k: "CUSTOMER_EDIT"; ver: 1; customerId: string; set: CustomerFieldValues; was: CustomerFieldValues }
   | { k: "PAY_RECONCILE"; targetId: string; status: "matched" | "failed"; ref?: string; note?: string }
   | { k: "BATCH_STATUS"; productId: string; batchId: string; status: "available" | "quarantined" | "damaged" | "written_off" };
 

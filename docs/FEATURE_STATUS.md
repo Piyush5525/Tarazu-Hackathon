@@ -30,7 +30,8 @@ Checked on 2026-12-23 on `main`. How each check was run, and the test results: [
 | Cancel an entry: stock comes back once, original kept, report leaves it out | VERIFIED (browser) | `finance-sync` | |
 | Refund restrictions; owner's refund limit for helpers | VERIFIED (browser) | `workflows`, `finance-sync` | |
 | UPI reconciliation (found / not received / cancel) | VERIFIED (browser) | `workflows` | A person checks their own bank app; Tarazu never contacts a bank |
-| Customers: create, old balance, dues | VERIFIED (browser) | `judge`, `workflows` | Editing a customer's name or phone is not in the app |
+| Customers: create, old balance, dues | VERIFIED (browser) | `judge`, `workflows` | Editing: see the next row |
+| Customers: edit name, mobile, other mobile, address, "remember him by" | VERIFIED (browser simulation, two Chrome profiles; not physical phones) | `customer-edit` (41 checks), `tests/shop/customer-edit.test.ts` (19), `customer-edit-order.test.ts` (5), `opening-stock.test.ts` (6) | A `CUSTOMER_EDIT` entry; money never changes; the same field changed on two phones is kept side by side until the owner chooses. An edit that arrives before its customer waits instead of being lost. The owner switches a helper's customer editing on or off on the Phones screen. Opening stock (and a customer's old balance) is counted once even if a second "new" entry arrives. See [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md) |
 | History, filters, sync status per entry | VERIFIED (browser) | `workflows`, `judge`, `finance-sync` | |
 | Money report: sales, cost, gross profit, payment modes, losses, returns | VERIFIED (browser) | `workflows`, `finance-sync` | Sales ₹650 / cost ₹520 / profit ₹130 matched the test's own arithmetic |
 | Profit with missing buying costs | VERIFIED (browser) | `workflows` | Says which items it left out |
@@ -103,4 +104,4 @@ Checked on 2026-12-23 on `main`. How each check was run, and the test results: [
 - **Cost of goods** uses the item's average buying cost, not the exact batch's.
 - **Helpers** never see profit, even with permission (the phone does not receive that permission).
 - **Desktop:** the fold button and tab sizes are as noted above.
-- **Editing customers:** not in the app.
+- **Editing customers:** in the app (name, mobile, other mobile, address, note). No delete and no merge. Limits are in [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md) section 10.

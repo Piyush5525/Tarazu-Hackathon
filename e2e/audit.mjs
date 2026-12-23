@@ -26,6 +26,9 @@ try {
   await page.getByLabel(/Expiry date: year/).selectOption(String(new Date().getFullYear() + 1)); await page.getByLabel(/Expiry date: month/).selectOption("06"); await btn(page, /Use this batch/).click(); await page.locator('button[aria-label="9"]').click(); await btn(page, /^Next/).click(); await btn(page, /^Yes, save/).click(); await sleep(700);
   await page.goto(BASE + "/counter"); await page.locator('[data-tara="sale"]').click(); await btn(page, /Add item/).click(); await pickItem("Milk"); await page.locator('button[aria-label="2"]').click(); await btn(page, /^Add$/).click(); await btn(page, /Next: payment/).click(); await btn(page, /^UPI$/).click(); await btn(page, /Yes, it came/).click(); await btn(page, /Next: check/).click(); await btn(page, /^Yes, save/).click(); await sleep(700);
 
+  // a helper, so the owner's permission switch on the Phones screen has a real row
+  await page.goto(BASE + "/devices"); await page.getByLabel("Helper's name").fill("Raju"); await page.getByLabel(/Helper's email or mobile/).fill("raju-audit@mail.com"); await page.getByLabel(/Password for the helper/).fill("raju-audit-pass"); await btn(page, /Save helper/).click(); await page.getByText(/can now log in/).first().waitFor();
+
   const check = async (label) => {
     const r = await page.evaluate(() => {
       const out = { over: document.documentElement.scrollWidth - innerWidth, small: [], clip: [], bad: [], latin: [] };
@@ -86,6 +89,16 @@ try {
     await sheetAt("/history?show=bills", "article .btn-gold", "return", async () => { await page.locator('[role="dialog"] [data-line] button').nth(1).click(); await page.locator('[role="dialog"] .btn-gold').last().click(); await sleep(600); await check(`${lang}_return_check`); });
     await sheetAt("/owner/upi", "[data-upi]", "upi_one", async () => { await page.locator('[role="dialog"] .btn-yes').first().click(); await sleep(500); await check(`${lang}_upi_found`); });
     await sheetAt("/stock", "main button.card", "item");
+    // customer editing: the edit form, then its before -> after review with a long mixed-script name; the name is put back so nothing is left unsaved
+    await sheetAt("/customers", "main button.card", "customer", async () => {
+      await page.locator("[data-edit-customer]").click(); await sleep(500); await check(`${lang}_customer_edit`);
+      const name = page.locator('[role="dialog"] form input').first(), was = await name.inputValue();
+      await name.fill("Ramesh रमेश রমেশ Kumar Prasad Chaurasia General Store"); await sleep(200); await page.locator("[data-save-edit]").click(); await sleep(500); await check(`${lang}_customer_edit_review`);
+      await page.locator('[role="dialog"] .btn-no').last().click(); await sleep(300); await name.fill(was); await sleep(200);
+    });
+    // the owner's helper switch and its read-back; answered No, so nothing changes
+    await page.goto(BASE + "/devices"); await page.locator("[data-perm]").first().waitFor({ timeout: 15000 }); await page.locator("[data-perm]").first().click(); await sleep(500);
+    const permCard = page.locator('section[aria-labelledby="perm-h"]'); await permCard.scrollIntoViewIfNeeded(); await check(`${lang}_helper_permission_check`); await permCard.locator(".btn-no").click(); await sleep(300); await check(`${lang}_helper_permission`);
     // new item / customer forms and Tara panel
     await page.goto(BASE + "/stock"); await sleep(500); await page.getByRole("button").filter({ hasText: /./ }).first().waitFor();
     await page.goto(BASE + "/counter"); await sleep(500);

@@ -77,5 +77,14 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
     case "PAY_RECONCILE": return { title: pick(lang, `Owner ${who} ${x.status === "matched" ? "confirmed a UPI payment in the bank" : "marked a UPI payment as not received"}`, `मालिक ${who} ने UPI भुगतान ${x.status === "matched" ? "बैंक में पक्का किया" : "नहीं मिला लिखा"}`, `মালিক ${who} UPI পেমেন্ট ${x.status === "matched" ? "ব্যাংকে নিশ্চিত করেছে" : "পাওয়া যায়নি লিখেছে"}`) };
     case "BATCH_STATUS": return { title: pick(lang, `${who} marked a lot of ${pname(book, x.productId, lang)} as ${x.status.replace("_", " ")}`, `${who} ने ${pname(book, x.productId, lang)} का लॉट ${x.status} किया`, `${who} ${pname(book, x.productId, lang)}-এর লট ${x.status} করেছে`) };
     case "CUSTOMER_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} customer ${x.name}`, `${who} ने ग्राहक ${x.isNew ? "जोड़ा" : "बदला"}: ${x.name}`, `${who} গ্রাহক ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
+    case "CUSTOMER_EDIT": {
+      // the change itself, from the entry (never from today's profile), so the history keeps the old name even after later edits
+      const label = (f: string) => ({ name: pick(lang, "name", "नाम", "নাম"), phone: pick(lang, "phone", "फ़ोन", "ফোন"), altPhone: pick(lang, "other phone", "दूसरा फ़ोन", "অন্য ফোন"), address: pick(lang, "address", "पता", "ঠিকানা"), note: pick(lang, "remember by", "पहचान", "চেনার উপায়") } as Record<string, string>)[f] ?? f;
+      const none = pick(lang, "(empty)", "(खाली)", "(ফাঁকা)");
+      const parts = Object.keys(x.set).map((f) => `${label(f)}: ${(x.was as Record<string, string | null>)[f] || none} → ${(x.set as Record<string, string | null>)[f] || none}`);
+      // until the customer itself arrives (the edit is "waiting"), name him as the edit saw him
+      const c = book.customers.get(x.customerId)?.name ?? x.was.name ?? cname(book, x.customerId);
+      return { title: pick(lang, `${who} changed details of customer ${c}`, `${who} ने ग्राहक ${c} की जानकारी बदली`, `${who} গ্রাহক ${c}-এর তথ্য বদলেছে`), detail: parts.join(" · ") };
+    }
   }
 }

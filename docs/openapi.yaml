@@ -237,7 +237,7 @@ paths:
                   hasMore: { type: boolean }
                   serverCursor: { type: integer }
                   deviceLastSeq: { type: integer }
-                  me: { type: object, properties: { shopId: { type: string }, shopName: { type: string }, role: { type: string }, memberId: { type: string }, deviceId: { type: string } } }
+                  me: { type: object, properties: { shopId: { type: string }, shopName: { type: string }, role: { type: string }, memberId: { type: string }, deviceId: { type: string }, denied: { type: array, items: { type: string }, description: "abilities the owner switched off for this person (always empty for the owner); the phone only hides buttons, the server enforces them" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/tara:

@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Banknote, BookUser, FileSpreadsheet, Pencil, Plus, TriangleAlert, UserPlus } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Banknote, BookUser, FileSpreadsheet, Pencil, Plus, TriangleAlert, UserPen, UserPlus, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { command } from "@/core/ledger/client";
+import { command, useShop } from "@/core/ledger/client";
+import { phoneKey } from "@/core/ledger/customer";
 import { describe } from "@/core/ledger/describe";
 import { uid } from "@/core/ledger/device";
 import { useFmt } from "@/core/ledger/fmt";
@@ -13,16 +14,22 @@ import { useStore } from "@/lib/store";
 import { Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
 import { NewCustomerForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
+import { EditCustomerForm } from "@/components/retail/CustomerEdit";
 import { Speak } from "@/components/ui";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 export default function Customers() {
   const t = useT(), book = useBook(), role = useRole(), { money } = useFmt();
   const [q, setQ] = useState(""), [owing, setOwing] = useState(false), [add, setAdd] = useState(false), [sel, setSel] = useState<string | null>(null);
+  // an open edit with typing in it: closing the sheet asks first
+  const [dirty, setDirty] = useState(false), [askClose, setAskClose] = useState(false);
+  const closeSel = () => { if (dirty) setAskClose(true); else setSel(null); };
   const rows = useMemo(() => {
     if (!book) return [];
-    const s = q.trim().toLowerCase();
-    return [...book.customers.values()].map((c) => ({ c, st: book.due.get(c.customerId) })).filter(({ c, st }) => (!s || c.name.toLowerCase().includes(s) || (c.phone ?? "").includes(s) || (c.note ?? "").toLowerCase().includes(s)) && (!owing || (st?.value ?? 0) > 0))
+    const s = q.trim().toLowerCase(), digits = phoneKey(q);
+    const hit = (c: (typeof book.customers extends Map<string, infer V> ? V : never)) => !s || [c.name, c.note, c.address, ...(c.aliases ?? [])].some((x) => (x ?? "").toLowerCase().includes(s))
+      || (digits.length >= 3 && [c.phone, c.altPhone].some((p) => phoneKey(p).includes(digits)));
+    return [...book.customers.values()].map((c) => ({ c, st: book.due.get(c.customerId) })).filter(({ c, st }) => hit(c) && (!owing || (st?.value ?? 0) > 0))
       .sort((a, b) => (b.st?.value ?? 0) - (a.st?.value ?? 0));
   }, [book, q, owing]);
   if (!book) return null;
@@ -47,20 +54,29 @@ export default function Customers() {
             {st?.disputed && <span className="chip chip-warn"><TriangleAlert size={14} />{t({ en: "disputed", hi: "विवाद", bn: "বিবাদ" })}</span>}</span>
         </button>); })}
       <Sheet open={add} onClose={() => setAdd(false)} title={t({ en: "New customer", hi: "नया ग्राहक", bn: "নতুন গ্রাহক" })}><NewCustomerForm onDone={() => setAdd(false)} /></Sheet>
-      <Sheet open={!!sel} onClose={() => setSel(null)} title={sel ? book.customers.get(sel)?.name ?? "" : ""} wide>{sel && <Statement id={sel} />}</Sheet>
+      <Sheet open={!!sel} onClose={closeSel} title={sel ? book.customers.get(sel)?.name ?? "" : ""} wide>
+        {askClose && <div role="alertdialog" aria-labelledby="close-q" className="mb-3 grid gap-3 rounded-2xl border-2 border-terracotta/40 bg-terracotta/10 p-3">
+          <p id="close-q" className="text-lg font-semibold">{t({ en: "Unsaved changes. Throw away what you typed?", hi: "बदलाव सेव नहीं हुए। जो लिखा उसे छोड़ दें?", bn: "বদল সেভ হয়নি। যা লিখেছেন তা বাদ দেবেন?" })}</p>
+          <div className="grid grid-cols-2 gap-3"><button type="button" className="btn btn-no" onClick={() => { setAskClose(false); setDirty(false); setSel(null); }}><X size={22} />{t({ en: "Throw away", hi: "छोड़ दो", bn: "বাদ দাও" })}</button>
+            <button type="button" className="btn btn-yes" autoFocus onClick={() => setAskClose(false)}><Pencil size={20} />{t({ en: "Keep editing", hi: "बदलते रहो", bn: "বদলাতে থাকো" })}</button></div></div>}
+        {sel && <Statement key={sel} id={sel} onDirty={setDirty} />}</Sheet>
     </div>
   );
 }
 
-function Statement({ id }: { id: string }) {
-  const t = useT(), book = useBook()!, { money, nd } = useFmt(), lang = useStore((s) => s.lang), open = useTxn((s) => s.open);
+function Statement({ id, onDirty }: { id: string; onDirty: (d: boolean) => void }) {
+  const t = useT(), book = useBook()!, role = useRole(), denied = useShop((s) => s.denied), { money, nd } = useFmt(), lang = useStore((s) => s.lang), open = useTxn((s) => s.open);
   const c = book.customers.get(id)!, st = book.due.get(id), v = st?.value ?? 0;
+  const [edit, setEdit] = useState(false);
+  const stopEdit = useCallback(() => { setEdit(false); onDirty(false); }, [onDirty]);
+  const mayEdit = role === "owner" || !(denied.includes("edit_customer") || denied.includes("view_customers"));
   const [fix, setFix] = useState(false), [txt, setTxt] = useState(""), [step, setStep] = useState(0), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const opId = useState(uid)[0];
   const target = txt ? parseRupees(txt) : null;
   const evs = book.events.filter((e) => { const d = e.data; return ("customerId" in d && d.customerId === id); }).reverse();
   const say = target === null ? "" : t({ en: `Set ${c.name}'s balance to ${money(target)}. It is ${money(v)} now. This will be recorded as a correction with your name.`, hi: `${c.name} का बाकी ${money(target)} करना है। अभी ${money(v)} है। यह आपके नाम से सुधार के तौर पर लिखा जाएगा।`, bn: `${c.name}-এর বাকি ${money(target)} করা হবে। এখন ${money(v)}। আপনার নামে সংশোধন হিসেবে লেখা হবে।` });
   const statementText = v > 0 ? t({ en: `${c.name} owes you ${money(v)}.`, hi: `${c.name} को आपको ${money(v)} देने हैं।`, bn: `${c.name} আপনাকে ${money(v)} দেবে।` }) : v < 0 ? t({ en: `You owe ${c.name} ${money(-v)} (advance).`, hi: `आपको ${c.name} को ${money(-v)} देने हैं (एडवांस)।`, bn: `আপনি ${c.name}-কে ${money(-v)} দেবেন (অগ্রিম)।` }) : t({ en: `${c.name} owes nothing.`, hi: `${c.name} का कुछ बाकी नहीं।`, bn: `${c.name}-এর কিছু বাকি নেই।` });
+  if (edit) return <EditCustomerForm customerId={id} onClose={stopEdit} onDirty={onDirty} />;
   if (fix) {
     if (step === 0) return <div className="grid gap-3"><p className="text-lg font-semibold">{t({ en: "What should the balance be? ₹", hi: "बाकी कितना होना चाहिए? ₹", bn: "বাকি কত হওয়া উচিত? ₹" })}</p><div className="num rounded-2xl border border-line bg-white p-3 text-4xl font-bold">₹{txt ? nd(txt) : "0"}</div><Keypad value={txt} onChange={setTxt} decimal />
       <button className="btn btn-gold btn-xl" disabled={target === null} onClick={() => setStep(1)}>{t({ en: "Next", hi: "आगे", bn: "পরে" })}</button><button className="btn btn-ghost" onClick={() => setFix(false)}>{t({ en: "Cancel", hi: "रद्द", bn: "বাতিল" })}</button></div>;
@@ -68,8 +84,12 @@ function Statement({ id }: { id: string }) {
   }
   return (
     <div className="grid gap-3">
-      <div className="rounded-2xl bg-ink p-4 text-ivory"><p className="num text-4xl font-bold">{money(Math.abs(v))}</p><p className="text-lg">{statementText}</p>{c.phone && <p className="text-sm opacity-70">{c.phone}</p>}</div>
+      <div className="rounded-2xl bg-ink p-4 text-ivory"><p className="num text-4xl font-bold">{money(Math.abs(v))}</p><p className="text-lg">{statementText}</p>
+        {[c.phone, c.altPhone, c.address, c.note].filter(Boolean).map((x, i) => <p key={i} className="text-sm opacity-70 [overflow-wrap:anywhere]">{x}</p>)}</div>
       <Speak text={statementText} />
+      {c.disputedFields?.length ? <a href="/review" className="rounded-2xl bg-terracotta/10 p-3 font-bold text-terracotta">{t({ en: "Synchronization conflict: two phones wrote different details for this customer. The owner chooses in Review.", hi: "सिंक में टकराव: दो फ़ोन ने इस ग्राहक की अलग जानकारी लिखी। मालिक जाँच में चुनेगा।", bn: "সিঙ্কে গরমিল: দুই ফোন এই গ্রাহকের আলাদা তথ্য লিখেছে। মালিক যাচাইয়ে বেছে নেবেন।" })}</a> : null}
+      {mayEdit ? <button data-edit-customer className="btn btn-ghost" onClick={() => setEdit(true)}><UserPen size={22} />{t({ en: "Edit customer", hi: "ग्राहक की जानकारी बदलो", bn: "গ্রাহকের তথ্য বদলাও" })}</button>
+        : <p className="rounded-2xl bg-ivory-2 p-3 font-semibold">{t({ en: "Permission denied: the owner has switched off customer editing for you.", hi: "अनुमति नहीं: मालिक ने आपके लिए ग्राहक बदलना बंद किया है।", bn: "অনুমতি নেই: মালিক আপনার জন্য গ্রাহক বদলানো বন্ধ রেখেছেন।" })}</p>}
       {st?.disputed && <a href="/review" className="rounded-2xl bg-terracotta/10 p-3 font-bold text-terracotta">{t({ en: "This balance is disputed. The figure shown is the last one everyone agrees on.", hi: "इस बाकी पर विवाद है। दिखाया आँकड़ा वो है जिस पर सब सहमत हैं।", bn: "এই বাকি নিয়ে বিবাদ আছে। দেখানো সংখ্যাটি সবার মানা শেষ সংখ্যা।" })}</a>}
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-yes" onClick={() => open("payment", { customerId: id })}><Banknote size={22} />{t({ en: "Payment received", hi: "पैसे मिले", bn: "টাকা পেলাম" })}</button>
@@ -79,7 +99,7 @@ function Statement({ id }: { id: string }) {
       </div>
       <h3 className="text-lg font-semibold">{t({ en: "Statement", hi: "हिसाब", bn: "হিসাব" })}</h3>
       {evs.map((e) => { const ef = book.effects.get(e.id)?.find((x) => x.entity === `due:${id}`); const d = describe(e, book, lang, nd); return (
-        <div key={e.id} className={`rounded-xl border border-line bg-white p-2 text-sm ${book.reversedBy.has(e.id) ? "opacity-50 line-through" : ""}`}><p className="font-semibold">{d.title}</p>
+        <div key={e.id} className={`rounded-xl border border-line bg-white p-2 text-sm ${book.reversedBy.has(e.id) ? "opacity-50 line-through" : ""}`}><p className="font-semibold">{d.title}</p>{e.data.k === "CUSTOMER_EDIT" && role === "owner" && d.detail && <p className="[overflow-wrap:anywhere]">{d.detail}</p>}
           <p className="text-ink-3">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}{ef && !book.reversedBy.has(e.id) ? ` · ${money(ef.before)} → ${money(ef.after)}` : ""}</p></div>); })}
     </div>
   );
