@@ -34,7 +34,11 @@ self.addEventListener("install", (e) => {
 });
 self.addEventListener("activate", (e) => {
   // only shell caches are replaced; IndexedDB (pending entries) is never touched by a service-worker upgrade
-  e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("tarazu-shell-") && k !== CACHE) await caches.delete(k); await self.clients.claim(); await syncAssets(swDeps(), ASSETS).catch(() => {}); })());
+  e.waitUntil((async () => { 
+    // A page that is still open belongs to the build before this one and will ask for THAT build's files later (the next screen, Tara, a report).
+    // The server no longer has them, so the previous shell is kept for one more update; only older ones go. Deleting it broke open pages.
+    const old = (await caches.keys()).filter((k) => k.startsWith("tarazu-shell-") && k !== CACHE); for (const k of old.slice(0, -1)) await caches.delete(k);
+    await self.clients.claim(); await syncAssets(swDeps(), ASSETS).catch(() => {}); })());
 });
 // the app posts "sync-assets" when it is online (and after a failed install) so a half-installed scanner or catalogue gets finished
 self.addEventListener("message", (e) => { if (e.data === "sync-assets") e.waitUntil(syncAssets(swDeps(), ASSETS).then((r) => e.source && e.source.postMessage({ type: "assets", report: r })).catch(() => {})); });
@@ -48,7 +52,7 @@ self.addEventListener("fetch", (e) => {
     const c = await caches.open(CACHE);
     if (url.pathname.startsWith("/vendor/") || url.pathname.startsWith("/data/") || url.pathname === "/barcode/zxing_reader.wasm") return serveAsset(swDeps(), req, url);
     if (url.pathname.startsWith("/_next/static/") || STATIC.includes(url.pathname)) {
-      return (await c.match(url.pathname)) || fetch(req).then((r) => { if (r.ok) c.put(url.pathname, r.clone()); return r; });
+      return (await c.match(url.pathname)) || (url.pathname.startsWith("/_next/static/") && (await caches.match(url.pathname))) || fetch(req).then((r) => { if (r.ok) c.put(url.pathname, r.clone()); return r; });
     }
     const rsc = req.headers.get("RSC") || url.searchParams.has("_rsc");
     if (req.mode === "navigate" || rsc) {
