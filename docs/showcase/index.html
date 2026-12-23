@@ -16,7 +16,7 @@
   <nav aria-label="Sections">
     <a class="brand" href="#top"><img src="assets/originals/logo.webp" alt="" width="44" height="44">Tarazu</a>
     <details><summary>Contents</summary><div>
-      <a href="#product">Product</a><a href="#shop">Shop</a><a href="#architecture">Map</a><a href="#transaction">Transaction</a><a href="#offline">Offline</a><a href="#tara">Tara</a><a href="#forecasts">Forecasts</a><a href="#barcodes">Barcodes</a><a href="#routing">Routes</a><a href="#testing">Tests</a>
+      <a href="#product">Product</a><a href="#shop">Shop</a><a href="#workflow">Workflow</a><a href="#architecture">Map</a><a href="#transaction">Transaction</a><a href="#offline">Offline</a><a href="#tara">Tara</a><a href="#forecasts">Forecasts</a><a href="#barcodes">Barcodes</a><a href="#routing">Routes</a><a href="#testing">Tests</a>
     </div></details>
   </nav>
   <div class="herotext">
@@ -66,6 +66,31 @@
       <div class="stop"><h3>The shop computer passes entries on</h3><p>It checks who wrote an entry, stores it once and hands it to the other phone. It can be switched off while both phones keep selling.</p></div>
       <div class="stop"><h3>Both phones reach the same book</h3><p>The helper's phone works out its own book from the same entries. Cost prices are removed before they are sent.</p></div>
     </div>
+  </div>
+</section>
+
+<section id="workflow">
+  <h2>One sale, six steps</h2>
+  <p class="lead">The gold packet is one entry. It is saved on the phone at step 4, so steps 1 to 5 need no network at all. Step 6 happens whenever the phones can connect.</p>
+  <div class="scene night" id="flow3d"><div class="still list"><p>Tap, type or scan. The shop rules check it. A person says Yes. One entry is saved. Stock and dues update. The phones sync later.</p></div></div>
+</section>
+
+<section id="layers">
+  <h2>Six floors, one app</h2>
+  <p class="lead">Gold dots are entries going down to be saved and synced. Green dots are figures coming back up to the screen.</p>
+  <div class="devices floors">
+    <div class="side">
+      <div class="picks one" role="group" aria-label="Floor">
+        <button type="button" data-floor="0" data-cap="The owner and the helper, each on their own phone.">People</button>
+        <button type="button" data-floor="1" data-cap="Counter, stock, udhaar, report and Tara, on a phone or a computer.">Screens</button>
+        <button type="button" data-floor="2" data-cap="Permissions, a read-back, and a person's Yes before every save.">Shop rules</button>
+        <button type="button" data-floor="3" data-cap="Forecasts, Tara's fixed rules and the barcode reader. They suggest and never save.">Intelligence</button>
+        <button type="button" data-floor="4" data-cap="The entry log, the book worked out from it, and the product list. All on the phone.">Storage on the phone</button>
+        <button type="button" data-floor="5" data-cap="The shop computer, or the owner's phone, passes entries between phones.">Sync</button>
+      </div>
+      <p id="floorcap" role="status"></p>
+    </div>
+    <div class="scene night" id="layers3d"><div class="still list"><p>The 3D model is not available in this browser. The buttons beside it describe each floor.</p></div></div>
   </div>
 </section>
 

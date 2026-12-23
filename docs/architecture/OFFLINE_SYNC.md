@@ -2,6 +2,8 @@
 
 How two phones that worked apart end up with the same book. Seven of these situations can be replayed in the [showcase](../showcase/README.md).
 
+<img src="../showcase/assets/animations/sync.svg" width="1000" alt="Two phones start with 100 packets, sell 10 and 20 while offline, then exchange entries through the shop computer and both show 70.">
+
 ## Three ways to connect
 
 | Way | Needs | Status |

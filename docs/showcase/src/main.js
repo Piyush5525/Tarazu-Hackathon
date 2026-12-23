@@ -30,6 +30,13 @@ const shop = $("#shop3d"), stops = $$(".stop"); let shopS = null, at = 0;
 nearView(shop, () => scene(shop, "shopScene").then((s) => { shopS = s; s?.setStop(at); }), "600px");
 const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { at = stops.indexOf(e.target); shopS?.setStop(at); stops.forEach((s, i) => s.classList.toggle("on", i === at)); } }, { rootMargin: innerWidth < 900 ? "-62% 0px -30% 0px" : "-45% 0px -45% 0px" }); stops.forEach((s) => io.observe(s));
 
+// ---------- one sale in 3D, and the architecture as floors ----------
+const flow = $("#flow3d"); nearView(flow, () => scene(flow, "workflowScene"), "500px");
+const floors = $("#layers3d"), fb = $$("[data-floor]"); let floorS = null, floor = null;
+const paintFloor = () => { for (const b of fb) b.setAttribute("aria-pressed", String(Number(b.dataset.floor) === floor)); $("#floorcap").textContent = floor === null ? "Choose a floor, or drag to turn the model." : fb[floor].dataset.cap; floorS?.choose(floor); };
+for (const b of fb) b.addEventListener("click", () => { const i = Number(b.dataset.floor); floor = floor === i ? null : i; paintFloor(); }); paintFloor();
+nearView(floors, () => scene(floors, "layersScene").then((s) => { floorS = s; if (s && floor !== null) s.choose(floor); }), "500px");
+
 // ---------- the rest ----------
 nearView($("#mapbox"), () => mountDiagram($("#mapbox"), $("#mappanel")), "500px");
 mountTransactions($("#tx")); mountSync($("#syncsim")); mountTara($("#tarasim")); mountRoutes($("#routes")); mountFefo($("#fefo"));

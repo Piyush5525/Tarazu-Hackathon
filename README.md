@@ -1,6 +1,13 @@
 <div align="center">
 
-<img src="docs/showcase/assets/originals/logo.webp" width="96" alt="Tarazu logo: a golden weighing balance on green">
+<a href="docs/showcase/README.md">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/banner.jpg">
+<img src="docs/showcase/assets/animations/banner.webp" width="1000" alt="The word Tarazu in solid 3D letters. The T is a golden weighing balance with a phone in each pan. It tips when one phone records a sale and levels when both hold the same entries.">
+</picture>
+</a>
+
+<img src="docs/showcase/assets/originals/logo.webp" width="72" alt="Tarazu logo: a golden weighing balance on green">
 
 # Tarazu
 
@@ -10,12 +17,6 @@ Hack the Heights 2026, problem statement 3: The App That Works Without Internet
 
 [Interactive 3D showcase](docs/showcase/README.md) &nbsp; [Get started](#getting-started) &nbsp; [Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) &nbsp; [Demo guide](docs/FINAL_DEMO_GUIDE.md)
 
-<a href="docs/showcase/README.md">
-<picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/hero.jpg">
-<img src="docs/showcase/assets/animations/hero.webp" width="1000" alt="A golden balance holds two phones showing real Tarazu screens. It tips when one phone goes offline and levels when both hold the same entries.">
-</picture>
-</a>
 
 </div>
 
@@ -23,7 +24,7 @@ An owner and a helper run one kirana shop from two phones. Both can sell, add st
 
 ### [Explore the Interactive 3D Architecture](docs/showcase/README.md)
 
-Turn the phone and computer, walk through a 3D shop, rearrange the architecture map and replay real sync scenarios. It runs on your computer with one command and no install:
+Follow a sale through six 3D steps, open the six floors of the app, turn the phone and computer, walk through a 3D shop, rearrange the architecture map and replay real sync scenarios. It runs on your computer with one command and no install:
 
 ```
 node docs/showcase/serve.mjs
@@ -96,6 +97,15 @@ All screens and recordings for web, Mac, iPhone and Android sizes: [docs/preview
 
 ## How Tarazu works
 
+<a href="docs/showcase/README.md">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/workflow.jpg">
+<img src="docs/showcase/assets/animations/workflow.webp" width="1000" alt="Six 3D stations on a path: tap, type or scan; shop rules check it; a person says Yes; one entry is saved; stock and dues update; phones sync later. A gold packet travels along them.">
+</picture>
+</a>
+
+The gold packet is one entry. Steps 1 to 5 need no network.
+
 ```mermaid
 flowchart TD
   A[Tap, type or scan] --> B[Shop rules check it]
@@ -115,6 +125,15 @@ flowchart TD
 Every figure is worked out from the entries by the ledger code in whole paise. No model does arithmetic or saves anything.
 
 ## Complete system architecture
+
+<a href="docs/showcase/README.md">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/layers.jpg">
+<img src="docs/showcase/assets/animations/layers.webp" width="820" alt="Six floating 3D floors: people, screens, shop rules, intelligence, storage on the phone, and sync. Gold dots carry entries down and green dots bring figures back up.">
+</picture>
+</a>
+
+Gold dots are entries going down to be saved and synced. Green dots are figures coming back up. The same parts as a diagram:
 
 ```mermaid
 flowchart TB
@@ -154,16 +173,14 @@ There is no cloud in this picture. The [interactive map](docs/showcase/README.md
 
 **Guides:** [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Data flow](docs/architecture/DATA_FLOW.md) · [Routes and API](docs/architecture/API_ROUTING.md) · [Forecasts, Tara, voice and barcodes](docs/architecture/ML_ARCHITECTURE.md) · [Offline sync](docs/architecture/OFFLINE_SYNC.md)
 
-<a href="docs/showcase/README.md">
-<picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/shop.jpg">
-<img src="docs/showcase/assets/animations/shop.webp" width="1000" alt="A 3D model of the shop: engines and the ledger stand on the owner's phone, and entries travel through the shop computer to the helper's phone.">
-</picture>
-</a>
-
 ## Offline-first technology
 
-<img src="docs/showcase/assets/animations/sync.svg" width="1000" alt="Two phones start with 100 packets, sell 10 and 20 while offline, then exchange entries through the shop computer and both show 70.">
+<a href="docs/showcase/README.md">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/sync3d.jpg">
+<img src="docs/showcase/assets/animations/sync3d.webp" width="1000" alt="Two 3D phones start with 100 packets. Offline, the owner sells 10 and the helper sells 20. When the shop computer is reachable again they exchange entries and both show 70.">
+</picture>
+</a>
 
 - **The app itself** is kept on the phone by a service worker, so it opens with no network after the first visit.
 - **The data** is a list of entries in IndexedDB. An entry is added, never edited. A correction is a new entry.
