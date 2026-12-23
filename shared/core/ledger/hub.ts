@@ -8,6 +8,7 @@ import { allowed, parseEv, viewFor } from "./schema";
 import { isOptIn, isPermission, type Policy } from "./permissions";
 import { isPub, verifyEvent } from "../sync/crypto";
 import { refundProblem } from "../shop/policy";
+import { refProblem } from "./customer";
 import type { Ack, PullPage } from "./syncer";
 import type { Ev, Role } from "./types";
 
@@ -65,6 +66,8 @@ export class Hub {
     await this.save(this.state);
     return { code, expiresAt, role };
   }
+  /** The people of this shop and what each may do (same shape as the shop computer's GET /api/v1/members). Only the owner's own phone holds the hub. */
+  members() { return this.state.members.map((m) => ({ id: m.id, name: m.name, role: m.role, revoked: m.revoked, denied: m.denied ?? [], granted: m.granted ?? [] })); }
   /** Owner-only: switch abilities off (denied) or opt-in abilities on (granted) for one helper. Same rules and names as the cloud server. */
   async setPermissions(memberId: string, denied: string[], granted: string[] = []) {
     const m = this.state.members.find((x) => x.id === memberId);
@@ -179,6 +182,15 @@ export class Hub {
         const refundBad = refundProblem(ev, (id) => (id === target?.id ? target : undefined), policies);
         if (refundBad) { quarantine(ev.id, refundBad); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: refundBad }); continue; }
       }
+      // a repeated "new" customer or item is refused (shared/core/ledger/customer.ts); a hub holds one shop, so an edit of a customer that
+      // has not arrived yet is simply kept and waits in the book
+      if ((ev.data.k === "CUSTOMER_SAVED" || ev.data.k === "PRODUCT_SAVED") && ev.data.isNew) {
+        const d = ev.data, isSame = (x: Ev["data"]) => x.k === d.k && (d.k === "CUSTOMER_SAVED" ? (x as { customerId: string }).customerId === d.customerId : (x as { productId: string }).productId === d.productId);
+        let found = false;
+        for (let at = 0; !found; ) { const page = await this.log.range(at, 500); if (!page.length) break; found = page.some((r) => isSame(r.ev.data)); at = page[page.length - 1].cursor; }
+        const custBad = refProblem(ev, { customer: () => found, product: () => found });
+        if (custBad) { quarantine(ev.id, custBad); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: custBad }); continue; }
+      }
       if (await this.log.hasOp(ev.opId)) { quarantine(ev.id, "operation id reused"); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
       const cursor = await this.log.append(ev);
       device.lastSeq = ev.seq;
@@ -201,7 +213,7 @@ export class Hub {
       hasMore: rows.length > lim,
       serverCursor: await this.log.latest(),
       deviceLastSeq: a.device.lastSeq,
-      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id },
+      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id, denied: a.member.role === "owner" ? [] : a.member.denied ?? [] },
     };
     return { status: 200, body: out };
   }

@@ -19,14 +19,14 @@ Every screen reads from the phone's own copy of the book: the events in IndexedD
 | Counter (dashboard) | `/counter` | stock, today's sales, dues; Sale / Stock in / Payment received / Return sheets | buying cost fields | journey, workflows, finance-sync |
 | Stock | `/stock` | items, batches, expiry, write-off, date fix, Edit price / name | buying cost | workflows, finance-sync |
 | Scan | `/scan` | barcode → local catalogue → confirm → item | — | scan |
-| Customers | `/customers` | create (with old balance), credit, repayment | — | judge, workflows, finance-sync |
+| Customers | `/customers` | create (with old balance), credit, repayment, **Edit customer** (before → after review) | editing when the owner has switched it off | judge, workflows, finance-sync, customer-edit |
 | History | `/history` | every entry: who, which phone, synced or not; Cancel this entry (adds a `REVERSAL`) | cancelling paid sales | workflows, finance-sync |
 | Review | `/review` | competing counts side by side; the owner's decision (`RESOLUTION`) | the decision | judge, harness |
 | Report | `/insights` | System A (`Tarazu_ML/System_A/live`, in a background worker): what to order, expected sales, close to its date, overstock | — | insights, workflows |
 | Owner | `/owner` | money report: sales, cost, gross profit, modes, returns, losses; refund rule for helpers | entire page | workflows, finance-sync |
 | Check UPI payments | `/owner/upi` | sales marked "money arrived?": found / not received / cancel | entire page | workflows |
 | Tara | button on every page | reads answers; previews writes; Yes / No; offline voice if a pack is installed | — | tara, voice, voice-coldstart |
-| Phones & backup | `/devices` | helpers, removing a phone, backup / restore, Voice pack, no-computer mode | adding and removing phones | finance-sync, peer, voice-coldstart |
+| Phones & backup | `/devices` | helpers, switching a helper's customer editing on or off, removing a phone, backup / restore, Voice pack, no-computer mode | adding and removing phones | finance-sync, peer, voice-coldstart |
 | Import | `/import` | Excel / CSV → preview → save once | — | import |
 | Language, read aloud | menu (every page) | en / hi / bn; read pages aloud | — | audit |
 | Voice check | `/voice-check` | tests the installed voice pack on this phone | — | voice |
@@ -123,6 +123,7 @@ The cases:
   These pass WCAG 2.2's 24 px minimum but not this project's 48 px phone rule. They were left as designed and reported here.
 - **"Clipped" notes at 1366 and 1920 px:** decorative background elements of the computer design, with no page overflow.
 - **Untranslated:** only names the user typed, "Ctrl K", and the Open Food Facts credit.
+- **Customer editing (added later):** the audit now also opens a customer, the edit form, its check screen, and the owner's helper switch. The 7-width run then gives 2,890 notes of the same kinds as above. From 320 to 768 px the new screens add only names the test typed. Details: [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md) section 11.
 - **Keyboard** (`e2e/desktop-keys.mjs`, new, 1366 px): Ctrl K focuses search; "Atta" finds the item; Enter opens the sale; Escape closes it; the customer search works; Tab shows a visible focus mark; Ctrl B folds the menu.
 
 ## 7. Regression results (final merged code)
@@ -148,6 +149,14 @@ All run on 2026-12-23 on the final code, after a fresh `npm run build`.
 - **Fix:** the one-time warm-up now runs in a `beforeAll` with its own 60 s limit.
 - **Unchanged:** every assertion, and the 5 s limit on each test.
 - **Result:** the next two full runs had 0 failures.
+
+**Rerun after customer editing and its hardening (2026-12-24, fresh build):**
+- Build, typecheck: passed.
+- vitest: **1312 passed, 0 failed, 21 skipped** (30 new tests).
+- **20 browser scripts passed**: all of the above plus the new `customer-edit` (41 checks). API contract: 33 checks.
+- UI audit: 142 notes at 390 px and 2,890 at 7 widths (see section 6).
+- The real-weights voice tests, A1 parity and Python were not rerun; this change does not touch them.
+- Details: [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md).
 
 ### Skipped unit tests (21), and why
 
@@ -188,5 +197,5 @@ Python: `tools/asr/test_indic_frontend.py` passes.
   - "Two answers" on one UPI payment cannot be resolved.
   - Cost of goods is an average.
   - Helpers see no profit even with permission.
-- **Editing a customer:** not in the app.
+- **Editing a customer:** added after this audit (see [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md)). No delete and no merge.
 - **Forecast accuracy:** unknown in a real shop.

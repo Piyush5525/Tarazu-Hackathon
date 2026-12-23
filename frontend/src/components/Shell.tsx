@@ -190,5 +190,5 @@ export default function Shell({ children }: { children: ReactNode }) {
 
 function useReviewCount(rev: number) {
   const lots = useBatchConflicts();
-  return useMemo(() => getCore()?.book.conflicts.filter((c) => c.open).length ?? 0, [rev]) + lots; // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => (getCore()?.book.conflicts.filter((c) => c.open).length ?? 0) + (getCore()?.book.customerConflicts.length ?? 0), [rev]) + lots; // eslint-disable-line react-hooks/exhaustive-deps
 }

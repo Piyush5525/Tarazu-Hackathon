@@ -9,7 +9,7 @@
 //  - reversal undoes every leg of the original once; a second reversal of the same original is preserved and flagged
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
-import { entityDue, entityStock, type Ev, type ProductData, type CustomerData } from "./types";
+import { entityDue, entityStock, type Ev, type ProductData, type CustomerData, type CustomerField } from "./types";
 
 export const covers = (a: Ev, b: Ev) => (a.vv[b.deviceId] ?? 0) >= b.seq;
 export const concurrent = (a: Ev, b: Ev) => a.id !== b.id && !covers(a, b) && !covers(b, a);
@@ -62,6 +62,10 @@ export type Conflict = {
   pair?: [string, string];
 };
 
+/** two phones wrote different values for the same customer field without seeing each other. Both are kept; the owner chooses (a later owner
+ *  edit of that field that has seen every value closes it). The profile shows the last value in the shared order meanwhile, marked. */
+export type FieldConflict = { id: string; customerId: string; field: CustomerField; proposals: { evId: string; by: string; device: string; role: string; value: string | null; at: number }[] };
+
 export type EvStatus = "applied" | "reversed" | "reversal" | "disputed" | "waiting" | "duplicate_reversal" | "info";
 export type Effect = { entity: string; before: number; after: number };
 export type EntityState = { value: number; disputed: boolean; conflictIds: string[] };
@@ -70,7 +74,9 @@ export type Projection = {
   events: Ev[]; // total order
   byId: Map<string, Ev>;
   products: Map<string, ProductData & { savedBy: string }>;
-  customers: Map<string, CustomerData & { savedBy: string }>;
+  customers: Map<string, CustomerData & { savedBy: string; /** fields two phones disagree on, waiting for the owner */ disputedFields?: CustomerField[] }>;
+  /** open customer-profile disagreements (CUSTOMER_EDIT) */
+  customerConflicts: FieldConflict[];
   /** barcode -> productId; null = the code was taken off */
   barcodes: Map<string, string | null>;
   stock: Map<string, EntityState>;
@@ -94,7 +100,11 @@ export function project(input: Iterable<Ev>): Projection {
   const events = sortedEvents([...byId.values()]);
 
   const products = new Map<string, ProductData & { savedBy: string }>();
-  const customers = new Map<string, CustomerData & { savedBy: string }>();
+  const customers = new Map<string, CustomerData & { savedBy: string; disputedFields?: CustomerField[] }>();
+  /** the one save of each customer (key "c:" + id) and each item (key "p:" + id) whose opening balance or opening stock counts: the first in the
+   *  shared order. A repeated "new" save of the same id (an older app, a replayed request) can never add the old balance or the opening stock a
+   *  second time; an import run twice gives new ids, so a different customer or item. Real stock movements are separate entries and all count. */
+  const firstSave = new Map<string, string>();
   const barcodes = new Map<string, string | null>();
   const status = new Map<string, EvStatus>();
   const effects = new Map<string, Effect[]>();
@@ -108,14 +118,47 @@ export function project(input: Iterable<Ev>): Projection {
     const x = e.data;
     if (x.k === "PRODUCT_SAVED") {
       const prev = products.get(x.productId);
-      products.set(x.productId, { ...x, isNew: prev?.isNew ?? x.isNew, openingBase: prev?.openingBase ?? x.openingBase, costPaise: x.costPaise ?? prev?.costPaise, savedBy: who(e) });
+      if (!prev) firstSave.set("p:" + x.productId, e.id);
+      products.set(x.productId, { ...x, isNew: prev ? prev.isNew : x.isNew, openingBase: prev ? prev.openingBase : x.openingBase, costPaise: x.costPaise ?? prev?.costPaise, savedBy: who(e) });
     } else if (x.k === "CUSTOMER_SAVED") {
       const prev = customers.get(x.customerId);
-      customers.set(x.customerId, { ...x, isNew: prev?.isNew ?? x.isNew, openingDuePaise: prev?.openingDuePaise ?? x.openingDuePaise, savedBy: who(e) });
+      if (!prev) firstSave.set("c:" + x.customerId, e.id);
+      customers.set(x.customerId, { ...x, altPhone: prev?.altPhone, address: prev?.address, isNew: prev ? prev.isNew : x.isNew, openingDuePaise: prev ? prev.openingDuePaise : x.openingDuePaise, savedBy: who(e) });
     } else if (x.k === "BARCODE_SET") {
       if (!x.off) barcodes.set(x.code, x.productId);
       else if (barcodes.get(x.code) === x.productId || !barcodes.has(x.code)) barcodes.set(x.code, null); // taking a code off one item never takes it off another
     }
+  }
+
+  // customer profile edits, field by field. Within one field: an edit that has seen the current value(s) replaces them; two values written
+  // without seeing each other stay side by side (a conflict). While one is open only an OWNER edit that has seen them all settles it; a
+  // helper's edit then joins as one more proposal. Edits of a customer this phone does not know yet wait.
+  const customerConflicts: FieldConflict[] = [];
+  {
+    const byCust = new Map<string, Ev[]>();
+    for (const e of events) if (e.data.k === "CUSTOMER_EDIT") { if (!customers.has(e.data.customerId)) { status.set(e.id, "waiting"); continue; } (byCust.get(e.data.customerId) ?? byCust.set(e.data.customerId, []).get(e.data.customerId)!).push(e); }
+    for (const [cid, list] of byCust) {
+      const c = { ...customers.get(cid)! }, disputed: CustomerField[] = [];
+      for (const field of ["name", "phone", "altPhone", "address", "note"] as CustomerField[]) {
+        const val = (e: Ev) => ((e.data as { set: Record<string, string | null> }).set[field] ?? null);
+        let S: Ev[] = [];
+        for (const e of list) {
+          if (!(field in (e.data as { set: object }).set)) continue;
+          const open = new Set(S.map(val)).size > 1;
+          S = !open || e.actorRole === "owner" ? S.filter((a) => !covers(e, a)).concat(e) : S.concat(e);
+        }
+        if (!S.length) continue;
+        const v = val(S[S.length - 1]);
+        if (field === "name") { if (v) c.name = v; } else (c as Record<string, unknown>)[field] = v ?? undefined;
+        if (new Set(S.map(val)).size > 1) {
+          disputed.push(field);
+          customerConflicts.push({ id: hid("cust" + cid + field + S.map((e) => e.id).sort().join()), customerId: cid, field, proposals: S.map((e) => ({ evId: e.id, by: who(e), device: e.deviceName, role: e.actorRole, value: val(e), at: e.at })) });
+        }
+      }
+      if (disputed.length) c.disputedFields = disputed;
+      customers.set(cid, c);
+    }
+    customerConflicts.sort((a, b) => (a.id < b.id ? -1 : 1));
   }
 
   // owner-verified customer aliases: the latest add / remove of each name wins (total order); an alias of an unknown customer is ignored
@@ -148,7 +191,8 @@ export function project(input: Iterable<Ev>): Projection {
     else if (x.k === "BALANCE_SET") push(entityDue(x.customerId), { t: "abs", ev: e, value: x.duePaise });
     else if (x.k === "RESOLUTION") push(x.entity, { t: "res", ev: e, decision: x.decision, value: x.value, resolves: x.resolves });
     else {
-      for (const { entity, d } of deltasOf(e)) push(entity, { t: "delta", ev: e, d });
+      const repeatSave = (x.k === "CUSTOMER_SAVED" && firstSave.get("c:" + x.customerId) !== e.id) || (x.k === "PRODUCT_SAVED" && firstSave.get("p:" + x.productId) !== e.id);
+      if (!repeatSave) for (const { entity, d } of deltasOf(e)) push(entity, { t: "delta", ev: e, d });
       if (!status.has(e.id)) status.set(e.id, "applied");
     }
   }
@@ -200,7 +244,7 @@ export function project(input: Iterable<Ev>): Projection {
 
   conflicts.sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of events) if (!status.has(e.id)) status.set(e.id, "applied");
-  const out: Projection = { events, byId, products, customers, barcodes, stock, due, conflicts, status, effects, reversedBy };
+  const out: Projection = { events, byId, products, customers, customerConflicts, barcodes, stock, due, conflicts, status, effects, reversedBy };
   orders.set(out, entityOrder);
   return out;
 }
@@ -408,7 +452,8 @@ export function fingerprint(p: Projection): string {
   const st = [...p.stock].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v.value}${v.disputed ? "!" : ""}`);
   const du = [...p.due].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v.value}${v.disputed ? "!" : ""}`);
   const cf = p.conflicts.map((c) => `${c.id}:${c.open ? "open" : "done"}:${c.baseValue}`);
-  return JSON.stringify({ st, du, cf, ev: p.events.map((e) => e.id) });
+  const cu = [...p.customers.values()].sort((a, b) => (a.customerId < b.customerId ? -1 : 1)).map((c) => [c.customerId, c.name, c.phone ?? "", c.altPhone ?? "", c.address ?? "", c.note ?? "", (c.aliases ?? []).join("|")].join("/"));
+  return JSON.stringify({ st, du, cf, cu, ccf: p.customerConflicts.map((c) => c.id), ev: p.events.map((e) => e.id) });
 }
 
 /** the comparison form of an alias: NFC, lower case, single spaces, no punctuation. Empty when the text has no letter. */

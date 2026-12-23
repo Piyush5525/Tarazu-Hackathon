@@ -14,6 +14,7 @@ import { project } from "@/core/ledger/project";
 import { ackText, isPub, newIdentity, open as openSealed, seal, sealedText, signText, verifyEvent, type Identity, type Sealed } from "@/core/sync/crypto";
 import type { Ev, Role } from "@/core/ledger/types";
 import { refundProblem } from "@/core/shop/policy";
+import { refProblem } from "@/core/ledger/customer";
 
 type Db = import("node:sqlite").DatabaseSync;
 const sqlite = (process as unknown as { getBuiltinModule(n: string): typeof import("node:sqlite") }).getBuiltinModule("node:sqlite");
@@ -448,6 +449,15 @@ export class Store {
       // returns and refunds: arithmetic, original reference, no second refund of the same sale, helper refund policy (shared with every phone)
       const refundBad = refundProblem(ev, (id) => this.byEventId(shopId, id), this.policyEvents(shopId));
       if (refundBad) { quarantine(a.deviceId, ev, refundBad, ev.seq); setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "rejected", reason: refundBad }); continue; }
+      // a customer and an item are created once; an edit never reaches into another shop; an edit that arrives before its customer is kept
+      // and waits in the book (shared/core/ledger/customer.ts, refProblem)
+      const saved = (kind: string, field: string, id: string, here: boolean) => !!this.db.prepare(`SELECT 1 FROM events WHERE shop_id${here ? "=" : "<>"}? AND kind=? AND json_extract(body,'$.data.${field}')=? LIMIT 1`).get(shopId, kind, id);
+      const custBad = refProblem(ev, {
+        customer: (id) => saved("CUSTOMER_SAVED", "customerId", id, true),
+        product: (id) => saved("PRODUCT_SAVED", "productId", id, true),
+        customerElsewhere: (id) => saved("CUSTOMER_SAVED", "customerId", id, false),
+      });
+      if (custBad) { quarantine(a.deviceId, ev, custBad, ev.seq); setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "rejected", reason: custBad }); continue; }
       const dupOp = this.db.prepare("SELECT 1 FROM events WHERE shop_id=? AND op_id=?").get(shopId, ev.opId);
       if (dupOp) { quarantine(a.deviceId, ev, "operation id reused", ev.seq); setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
       const r = this.db.prepare("INSERT INTO events (shop_id,event_id,op_id,device_id,device_seq,actor_id,kind,body,body_hash,received_at,via) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
@@ -704,7 +714,7 @@ export class Store {
       hasMore: rows.length > lim,
       serverCursor: this.latest(a.shopId),
       deviceLastSeq: last.last_seq,
-      me: { shopId: a.shopId, shopName: a.shopName, role: a.role, memberId: a.memberId, deviceId: a.deviceId },
+      me: { shopId: a.shopId, shopName: a.shopName, role: a.role, memberId: a.memberId, deviceId: a.deviceId, /** what the owner switched off for this person, so the phone can hide those buttons */ denied: a.role === "owner" ? [] : a.denied },
     };
   }
 

@@ -35,13 +35,14 @@ export type AuditIssue = { code: "DUE_MISMATCH" | "STOCK_MISMATCH" | "REFUND_INC
 export function auditAccounts(book: Projection): { issues: AuditIssue[]; checked: { customers: number; products: number; refunds: number }; skipped: { decided: number; disputed: number }; legacyReversals: number } {
   const issues: AuditIssue[] = [], due = new Map<string, number>(), stock = new Map<string, number>(), decided = new Set<string>();
   const live = (id: string) => !book.reversedBy.has(id);
+  const seenCust = new Set<string>(), seenProd = new Set<string>();
   for (const e of book.events) {
     const x = e.data;
     if (x.k === "STOCK_COUNT") decided.add("stock:" + x.productId);
     else if (x.k === "BALANCE_SET") decided.add("due:" + x.customerId);
     else if (x.k === "RESOLUTION") decided.add(x.entity);
-    else if (x.k === "PRODUCT_SAVED") { if (x.isNew && x.openingBase) stock.set(x.productId, (stock.get(x.productId) ?? 0) + x.openingBase); else if (!stock.has(x.productId)) stock.set(x.productId, 0); }
-    else if (x.k === "CUSTOMER_SAVED") { if (x.isNew && x.openingDuePaise) due.set(x.customerId, (due.get(x.customerId) ?? 0) + x.openingDuePaise); else if (!due.has(x.customerId)) due.set(x.customerId, 0); }
+    else if (x.k === "PRODUCT_SAVED") { if (seenProd.has(x.productId)) continue; seenProd.add(x.productId); if (x.isNew && x.openingBase) stock.set(x.productId, (stock.get(x.productId) ?? 0) + x.openingBase); else if (!stock.has(x.productId)) stock.set(x.productId, 0); }
+    else if (x.k === "CUSTOMER_SAVED") { if (seenCust.has(x.customerId)) continue; seenCust.add(x.customerId); if (x.isNew && x.openingDuePaise) due.set(x.customerId, (due.get(x.customerId) ?? 0) + x.openingDuePaise); else if (!due.has(x.customerId)) due.set(x.customerId, 0); } // the opening balance counts from the first save only
     else if (!live(e.id)) continue;
     else if (x.k === "SALE") {
       if (x.paidPaise > x.totalPaise) issues.push({ code: "SALE_PAID_OVER_TOTAL", entity: e.id, expected: x.totalPaise, got: x.paidPaise });

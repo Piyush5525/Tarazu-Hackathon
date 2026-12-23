@@ -4,6 +4,7 @@ import { permissionCheck } from "./permissions";
 import type { Ev, Role } from "./types";
 import { canSee, type Policy } from "./permissions";
 import { cleanBarcode } from "./barcode";
+import { CUSTOMER_FIELDS, FIELD_MAX, editSetProblem } from "./customer";
 
 const int = z.number().int().safe();
 const nn = int.min(0).max(1_000_000_000_000);
@@ -24,8 +25,19 @@ const product = z.object({
   categoryId: id.optional(), variantOf: id.optional(), variantLabel: opt(40),
   category: opt(40), shelfLifeDays: int.min(1).max(3650).optional(), expiryTracked: z.boolean().optional(),
 }).strict();
-const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS", "POLICY_SET", "PAY_RECONCILE", "CUSTOMER_ALIAS"] as const;
+const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS", "POLICY_SET", "PAY_RECONCILE", "CUSTOMER_ALIAS", "CUSTOMER_EDIT"] as const;
 const pline = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), unit: opt(20), unitQty: int.min(1).max(1_000_000).optional(), lineCostPaise: nn.optional() }).strict();
+
+// customer profile values: `set` must already be in the stored form (customer.ts); `was` is what the author saw, possibly an old free-text value
+const custVals = (strictName: boolean) => z.object({
+  name: (strictName ? z.string().max(FIELD_MAX.name) : z.string().max(FIELD_MAX.name).nullable()).optional(),
+  phone: z.string().max(FIELD_MAX.phone).nullable().optional(), altPhone: z.string().max(FIELD_MAX.altPhone).nullable().optional(),
+  address: z.string().max(FIELD_MAX.address).nullable().optional(), note: z.string().max(FIELD_MAX.note).nullable().optional(),
+}).strict();
+const customerEdit = z.object({ k: z.literal("CUSTOMER_EDIT"), ver: z.literal(1), customerId: id, set: custVals(true), was: custVals(false) }).strict()
+  .superRefine((d, ctx) => { const p = editSetProblem(d.set); if (p) ctx.addIssue({ code: "custom", message: p }); })
+  .refine((d) => Object.keys(d.was).every((k) => k in d.set) && Object.keys(d.set).every((k) => k in d.was), "every changed field says what it was before")
+  .refine((d) => Object.keys(d.set).every((k) => (CUSTOMER_FIELDS as readonly string[]).includes(k)), "only profile fields can be edited");
 
 const payInfo = z.object({ method: z.enum(["cash", "upi", "udhaar"]), source: z.enum(["shopkeeper_attested", "customer_screen_seen", "app_notification_seen", "bank_statement"]).optional(), ref: opt(60) }).strict()
   .refine((p) => p.method !== "upi" || !!p.source, "a UPI payment needs to say who confirmed it")
@@ -70,6 +82,7 @@ export const DataSchema = z.discriminatedUnion("k", [
   z.object({ k: z.literal("BATCH_RESERVE"), productId: id, batchId: bid, qty: int.min(-1_000_000_000).max(1_000_000_000).refine((n) => n !== 0), ref: opt(60) }).strict(),
   z.object({ k: z.literal("POLICY_SET"), helperRefund: z.object({ enabled: z.boolean(), maxPaise: nn }).strict().refine((r) => r.enabled || r.maxPaise === 0, "a disabled policy has no limit") }).strict(),
   z.object({ k: z.literal("CUSTOMER_ALIAS"), customerId: id, alias: str(40), op: z.enum(["add", "remove"]) }).strict(),
+  customerEdit,
   z.object({ k: z.literal("PAY_RECONCILE"), targetId: z.string().min(8).max(64), status: z.enum(["matched", "failed"]), ref: opt(60), note: opt(120) }).strict(),
   z.object({ k: z.literal("BATCH_STATUS"), productId: id, batchId: bid, status: z.enum(["available", "quarantined", "damaged", "written_off"]) }).strict(),
 ]);
@@ -95,6 +108,7 @@ export function allowed(role: Role, ev: Ev, denied: readonly string[] = []): str
   if (d.k === "RESOLUTION" && role !== "owner") return "only the owner can decide a dispute";
   if (d.k === "POLICY_SET" && role !== "owner") return "only the owner can change shop rules";
   if (d.k === "CUSTOMER_ALIAS" && role !== "owner") return "only the owner can add or remove a customer alias";
+  if (d.k === "CUSTOMER_EDIT" && role !== "owner" && denied.includes("view_customers")) return "this person may not see customers, so cannot edit them";
   if (d.k === "PAY_RECONCILE" && role !== "owner") return "only the owner can reconcile payments";
   if (d.k === "BATCH_OPEN" && role !== "owner") return "only the owner can open lots from existing stock";
   if (role === "helper") {
@@ -124,7 +138,7 @@ export function redactFor(role: Role, ev: Ev): Ev {
 export function viewFor(role: Role, policy: Policy, ev: Ev): Ev | null {
   if (role === "owner") return ev;
   const k = ev.data.k;
-  if (!canSee(role, policy, "view_customers") && (k === "CUSTOMER_SAVED" || k === "CUSTOMER_ALIAS")) return null;
+  if (!canSee(role, policy, "view_customers") && (k === "CUSTOMER_SAVED" || k === "CUSTOMER_ALIAS" || k === "CUSTOMER_EDIT")) return null;
   if (!canSee(role, policy, "view_balances") && (k === "CREDIT_GIVEN" || k === "PAYMENT" || k === "BALANCE_SET" || k === "PAY_RECONCILE" || (k === "RESOLUTION" && ev.data.entity.startsWith("due:")))) return null;
   if (!canSee(role, policy, "view_inventory") && (k === "STOCK_COUNT" || k === "STOCK_ADJUST" || k === "STOCK_IN" || k === "PURCHASE" || k === "SUPPLIER_SAVED" || k === "UNIT_CONVERSION" || k === "BATCH_OPEN" || k === "BATCH_DATE_SET" || k === "BATCH_RESERVE" || k === "BATCH_STATUS" || (k === "RESOLUTION" && ev.data.entity.startsWith("stock:")))) return null;
   return canSee(role, policy, "view_costs") ? ev : redactFor(role, ev);

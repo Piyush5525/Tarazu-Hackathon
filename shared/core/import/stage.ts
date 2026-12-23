@@ -163,8 +163,9 @@ function stageDues(ctx: Ctx, get: (i: number) => string, c: Cols, rowId: string)
   if (paise === 0) why.push("zero_due");
   if (neg) why.push("negative_due");
   const phone = get(c.phone);
-  const customerId = "c_" + h16(`${ctx.batch}|${sk}|${phone}`);
   const n = rowId.split(":").pop();
+  // one customer per row: two rows with the same name and no phone may be two different people, and two customers are never merged
+  const customerId = "c_" + h16(`${ctx.batch}|${sk}|${phone}|${n}`);
   return {
     status: why.length ? "uncertain" : "valid", why, label,
     plan: [{ opId: `imp:${ctx.batch}:${ctx.sheet}:${n}:0`, data: { k: "CUSTOMER_SAVED", customerId, name, phone: phone || undefined, isNew: true, openingDuePaise: label.amountPaise || undefined } }],
