@@ -1,4 +1,4 @@
-// UI sweep: every route + every counter flow, en/hi/bn, 390px. Reports overflow, tiny targets, clipped text, glitch strings, console errors, untranslated text.
+// UI sweep: every route + every counter flow, en/hi/bn, 390px (or each width in AUDIT_WIDTHS, e.g. "320,360,390,412,768,1366,1920"). Reports overflow, tiny targets, clipped text, glitch strings, console errors, untranslated text.
 import fs from "node:fs";
 import { btn, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
 const OUT = process.env.AUDIT_OUT || "docs/screenshots/audit"; fs.mkdirSync(OUT, { recursive: true });
@@ -50,7 +50,7 @@ try {
       }
       return out;
     });
-    ctxName = label;
+    label = tag(label); ctxName = label;
     if (r.over > 1) note("overflow-x", `${label}: ${r.over}px`);
     for (const s of new Set(r.small)) note("small-target", `${label}: ${s}`);
     for (const s of new Set(r.clip)) note("clipped", `${label}: ${s}`);
@@ -59,6 +59,9 @@ try {
     await page.screenshot({ path: `${OUT}/${label.replace(/[^a-z0-9]+/gi, "_")}.png` });
   };
   const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
+  const widths = (process.env.AUDIT_WIDTHS || "390").split(",").map(Number), tag = (l) => (widths.length > 1 ? `${W}px:` : "") + l;
+  let W = 390;
+  for (W of widths) { await page.setViewportSize({ width: W, height: W >= 1024 ? 900 : 800 });
   for (const lang of ["en", "hi", "bn"]) {
     await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
     for (const route of ["/", "/counter", "/stock", "/customers", "/history", "/review", "/owner", "/devices", "/insights", "/scan", "/import", "/stock/batches", "/owner/upi"]) {
@@ -88,6 +91,7 @@ try {
     await page.goto(BASE + "/counter"); await sleep(500);
     await page.getByRole("button", { name: "Tara", exact: true }).click().catch(() => note("flow", `${lang}: Tara button`)); await sleep(500); await check(`${lang}_tara`);
     await page.keyboard.press("Escape");
+  }
   }
   console.log(`\nAUDIT: ${issues.length} issues`);
   const by = {}; for (const i of issues) (by[i.k] ||= []).push(i.m);

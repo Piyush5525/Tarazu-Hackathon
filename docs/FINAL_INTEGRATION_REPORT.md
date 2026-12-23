@@ -117,7 +117,7 @@ The `ml/` folder (Tara model evaluation and the suspended handwriting scaffoldin
    - two Android phones on a hotspot: install, camera scan, offline, reconnect;
    - the HTTPS certificate flow.
 
-   Checklist: `docs/two-phone-checklist.md`.
+   Checklist: `docs/PHYSICAL_DEVICE_CHECKLIST.md`.
 2. **Voice:** choose and licence an offline speech model, install it, and run `npm run eval:asr` on real recordings before enabling voice.
 3. **Screens:** batch and expiry entry, part returns, UPI checking and the profit report are built. See `docs/FRONTEND_COMPLETION_REPORT.md`.
 4. **Bengali:** writes are refused until reviewed, and no native speaker has checked the strings.

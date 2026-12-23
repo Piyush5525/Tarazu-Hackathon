@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { CameraController, type CameraAdapter } from "@/core/shop/camera";
 import { checkDigit, expandUpcE, hasValidCheckDigit, normaliseGtin, symbologyOf } from "@/core/shop/gtin";
 import { GS, interpretText, parseDigitalLink, parseElementString, toDateRecs } from "@/core/shop/gs1";
@@ -76,6 +76,9 @@ describe("GS1 element strings and Digital Link (parse only)", () => {
 });
 
 describe("decoding generated barcodes (offline, bundled decoder)", () => {
+  // One-time WebAssembly compile of the barcode writer and reader, outside the per-test 5 s limit: under the full parallel suite it
+  // could take longer than 5 s on its own and time out the first case. No assertion depends on this warm-up.
+  beforeAll(async () => { await new Scanner(engine()).scanFrame(await frameOf("EAN-13", "8901491002905")); }, 60_000);
   const cases: [string, string, string][] = [["EAN-13", "8901491002905", "08901491002905"], ["EAN-8", "12345670", "00000012345670"], ["UPC-A", "012345678905", "00012345678905"], ["UPC-E", "01234565", "00012345000065"]];
   for (const [fmt, text, g14] of cases) it(`${fmt} ${text}`, async () => {
     const sc = new Scanner(engine()); const out = await sc.scanFrame(await frameOf(fmt, text));

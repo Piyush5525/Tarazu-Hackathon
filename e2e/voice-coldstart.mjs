@@ -63,11 +63,6 @@ async function speak(page) {
     if (await box.count()) return { heard: await box.inputValue(), ms: Date.now() - t0 }; }
   return { heard: null, problem: (await panel(page).innerText()).replace(/\s+/g, " ").slice(-300) };
 }
-async function typedTaraWorks(page) {
-  await page.goto(BASE + "/counter"); await openTara(page);
-  await page.getByRole("textbox", { name: "Tara" }).fill("sold 2 packets of Maggi for cash"); await page.getByRole("button", { name: "send" }).click();
-  await panel(page).getByText(/Is this right\?/).waitFor({ timeout: 20000 }); await panel(page).getByRole("button", { name: /^No$/ }).click(); await page.keyboard.press("Escape");
-}
 /** the typed Tara fallback in full, for a voice failure state: Tara opens; a typed read is answered from the ledger; a typed sale gives a
  *  preview; nothing is saved while the preview waits, nor after No; stock and sales are unchanged; every request stays on this shop's own
  *  server and none goes to a model or a speech service. Returns the stock answer so callers can compare across states. */
@@ -177,7 +172,7 @@ if (!failed) {
     server.stop(); await sleep(800);
     await page.goto(BASE + "/devices").catch(() => {}); // the service worker serves the page
     await page.getByText(/Cannot reach the shop computer/).waitFor({ timeout: 20000 }); console.log("  ok  server unreachable: clear message");
-    await typedTaraWorks(page); console.log("  ok  typing to Tara works with the server down");
+    await typedFallback(page, ctx, "server unreachable"); console.log("  ok  server unreachable: typed Tara read, preview, no write, ledger unchanged, no cloud");
     await server.restart();
 
     // interrupted install, then resume from where it stopped
@@ -200,7 +195,7 @@ if (!failed) {
     // a damaged model file (same size): found by Check files; pressing the microphone gives a clear message and stops; typing works
     await page.reload(); console.log("  " + await opfs(page, "damage", `packs/${PACK}/model.onnx`));
     await page.goto(BASE + "/devices"); expectEq("damaged file found by Check files", await checkFiles(page), "Some files are damaged. Delete and install again.");
-    await card(page).getByText("Damaged").waitFor(); await typedTaraWorks(page); console.log("  ok  damaged pack: typing still works");
+    await card(page).getByText("Damaged").waitFor(); await typedFallback(page, ctx, "damaged model"); console.log("  ok  damaged model: typed Tara read, preview, no write, ledger unchanged, no cloud");
     // delete + reinstall
     await page.goto(BASE + "/devices"); await card(page).getByRole("button", { name: "Delete" }).click(); await card(page).getByRole("button", { name: /^Install$/ }).waitFor({ timeout: 30000 });
     await page.goto(BASE + "/counter"); await openTara(page); expectEq("deleted pack: no microphone offered", await panel(page).getByRole("button", { name: "Speak" }).count(), 0); await page.keyboard.press("Escape");
@@ -220,7 +215,7 @@ if (!failed) {
     await page.reload(); await opfs(page, "remove", "packs"); await opfs(page, "remove", "installed.json").catch(() => {});
     await page.goto(BASE + "/devices"); await card(page).getByRole("button", { name: /^Install$/ }).waitFor({ timeout: 30000 }); console.log("  ok  evicted storage: the pack shows as not installed, Install is offered again");
     await page.goto(BASE + "/counter"); await openTara(page); await panel(page).getByText(/Voice needs an offline voice pack/).waitFor({ timeout: 15000 }); await page.keyboard.press("Escape");
-    await typedTaraWorks(page); console.log("  ok  evicted storage: typing still works");
+    await typedFallback(page, ctx, "evicted storage"); console.log("  ok  evicted storage: typed Tara read, preview, no write, ledger unchanged, no cloud");
 
     // a pack built for another ONNX Runtime Web version: refused at load with a clear message (files hard-linked, not copied)
     const src = path.join(PACKS, PACK), dst = path.join(linkDir, "indicconformer-hi-int8@2"); fs.mkdirSync(dst, { recursive: true });
@@ -238,7 +233,7 @@ if (!failed) {
       expectEq("a pack for another runtime version gives no transcript", await panel(page).locator("[data-voice-review]").count(), 0);
       expectEq("version mismatch: the recording has stopped (no Stop button)", await panel(page).getByRole("button", { name: "Stop" }).count(), 0);
       console.log("  ok  runtime version mismatch: refused at load, clear message, recording stopped");
-      await typedTaraWorks(page); console.log("  ok  version mismatch: typing still works");
+      await typedFallback(page, ctx, "version mismatch"); console.log("  ok  version mismatch: typed Tara read, preview, no write, ledger unchanged, no cloud");
     } finally { s2.stop(); }
   } catch (e) {
     failed = true; console.error("\nVOICE FAILURE CASES FAILED:", e.message);
