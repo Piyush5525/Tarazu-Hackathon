@@ -260,7 +260,7 @@ Every case checks the ledger event count is unchanged before Yes.
    - the person corrected the words, Tara previewed, nothing was saved before Yes, and Yes saved once.
 4. **Request check:** while offline, nothing failed except network-first page fetches answered from the cache, the pack index and sync. **No app or engine file failed, and the `ort-wasm` file was never requested.**
 5. **Persistence:** the browser was closed and opened again, still offline. The sale is in History, the pack is still installed, and voice works again.
-6. **Failure cases** (fresh phone; typing to Tara checked to work in each):
+6. **Failure cases** (fresh phone; typing to Tara was checked after: server unreachable, damaged model, evicted storage, version mismatch; it was not separately checked after the cut download, the missing engine file, or delete and reinstall):
    - **Server unreachable:** a clear message.
    - **Connection cut mid-download:** a clear message, then **Continue download** resumed from byte 16,777,216 (not 0); files correct.
    - **Damaged model file:** found by Check files; Delete + Install works.
