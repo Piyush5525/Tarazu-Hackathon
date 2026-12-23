@@ -12,7 +12,7 @@ async function makeImage(lines, name, font = FONT, size = 54, rot = 0) {
 try {
   const { page } = await phone(browser, "scan");
   await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   for (const [n, r, c] of [["Maggi", "10", "100"], ["Biscuit", "5", "50"], ["Chai Patti", "20", "30"]]) {
     await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
     await page.getByLabel("Item name").fill(n); await page.getByLabel(/Selling price/).fill(r); await page.getByLabel(/How many do you have now/).fill(c); await btn(page, /Save item/).click(); await page.getByText(new RegExp(c + " ")).first().waitFor();

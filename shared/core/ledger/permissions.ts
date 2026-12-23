@@ -18,7 +18,7 @@ export const OWNER_ONLY = ["resolve_disputes", "pay_suppliers", "manage_people_a
 const NEEDS: Record<EventKind, Permission | null> = {
   SALE: "sell", STOCK_IN: "stock_in", STOCK_ADJUST: "stock_adjust", STOCK_COUNT: "stock_count", CREDIT_GIVEN: "give_credit", PAYMENT: "receive_payment",
   BALANCE_SET: "set_balance", REVERSAL: "reverse", PRODUCT_SAVED: "edit_product", CUSTOMER_SAVED: "edit_customer", RESOLUTION: null,
-  SUPPLIER_SAVED: "edit_supplier", PURCHASE: "record_purchase", SUPPLIER_PAYMENT: null, CATEGORY_SAVED: "edit_product", UNIT_CONVERSION: "edit_product", WITHHELD: null,
+  SUPPLIER_SAVED: "edit_supplier", PURCHASE: "record_purchase", SUPPLIER_PAYMENT: null, CATEGORY_SAVED: "edit_product", UNIT_CONVERSION: "edit_product", BARCODE_SET: "edit_product", WITHHELD: null,
 };
 export const permissionFor = (k: EventKind): Permission | null => NEEDS[k];
 export const isPermission = (s: unknown): s is Permission => typeof s === "string" && (PERMISSIONS as readonly string[]).includes(s);

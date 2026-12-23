@@ -8,7 +8,7 @@ try {
   await ctx.addInitScript(() => { try { const f = sessionStorage.getItem("force-lang"); if (f) localStorage.setItem("tarazu-lang", f); } catch {} });
   page.on("console", (m) => { if (m.type() === "error") console.log("  console error:", m.text().slice(0, 150)); });
   await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
   await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
   await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await page.getByText(/Ramesh/).first().waitFor();

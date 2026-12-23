@@ -1,0 +1,32 @@
+// Barcodes. A code belongs to one item: linking is its own small entry (BARCODE_SET), so two phones working offline can each link
+// codes without touching an item's price or name. If both link the same code to different items, the later entry wins on every phone.
+import type { Projection } from "./project";
+
+/** What may be stored: the digits printed on a packet, or a shop's own letters-and-digits label. */
+export const BARCODE_RE = /^[0-9A-Za-z][0-9A-Za-z._/+$%-]{3,47}$/;
+
+/** One spelling for one code: no spaces, and a 12-digit UPC is written as the 13-digit EAN it stands for. null = not a barcode. */
+export function cleanBarcode(raw: string): string | null {
+  const s = raw.replace(/\s+/g, "").trim();
+  const c = /^\d{12}$/.test(s) ? "0" + s : s;
+  return BARCODE_RE.test(c) ? c : null;
+}
+
+/** The item a scanned code stands for. Linked codes come first; then the "Code" of an item that came in from Excel, if only one item has it. */
+export function findByBarcode(book: Projection, raw: string): string | undefined {
+  const c = cleanBarcode(raw);
+  if (!c) return undefined;
+  const hit = book.barcodes.get(c);
+  if (hit && book.products.has(hit)) return hit;
+  if (hit === null) return undefined; // taken off on purpose: do not fall back to the Excel code
+  const same = [...book.products.values()].filter((p) => p.sku && cleanBarcode(p.sku)?.toLowerCase() === c.toLowerCase());
+  return same.length === 1 ? same[0].productId : undefined;
+}
+
+/** Every code that opens this item. */
+export function barcodesOf(book: Projection, productId: string): string[] {
+  const out = [...book.barcodes].filter(([, id]) => id === productId).map(([c]) => c);
+  const own = book.products.get(productId)?.sku, c = own ? cleanBarcode(own) : null;
+  if (c && /^\d{8,14}$/.test(c) && !out.includes(c) && findByBarcode(book, c) === productId) out.push(c);
+  return out;
+}

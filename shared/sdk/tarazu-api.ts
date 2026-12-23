@@ -54,7 +54,7 @@ export class TarazuApi {
   // read models (each one respects what this person may see)
   summary(fromDay?: string, toDay?: string) { const q = [fromDay ? `from=${fromDay}` : "", toDay ? `to=${toDay}` : ""].filter(Boolean).join("&"); return this.call<{ cursor: number; days: Record<string, number | string>[]; totals: { salesPaise: number; cashPaise: number; creditPaise: number; bills: number; paymentsPaise: number; paymentCount: number } }>("GET", "/api/v1/summary" + (q ? "?" + q : "")); }
   customers() { return this.call<{ customers: { customerId: string; name: string; phone?: string; duePaise: number | null; disputed: boolean | null }[] }>("GET", "/api/v1/customers"); }
-  inventory() { return this.call<{ products: { productId: string; name: string; baseUnit: string; ratePaise: number; rateBase: number; stockBase: number; disputed: boolean; lowStockBase: number; categoryId?: string; variantOf?: string; costPaise: number | null }[] }>("GET", "/api/v1/inventory"); }
+  inventory() { return this.call<{ products: { productId: string; name: string; baseUnit: string; ratePaise: number; rateBase: number; stockBase: number; disputed: boolean; lowStockBase: number; categoryId?: string; variantOf?: string; barcodes: string[]; costPaise: number | null }[] }>("GET", "/api/v1/inventory"); }
   catalog() { return this.call<import("../core/ledger/catalog").Catalog>("GET", "/api/v1/catalog"); }
   exportRecords() { return this.call<{ shopId: string; count: number; cursor: number; events: Ev[] }>("GET", "/api/v1/export"); }
   // real time

@@ -1,67 +1,74 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import WhatChanged from "@/components/retail/WhatChanged";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
-import { insights } from "@/core/ledger/insights";
-import { Reveal, Scene3D } from "@/components/motion";
-import { Banknote, BookUser, PackagePlus, ShoppingBag, TriangleAlert, ScanLine } from "lucide-react";
+import { Reveal } from "@/components/motion";
+import { Band, useWide } from "@/components/tarazu/Hero";
+import { Banknote, BookUser, ChevronRight, PackagePlus, ShoppingBag } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useShop } from "@/core/ledger/client";
+import { describe } from "@/core/ledger/describe";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 
+const DeskHome = dynamic(() => import("@/components/desk/Home"), { ssr: false, loading: () => null });
+
 export default function Counter() {
-  const t = useT(), book = useBook(), phase = useShop((s) => s.phase), router = useRouter(), { money, lang } = useFmt(), open = useTxn((s) => s.open);
+  const wide = useWide();
+  const t = useT(), book = useBook(), phase = useShop((s) => s.phase), router = useRouter(), { money, nd, lang } = useFmt(), open = useTxn((s) => s.open);
   useEffect(() => { if (phase === "unpaired") router.replace("/"); }, [phase, router]);
-  const today = useMemo(() => (book ? insights(book, Date.now()).today : null), [book]);
-  if (!book) return null;
-  const A: { kind: TxnKind; icon: typeof Banknote; en: string; hi: string; bn: string; cls: string }[] = [
-    { kind: "sale", icon: ShoppingBag, en: "Sale", hi: "बेचा", bn: "বিক্রি", cls: "btn-yes" },
-    { kind: "stockin", icon: PackagePlus, en: "Stock in", hi: "माल आया", bn: "মাল এলো", cls: "btn-ink" },
-    { kind: "credit", icon: BookUser, en: "Gave credit", hi: "उधार दिया", bn: "বাকি দিলাম", cls: "btn-gold" },
-    { kind: "payment", icon: Banknote, en: "Payment received", hi: "पैसे मिले", bn: "টাকা পেলাম", cls: "btn-ghost" },
+  const day = useMemo(() => { // same rule as the Report page: today's sales that still stand
+    if (!book) return null;
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    let paise = 0, cash = 0, bills = 0;
+    for (const e of book.events) if (e.data.k === "SALE" && e.at >= d.getTime() && book.status.get(e.id) === "applied") { paise += e.data.totalPaise; cash += e.data.paidPaise; bills++; }
+    return { paise, cash, bills };
+  }, [book]);
+  if (!book || !day) return null;
+  if (wide) return <DeskHome />; // computers get the wide first screen
+  const A: { kind: TxnKind; icon: typeof Banknote; en: string; hi: string; bn: string }[] = [
+    { kind: "sale", icon: ShoppingBag, en: "Sale", hi: "बेचा", bn: "বিক্রি" },
+    { kind: "stockin", icon: PackagePlus, en: "Stock in", hi: "माल आया", bn: "মাল এলো" },
+    { kind: "credit", icon: BookUser, en: "Gave credit", hi: "उधार दिया", bn: "বাকি দিলাম" },
+    { kind: "payment", icon: Banknote, en: "Payment received", hi: "पैसे मिले", bn: "টাকা পেলাম" },
   ];
-  const openN = book.conflicts.filter((c) => c.open).length;
-  const recentC: string[] = [], recentP: string[] = [];
-  for (const e of [...book.events].reverse()) {
+  const conflicts = book.conflicts.filter((c) => c.open), openN = conflicts.length, one = conflicts[0];
+  const counted = openN === 1 && one.kind === "value" && one.entity.startsWith("stock:") && one.proposals.length === 2 ? productName(book.products.get(one.entity.slice(6)), lang) : null;
+  const recentC: string[] = [], recentP: string[] = [], latest = [...book.events].reverse();
+  for (const e of latest) {
     const d = e.data;
     if ((d.k === "SALE" || d.k === "PAYMENT" || d.k === "CREDIT_GIVEN") && d.customerId && !recentC.includes(d.customerId) && recentC.length < 6) recentC.push(d.customerId);
     if (d.k === "SALE") for (const l of d.lines) if (!recentP.includes(l.productId) && recentP.length < 6) recentP.push(l.productId);
   }
+  const rows = latest.filter((e) => ["SALE", "PAYMENT", "CREDIT_GIVEN", "STOCK_IN", "STOCK_COUNT", "STOCK_ADJUST"].includes(e.data.k)).slice(0, 4);
+  const when = (at: number) => nd(new Date(at).toLocaleString("en-IN", new Date(at).toDateString() === new Date().toDateString() ? { hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }));
+  const n = nd(String(day.bills));
   return (
-    <div className="mx-auto grid max-w-3xl gap-4">
+    <div className="tz-counter mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
+      <Band tone="counter" title={t({ en: "Sold today", hi: "आज की बिक्री", bn: "আজকের বিক্রি" })} big={money(day.paise)}
+        sub={t({ en: `${n} ${day.bills === 1 ? "sale" : "sales"}, ${money(day.cash)} in cash`, hi: `${n} बिक्री, ${money(day.cash)} नकद`, bn: `${n}টি বিক্রি, ${money(day.cash)} নগদ` })}
+        facts={[{ label: t({ en: "In cash", hi: "नकद", bn: "নগদ" }), value: money(day.cash) }, { label: t({ en: "On udhaar", hi: "उधार पर", bn: "বাকিতে" }), value: money(day.paise - day.cash) }, { label: t({ en: "Sales", hi: "बिक्री", bn: "বিক্রি" }), value: n }]}
+        mini={t({ en: `${money(day.paise)} today`, hi: `आज ${money(day.paise)}`, bn: `আজ ${money(day.paise)}` })} />
       <WhatChanged />
-      {openN > 0 && <Link href="/review" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-terracotta/50 bg-terracotta/10 px-4 font-bold text-terracotta"><TriangleAlert size={24} />{t({ en: `${openN} entries need the owner's decision`, hi: `${openN} एंट्री पर मालिक का फ़ैसला बाकी है`, bn: `${openN}টি এন্ট্রিতে মালিকের সিদ্ধান্ত বাকি` })}</Link>}
-      <motion.section className="card overflow-hidden px-4 pb-1 pt-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 240, damping: 28 }}>
-        <div className="flex items-start gap-3">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-3">{t({ en: "Today", hi: "आज", bn: "আজ" })}</p>
-            <p className="num gold-text text-4xl font-bold leading-tight">{money(today?.paise ?? 0)}</p>
-            <p className="text-sm font-bold text-ink-2">{t({ en: `${today?.bills ?? 0} sales today`, hi: `आज ${today?.bills ?? 0} बिक्री`, bn: `আজ ${today?.bills ?? 0}টি বিক্রি` })}</p>
-          </div>
-          <Link href="/insights" className="chip chip-gold ml-auto min-h-11">{t({ en: "Report", hi: "रिपोर्ट", bn: "রিপোর্ট" })}</Link>
-        </div>
-        <div className="-mx-4 mt-1 bg-gradient-to-b from-transparent to-ivory-2/60"><Scene3D kind="scale" height={170} /></div>
-      </motion.section>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="tz-tiles grid grid-cols-2 gap-3 lg:grid-cols-4">
         {A.map((a, i) => (
-          <motion.button key={a.kind} onClick={() => open(a.kind)} className={`btn ${a.cls} sheen flex-col !min-h-[132px] gap-2 !rounded-3xl text-xl sm:!min-h-[160px] sm:text-2xl`} data-tara={a.kind}
-            initial={{ opacity: 0, y: 22, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.08 + i * 0.05 }}
-            whileHover={{ y: -3 }} whileTap={{ y: 4, scale: 0.97 }} style={{ transformPerspective: 700 }}>
-            <a.icon size={44} strokeWidth={2.2} /><span className="text-center leading-tight">{a[lang]}</span>{lang !== "en" && <span className="text-sm font-semibold opacity-70">{a.en}</span>}
-          </motion.button>
+          <button key={a.kind} type="button" onClick={() => open(a.kind)} className="tz-tile" data-tara={a.kind} data-main={i === 0 || undefined}><a.icon size={28} strokeWidth={1.8} /><span>{a[lang]}</span></button>
         ))}
       </div>
-      <Reveal><Link href="/scan" className="glass flex min-h-16 items-center gap-3 !border-2 !border-dashed !border-gold px-5 text-lg font-bold text-gold-deep active:scale-[0.99]"><ScanLine size={30} /><span className="flex-1">{t({ en: "Scan a paper page", hi: "कागज़ का पन्ना स्कैन करो", bn: "কাগজের পাতা স্ক্যান করো" })}<span className="block text-sm font-semibold text-ink-3">{t({ en: "Photo of your written list goes into the book", hi: "लिखी सूची की फ़ोटो से बही में चढ़ाओ", bn: "লেখা তালিকার ছবি থেকে খাতায় তোলো" })}</span></span></Link></Reveal>
-      {recentC.length > 0 && <Reveal as="section"><h2 className="mb-2 text-lg font-semibold">{t({ en: "Recent customers", hi: "हाल के ग्राहक", bn: "সাম্প্রতিক গ্রাহক" })}</h2>
-        <div className="scroll-x flex gap-2 pb-1">{recentC.map((id) => { const c = book.customers.get(id), due = book.due.get(id)?.value ?? 0; return c && (
-          <button key={id} onClick={() => open("payment", { customerId: id })} className="glass min-h-16 shrink-0 !rounded-2xl px-4 text-left"><span className="block font-bold">{c.name}</span><span className={`num text-sm ${due > 0 ? "text-bahi" : "text-ink-3"}`}>{due > 0 ? money(due) : "—"}</span></button>); })}</div></Reveal>}
-      {recentP.length > 0 && <Reveal as="section"><h2 className="mb-2 text-lg font-semibold">{t({ en: "Favourite items", hi: "ज़्यादा बिकने वाला माल", bn: "বেশি বিক্রি হওয়া মাল" })}</h2>
-        <div className="scroll-x flex gap-2 pb-1">{recentP.map((id) => <button key={id} onClick={() => open("sale", { lines: [] , customerId: undefined })} className="glass min-h-14 shrink-0 !rounded-full px-5 font-bold">{productName(book.products.get(id), lang)}</button>)}</div></Reveal>}
-      {book.products.size === 0 && <p className="rounded-2xl bg-ivory-2 p-4 text-lg">{t({ en: "Start by adding your items in Stock, then sell.", hi: "पहले “माल” में अपना सामान जोड़ो, फिर बेचो।", bn: "আগে “মাল”-এ জিনিস যোগ করো, তারপর বিক্রি করো।" })}</p>}
+      {openN > 0 && <Link href="/review" className="tz-note"><span className="flex-1">{counted ? t({ en: `Two counts for ${counted}`, hi: `${counted} की दो गिनतियाँ`, bn: `${counted}-এর দুটো গোনা` }) : t({ en: `${openN} ${openN === 1 ? "entry needs" : "entries need"} the owner's decision`, hi: `${nd(String(openN))} एंट्री पर मालिक का फ़ैसला बाकी है`, bn: `${nd(String(openN))}টি এন্ট্রিতে মালিকের সিদ্ধান্ত বাকি` })}
+        <span className="block text-sm font-normal text-[#5a4a20]">{t({ en: "Open to check it", hi: "जाँचने के लिए खोलो", bn: "দেখতে খোলো" })}</span></span><ChevronRight size={20} /></Link>}
+      {rows.length > 0 && <section className="tz-latest"><h2 className="mb-2 px-1 text-base">{t({ en: "Latest entries", hi: "ताज़ा एंट्री", bn: "সাম্প্রতিক এন্ট্রি" })}</h2>
+        <div className="card divide-y divide-[#102c23]/10 px-[18px] py-1">{rows.map((e) => { const d = describe(e, book, lang, nd), x = e.data, paise = x.k === "SALE" ? x.totalPaise : x.k === "PAYMENT" || x.k === "CREDIT_GIVEN" ? x.amountPaise : null; return (
+          <div key={e.id} className={`flex items-baseline gap-3 py-3 ${book.reversedBy.has(e.id) ? "line-through opacity-50" : ""}`}><span className="min-w-0 flex-1 leading-snug">{d.title}<span className="block text-sm text-ink-3">{[when(e.at), d.detail].filter(Boolean).join(" · ")}</span></span>{paise !== null && <strong className="num shrink-0">{money(paise)}</strong>}</div>); })}</div></section>}
+      {recentC.length > 0 && <Reveal as="section"><h2 className="mb-2 px-1 text-base">{t({ en: "Recent customers", hi: "हाल के ग्राहक", bn: "সাম্প্রতিক গ্রাহক" })}</h2>
+        <div className="scroll-x -mx-3 -mb-3 flex gap-2 px-3 pb-6 [scrollbar-width:none]">{recentC.map((id) => { const c = book.customers.get(id), due = book.due.get(id)?.value ?? 0; return c && (
+          <button key={id} type="button" onClick={() => open("payment", { customerId: id })} className="glass min-h-16 shrink-0 !rounded-[22px] px-4 text-left"><span className="block font-bold">{c.name}</span><span className={`num text-sm ${due > 0 ? "text-bahi" : "text-ink-3"}`}>{due > 0 ? money(due) : "—"}</span></button>); })}</div></Reveal>}
+      {recentP.length > 0 && <Reveal as="section"><h2 className="mb-2 px-1 text-base">{t({ en: "Favourite items", hi: "ज़्यादा बिकने वाला माल", bn: "বেশি বিক্রি হওয়া মাল" })}</h2>
+        <div className="scroll-x -mx-3 -mb-3 flex gap-2 px-3 pb-6 [scrollbar-width:none]">{recentP.map((id) => <button key={id} type="button" onClick={() => open("sale", { lines: [], customerId: undefined })} className="glass min-h-14 shrink-0 !rounded-full px-5 font-bold">{productName(book.products.get(id), lang)}</button>)}</div></Reveal>}
+      {book.products.size === 0 && <p className="card p-4 text-lg">{t({ en: "Start by adding your items in Stock, then sell.", hi: "पहले “माल” में अपना सामान जोड़ो, फिर बेचो।", bn: "আগে “মাল”-এ জিনিস যোগ করো, তারপর বিক্রি করো।" })}</p>}
     </div>
   );
 }

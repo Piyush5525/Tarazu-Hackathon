@@ -1,6 +1,7 @@
 // Turns mapped spreadsheet rows into STAGED rows outside the ledger, then into ledger events only for rows the person confirmed.
 // Pure: no I/O. The caller commits `plan` events through the one `command` path, so nothing here can write by itself.
 // Each event gets a deterministic opId (file hash + row number), so retrying or resuming an interrupted import can never double-post.
+import { findByBarcode } from "@/core/ledger/barcode";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { asciiDigits, parseRupees, toBase } from "@/core/ledger/money";
@@ -45,6 +46,8 @@ function splitQty(qty: string, unitCell: string): { amount: string; unit: string
 type Ctx = { book: Projection; kind: Kind; batch: string; sheet: string };
 
 function findExistingProduct(book: Projection, name: string, sku: string) {
+  const coded = sku ? findByBarcode(book, sku) : undefined; // the sheet's code is a barcode this shop already scans
+  if (coded) return { exact: { id: coded, p: book.products.get(coded)! } as const, similar: null };
   const sk = skeleton(name);
   let similarHit: { id: string; name: string } | null = null;
   for (const p of book.products.values()) {

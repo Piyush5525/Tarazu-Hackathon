@@ -3,6 +3,7 @@ import { z } from "zod";
 import { permissionCheck } from "./permissions";
 import type { Ev, Role } from "./types";
 import { canSee, type Policy } from "./permissions";
+import { cleanBarcode } from "./barcode";
 
 const int = z.number().int().safe();
 const nn = int.min(0).max(1_000_000_000_000);
@@ -17,7 +18,7 @@ const product = z.object({
   costPaise: nn.optional(), isNew: z.boolean().optional(), openingBase: nn.optional(),
   categoryId: id.optional(), variantOf: id.optional(), variantLabel: opt(40),
 }).strict();
-const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "WITHHELD"] as const;
+const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD"] as const;
 const pline = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), unit: opt(20), unitQty: int.min(1).max(1_000_000).optional(), lineCostPaise: nn.optional() }).strict();
 
 export const DataSchema = z.discriminatedUnion("k", [
@@ -41,6 +42,7 @@ export const DataSchema = z.discriminatedUnion("k", [
   z.object({ k: z.literal("SUPPLIER_PAYMENT"), supplierId: id, amountPaise: nn.refine((n) => n > 0), ref: opt(60) }).strict(),
   z.object({ k: z.literal("CATEGORY_SAVED"), categoryId: id, name: str(60), parentId: id.optional() }).strict(),
   z.object({ k: z.literal("UNIT_CONVERSION"), productId: id, unit: str(20), baseQty: int.min(1).max(1_000_000) }).strict(),
+  z.object({ k: z.literal("BARCODE_SET"), productId: id, code: z.string().max(48).refine((c) => cleanBarcode(c) === c, "not a barcode"), off: z.boolean().optional() }).strict(),
   z.object({ k: z.literal("WITHHELD"), was: z.enum(kinds) }).strict(),
   z.object({ k: z.literal("RESOLUTION"), entity: z.string().min(3).max(80), decision: z.enum(["value", "keep_both", "ack"]), value: int.optional(), resolves: z.array(z.string().max(64)).max(40) }).strict(),
 ]);

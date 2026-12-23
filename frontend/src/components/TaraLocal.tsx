@@ -1,7 +1,7 @@
 "use client";
-import Image from "next/image";
-import { Cpu, Mic, MicOff, Send, ShieldCheck } from "lucide-react";
+import { ArrowUp, Coins, Mic, Package, Square, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useStore, type Lang } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { getCore, useShop } from "@/core/ledger/client";
@@ -12,10 +12,9 @@ import { resolve, type Ask, type Pins, type Resolved } from "@/ai/tara/resolve";
 import type { Parsed } from "@/ai/tara/schema";
 import { canListen, listen, speak, stopSpeaking } from "@/ai/voice/voice";
 import { detectLang } from "@/ai/voice/ear";
-import { Sheet } from "./retail/primitives";
 import { TxnHost, useTxn } from "./retail/Txn";
 import { Speak } from "./ui";
-import { Scene3D } from "@/components/motion";
+import { Ribbon, TaraButton } from "./tarazu/Tara";
 
 type Src = "rules" | "model" | "unavailable" | "model-rejected" | "rules-fallback";
 type Msg = { from: "me" | "tara"; text: string; ask?: Ask; parsed?: Parsed; src?: Src; ms?: number; model?: string };
@@ -37,8 +36,30 @@ export default function TaraLocal() {
   const pending = useRef<Parsed | null>(null);
 
   useEffect(() => { if (show) fetch("/api/tara", { cache: "no-store" }).then((r) => r.json()).then(setModel).catch(() => setModel({ available: false, reason: "shop computer not reachable" })); }, [show]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs]);
+  useEffect(() => { const box = end.current?.parentElement; if (box && msgs.length) box.scrollTop = box.scrollHeight; }, [msgs, busy]);
   useEffect(() => { try { setMicOk(localStorage.getItem("tarazu-mic-ok") === "1"); } catch { /* ignore */ } }, []);
+  // another screen can open Tara with this event
+  useEffect(() => { const h = () => setShow(true); window.addEventListener("tarazu:tara", h); return () => window.removeEventListener("tarazu:tara", h); }, []);
+  const panel = useRef<HTMLElement>(null), path = usePathname(), closing = useRef(false), [askMic, setAskMic] = useState(false);
+  const close = useRef(() => {});
+  close.current = () => {
+    if (closing.current) return;
+    stop.current(); stopSpeaking();
+    const done = () => { closing.current = false; setAskMic(false); setShow(false); };
+    if (!panel.current?.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    closing.current = true;
+    const a = panel.current.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(20px) scale(0.2)", opacity: 0 }], { duration: 220, easing: "cubic-bezier(0.5,0,0.8,0.4)", fill: "forwards" });
+    a.onfinish = done; a.oncancel = done;
+  };
+  useEffect(() => {
+    if (!show) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    const old = document.body.style.overflow; document.body.style.overflow = "hidden"; panel.current?.focus({ preventScroll: true });
+    // keep the window above the on-screen keyboard
+    const v = window.visualViewport, lift = () => { const p = panel.current; if (!p || !v) return; const kb = window.innerHeight - v.height - v.offsetTop; p.style.bottom = kb > 120 ? `${kb + 10}px` : ""; p.style.height = kb > 120 ? `${Math.min(530, v.height - 24)}px` : ""; };
+    window.addEventListener("keydown", key); v?.addEventListener("resize", lift);
+    return () => { window.removeEventListener("keydown", key); v?.removeEventListener("resize", lift); document.body.style.overflow = old; };
+  }, [show]);
   if (!book) return <TxnHost />;
 
   const say = (m: Msg) => setMsgs((x) => [...x, m]);
@@ -113,53 +134,54 @@ export default function TaraLocal() {
     stop.current = listen(lang, (tx, fin) => { setText(tx); if (fin) { setText(""); void submit(tx); } }, () => setMic(false));
   };
 
-  // the phone tab bar opens Tara with this event (the floating button is only on wide screens)
-  useEffect(() => { const h = () => setShow(true); window.addEventListener("tarazu:tara", h); return () => window.removeEventListener("tarazu:tara", h); }, []);
+  const last = msgs.length - 1;
+  const enableMic = () => { try { localStorage.setItem("tarazu-mic-ok", "1"); } catch { /* ignore */ } setMicOk(true); setAskMic(false); };
   return (
     <>
       <TxnHost />
-      <button onClick={() => setShow(true)} aria-label="Tara" className="pulse-ring glass fixed bottom-6 right-6 z-[45] hidden h-16 w-16 place-items-center !rounded-full !border-2 !border-gold shadow-xl transition active:scale-95 xl:grid">
-        <Image src="/assets/logo-tarazu.svg" alt="" width={40} height={40} />
-        <span className="absolute -top-1 -right-1 rounded-full bg-verdigris px-1.5 text-[10px] font-bold text-white">Tara</span>
-      </button>
-      <Sheet open={show} onClose={() => { setShow(false); stop.current(); stopSpeaking(); }} title={<span className="flex items-center gap-2"><Image src="/assets/logo-tarazu.svg" alt="" width={28} height={28} />Tara</span>} wide>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {show && <div className="stage-ink"><Scene3D kind="orb" height={mic || busy ? 150 : 120} /></div>}
-          <p className="flex items-start gap-2 rounded-xl bg-ivory-2 p-2 text-sm text-ink-2"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-verdigris" />
-            {t({ en: "I only understand what you say. I never save anything: you always check and press Yes.", hi: "मैं सिर्फ़ आपकी बात समझती हूँ। मैं कुछ सेव नहीं करती: आप जाँचकर हाँ दबाते हो।", bn: "আমি শুধু তোমার কথা বুঝি। আমি কিছু সেভ করি না: তুমি দেখে “হ্যাঁ” চাপলে তবেই হয়।" })}</p>
-          <p className="flex items-center gap-2 text-sm" aria-live="polite"><Cpu size={16} className={model?.available ? "text-verdigris" : "text-ink-3"} />
-            {model === null ? "…" : model.available ? t({ en: `Local model ready: ${model.model} (runs on the shop computer)`, hi: `लोकल मॉडल तैयार: ${model.model} (दुकान के कंप्यूटर पर चलता है)`, bn: `লোকাল মডেল তৈরি: ${model.model} (দোকানের কম্পিউটারে চলে)` }) : t({ en: `Local model off (${model.reason}). On-phone rules only.`, hi: `लोकल मॉडल बंद (${model.reason})। सिर्फ़ ऑन-फ़ोन नियम।`, bn: `লোকাল মডেল বন্ধ (${model.reason})। শুধু ফোনের নিয়ম।` })}</p>
-          <label className="flex min-h-12 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-6 w-6" checked={useModel} onChange={(e) => setUseModel(e.target.checked)} />{t({ en: "Always ask the language model (slower, handles free speech)", hi: "हमेशा भाषा-मॉडल से पूछो (धीमा, खुली बोली समझता है)", bn: "সবসময় ভাষা-মডেলকে জিজ্ঞেস করো (ধীর, খোলা কথাও বোঝে)" })}</label>
-          <div className="grid max-h-[38dvh] gap-2 overflow-y-auto rounded-2xl bg-ivory-2/60 p-2" aria-live="polite">
-            {msgs.length === 0 && <div className="grid gap-2 p-2"><p className="font-semibold">{t({ en: "Try saying or typing:", hi: "बोलकर या लिखकर देखो:", bn: "বলো বা লেখো:" })}</p>{EXAMPLES.map((e) => <button key={e.en} onClick={() => submit(lang === "hi" ? e.hi : e.en)} className="min-h-12 rounded-xl border border-line bg-white px-3 text-left font-semibold">{lang === "hi" ? e.hi : e.en}</button>)}</div>}
+      <TaraButton open={show} busy={busy || mic} hello={path === "/counter"} onTap={() => (show ? close.current() : setShow(true))} />
+      {show && <>
+        <button type="button" className="tz-scrim" tabIndex={-1} aria-hidden="true" onClick={() => close.current()} />
+        <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t({ en: "Tara, the assistant", hi: "Tara, सहायक", bn: "Tara, সহায়ক" })} className="tz-chat">
+          <span className="tz-edge" aria-hidden="true"><i /></span>
+          <header className="relative flex flex-none items-center gap-3 pb-1 pl-6 pr-3 pt-3.5"><h2 className="!text-[17px] !font-semibold">Tara</h2><Ribbon width={92} height={28} />
+            <button type="button" onClick={() => close.current()} className="ml-auto grid h-12 w-12 place-items-center rounded-full" aria-label={t({ en: "Close", hi: "बंद करो", bn: "বন্ধ করো" })}><X size={22} /></button></header>
+          <div className="tz-log" aria-live="polite">
+            <p className="text-[19px] font-semibold leading-snug">{t({ en: "Namaste! What happened in the shop?", hi: "नमस्ते! दुकान में क्या हुआ?", bn: "নমস্কার! দোকানে কী হলো?" })}</p>
+            {msgs.length === 0 && <div className="grid">{EXAMPLES.map((e, i) => { const I = [Package, Coins, UserRound, Coins][i]; return <button key={e.en} type="button" onClick={() => submit(lang === "hi" ? e.hi : e.en)} className="tz-msg flex min-h-[52px] items-center gap-4 text-left text-[17px]" style={{ animationDelay: `${0.12 + i * 0.05}s`, animationFillMode: "backwards" }}><I size={22} strokeWidth={1.8} className="shrink-0 text-[#ffc83d]" />{lang === "hi" ? e.hi : e.en}</button>; })}</div>}
+            <div className="tz-quiet">
+              <p>{t({ en: "I never save anything myself. You always check and press Yes.", hi: "मैं खुद कुछ सेव नहीं करती। आप जाँचकर हाँ दबाते हो।", bn: "আমি নিজে কিছু সেভ করি না। তুমি দেখে “হ্যাঁ” চাপলে তবেই হয়।" })}</p>
+              <p>{model === null ? "…" : model.available ? t({ en: `Local model ready: ${model.model} (runs on the shop computer)`, hi: `लोकल मॉडल तैयार: ${model.model} (दुकान के कंप्यूटर पर चलता है)`, bn: `লোকাল মডেল তৈরি: ${model.model} (দোকানের কম্পিউটারে চলে)` }) : t({ en: `Local model off (${model.reason}). On-phone rules only.`, hi: `लोकल मॉडल बंद (${model.reason})। सिर्फ़ ऑन-फ़ोन नियम।`, bn: `লোকাল মডেল বন্ধ (${model.reason})। শুধু ফোনের নিয়ম।` })}</p>
+              <label className="mt-1 flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6 shrink-0 accent-[#ffc83d]" checked={useModel} onChange={(e) => setUseModel(e.target.checked)} />{t({ en: "Always ask the language model (slower, handles free speech)", hi: "हमेशा भाषा-मॉडल से पूछो (धीमा, खुली बोली समझता है)", bn: "সবসময় ভাষা-মডেলকে জিজ্ঞেস করো (ধীর, খোলা কথাও বোঝে)" })}</label>
+            </div>
             {msgs.map((m, i) => (
-              <div key={i} className={`max-w-[92%] rounded-2xl p-3 ${m.from === "me" ? "ml-auto bg-gold-2/50" : "bg-white"}`}>
-                <p className="text-lg">{m.text}</p>
-                {m.from === "tara" && <Speak text={m.text} className="mt-1 !min-h-10 !px-3" />}
-                {m.src && <p className="mt-1 text-xs text-ink-3">{m.src === "model" ? `${t({ en: "understood by local model", hi: "लोकल मॉडल ने समझा", bn: "লোকাল মডেল বুঝেছে" })} ${m.model ?? ""} · ${m.ms} ms` : m.src === "rules" ? t({ en: "understood by on-phone rules", hi: "ऑन-फ़ोन नियमों ने समझा", bn: "ফোনের নিয়মে বোঝা" }) : t({ en: "language model unavailable: on-phone rules", hi: "भाषा-मॉडल नहीं मिला: ऑन-फ़ोन नियम", bn: "ভাষা-মডেল নেই: ফোনের নিয়ম" })}</p>}
-                {m.ask?.options && m.ask.options.length > 0 && i === msgs.length - 1 && <div className="mt-2 grid gap-2">{m.ask.options.map((o) => <button key={o.id} onClick={() => pick(m, o.id, o.label)} className="min-h-12 rounded-xl border-2 border-line bg-ivory px-3 text-left font-bold">{o.label}</button>)}</div>}
-                {m.ask && !m.ask.options?.length && i === msgs.length - 1 && <AskBox onSend={(v) => answerAsk(m, v)} />}
-                {m.ask?.options && m.ask.options.length > 0 && i === msgs.length - 1 && <AskBox onSend={(v) => answerAsk(m, v)} small />}
+              <div key={i} className={`tz-msg ${m.from === "me" ? "tz-me" : ""}`}>
+                <p className={m.from === "me" ? "text-[17px] leading-snug" : "text-[19px] font-semibold leading-snug"}>{m.from === "me" ? m.text : m.text.split(" ").map((w, n) => <span key={n} className="tz-word" style={{ animationDelay: `${Math.min(n * 0.045, 1.6)}s` }}>{w}{" "}</span>)}</p>
+                {m.from === "tara" && <Speak text={m.text} className="tz-listen mt-2 !min-h-11 !px-4" />}
+                {m.src && <p className="tz-quiet mt-1">{m.src === "model" ? `${t({ en: "understood by local model", hi: "लोकल मॉडल ने समझा", bn: "লোকাল মডেল বুঝেছে" })} ${m.model ?? ""} · ${m.ms} ms` : m.src === "rules" ? t({ en: "understood by on-phone rules", hi: "ऑन-फ़ोन नियमों ने समझा", bn: "ফোনের নিয়মে বোঝা" }) : t({ en: "language model unavailable: on-phone rules", hi: "भाषा-मॉडल नहीं मिला: ऑन-फ़ोन नियम", bn: "ভাষা-মডেল নেই: ফোনের নিয়ম" })}</p>}
+                {i === last && m.ask?.options && m.ask.options.length > 0 && <div className="mt-3 grid gap-2">{m.ask.options.map((o) => <button key={o.id} type="button" onClick={() => pick(m, o.id, o.label)} className="tz-pick">{o.label}</button>)}</div>}
+                {i === last && m.ask && <AskBox onSend={(v) => answerAsk(m, v)} />}
               </div>))}
+            {busy && <div role="status" aria-label={t({ en: "Thinking…", hi: "सोच रही हूँ…", bn: "ভাবছি…" })}><Ribbon width={130} height={40} /></div>}
+            {askMic && <div className="tz-msg grid gap-3 rounded-3xl bg-white/10 p-4 text-[15px]"><p>{t({ en: "Voice typing in this browser may send your voice to the browser maker's speech service (it needs internet). Typing never leaves the phone.", hi: "इस ब्राउज़र में बोलकर लिखना आपकी आवाज़ ब्राउज़र कंपनी की स्पीच सेवा को भेज सकता है (इंटरनेट चाहिए)। लिखना फ़ोन से बाहर नहीं जाता।", bn: "এই ব্রাউজারে বলে লিখলে তোমার কণ্ঠ ব্রাউজার প্রস্তুতকারকের স্পিচ সার্ভিসে যেতে পারে (ইন্টারনেট লাগে)। লিখলে কিছু ফোনের বাইরে যায় না।" })}</p>
+              <button type="button" className="tz-pick !text-center" onClick={enableMic}>{t({ en: "I understand, enable voice", hi: "समझ गया, आवाज़ चालू करो", bn: "বুঝেছি, কথা চালু করো" })}</button></div>}
+            {!canListen() && msgs.length === 0 && <p className="tz-quiet">{t({ en: "Voice is not available in this browser. Please type.", hi: "इस ब्राउज़र में आवाज़ नहीं चलती। कृपया लिखो।", bn: "এই ব্রাউজারে কথা চলে না। দয়া করে লেখো।" })}</p>}
             <div ref={end} />
           </div>
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text; setText(""); void submit(v); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t({ en: "Type in Hindi, Hinglish or English", hi: "हिंदी, हिंग्लिश या अंग्रेज़ी में लिखो", bn: "হিন্দি, হিংলিশ বা ইংরেজিতে লেখো" })} className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4 text-lg outline-none focus:border-verdigris" aria-label="Tara" />
-            <button type="submit" disabled={busy || !text.trim()} className="btn btn-gold !px-4" aria-label="send"><Send size={22} /></button>
+          {mic && <div className="relative mx-5 mb-1 flex-none"><Ribbon width="100%" height={46} /></div>}
+          <form className="tz-ask" onSubmit={(e) => { e.preventDefault(); const v = text; setText(""); void submit(v); }}>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t({ en: "Ask or tell Tara", hi: "Tara से पूछो या बताओ", bn: "Tara-কে বলো বা লেখো" })} aria-label="Tara" />
+            {text.trim() || !canListen() ? <button type="submit" disabled={busy || !text.trim()} className="tz-round !bg-[#ffc83d]" aria-label="send"><ArrowUp size={24} /></button>
+              : <button type="button" onClick={() => { if (!micOk) setAskMic(true); else startMic(); }} className="tz-round" aria-pressed={mic} aria-label={mic ? t({ en: "Stop", hi: "रोको", bn: "থামো" }) : t({ en: "Speak", hi: "बोलो", bn: "বলো" })}>{mic ? <Square size={18} fill="currentColor" /> : <Mic size={24} />}</button>}
           </form>
-          {canListen() ? (micOk ? <button onClick={startMic} className={`btn btn-xl ${mic ? "btn-no" : "btn-ghost"}`} aria-pressed={mic}>{mic ? <MicOff size={26} /> : <Mic size={26} />}{mic ? t({ en: "Stop", hi: "रोको", bn: "থামো" }) : t({ en: "Push to talk", hi: "बोलने के लिए दबाओ", bn: "বলতে চাপো" })}</button>
-            : <div className="rounded-2xl border border-line p-3 text-sm"><p>{t({ en: "Voice typing in this browser may send your voice to the browser maker's speech service (it needs internet). Typing never leaves the phone.", hi: "इस ब्राउज़र में बोलकर लिखना आपकी आवाज़ ब्राउज़र कंपनी की स्पीच सेवा को भेज सकता है (इंटरनेट चाहिए)। लिखना फ़ोन से बाहर नहीं जाता।", bn: "এই ব্রাউজারে বলে লিখলে তোমার কণ্ঠ ব্রাউজার প্রস্তুতকারকের স্পিচ সার্ভিসে যেতে পারে (ইন্টারনেট লাগে)। লিখলে কিছু ফোনের বাইরে যায় না।" })}</p>
-              <button className="btn btn-ghost mt-2 w-full" onClick={() => { try { localStorage.setItem("tarazu-mic-ok", "1"); } catch { /* ignore */ } setMicOk(true); }}>{t({ en: "I understand, enable voice", hi: "समझ गया, आवाज़ चालू करो", bn: "বুঝেছি, কথা চালু করো" })}</button></div>)
-            : <p className="text-sm text-ink-3">{t({ en: "Voice is not available in this browser. Please type.", hi: "इस ब्राउज़र में आवाज़ नहीं चलती। कृपया लिखो।", bn: "এই ব্রাউজারে কথা চলে না। দয়া করে লেখো।" })}</p>}
-          {busy && <p className="text-center font-semibold text-ink-3" role="status">{t({ en: "Thinking…", hi: "सोच रही हूँ…", bn: "ভাবছি…" })}</p>}
-        </div>
-      </Sheet>
+        </section>
+      </>}
     </>
   );
 }
 
-function AskBox({ onSend, small }: { onSend: (v: string) => void; small?: boolean }) {
+function AskBox({ onSend }: { onSend: (v: string) => void }) {
   const [v, setV] = useState("");
-  return <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onSend(v.trim()); setV(""); } }}><input value={v} onChange={(e) => setV(e.target.value)} className={`min-w-0 flex-1 rounded-xl border border-line px-3 ${small ? "min-h-11" : "min-h-12"}`} aria-label="answer" /><button className="btn btn-ink !min-h-12 !px-4">OK</button></form>;
+  return <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onSend(v.trim()); setV(""); } }}><input value={v} onChange={(e) => setV(e.target.value)} className="tz-field" aria-label="answer" /><button className="tz-round !w-16 !rounded-[25px] font-bold">OK</button></form>;
 }
 export type { Lang };

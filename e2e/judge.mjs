@@ -11,7 +11,7 @@ try {
 
   // ---- owner creates the shop, item and customer through the real UI ----
   await O.page.goto(BASE + "/"); await btn(O.page, /Start my shop/).click();
-  await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
+  await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await O.page.getByLabel(/Make a password/).fill("secret12"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
   await btn(O.page, /Continue/).click(); await O.page.waitForURL("**/counter");
   await O.page.goto(BASE + "/stock"); await btn(O.page, /^Item/).click();
   await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("10"); await O.page.getByLabel(/How many do you have now/).fill("100");

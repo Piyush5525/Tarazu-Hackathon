@@ -71,6 +71,8 @@ export function ProductForm({ existing, onDone }: { existing?: ProductData; onDo
     try {
       const productId = existing?.productId ?? uid();
       const data: ProductData = {
+        // what this form does not show stays as it was
+        sku: existing?.sku, categoryId: existing?.categoryId, variantOf: existing?.variantOf, variantLabel: existing?.variantLabel,
         productId, name: name.trim(), nameHi: nameHi.trim() || undefined, aliases: [...new Set(aliases.split(",").map((a) => a.trim()).filter(Boolean))],
         baseUnit: kind, unitLabel: kind === "pc" ? label.trim() || "packet" : kind, ratePaise, rateBase: kind === "pc" ? 1 : 1000, lowStockBase: lowBase,
         costPaise: role === "owner" ? costPaise ?? undefined : undefined, ...(existing ? {} : { isNew: true, openingBase: openBase || undefined }),

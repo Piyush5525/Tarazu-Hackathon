@@ -1,49 +1,72 @@
 "use client";
+// Login, signup, forgot password and helper connect, on the card from "Login Animation v5" by CodeXr UI
+// (https://codexrui.com, (c) 2026 CodeXr UI, used under the CodeXr UI License: do not publish or share this source).
 import Image from "next/image";
+import { Inter } from "next/font/google";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type MutableRefObject, type ReactNode, type SyntheticEvent } from "react";
 import { useT, LANGS } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { confirmPasswordReset, passwordLogin, requestPasswordReset, pairCreate, pairCreateLocal, useShop } from "@/core/ledger/client";
 import { HelperConnect } from "@/components/retail/PeerConnect";
+import PasswordField, { type Ch, type Phase } from "@/components/auth/PasswordField";
+import { MIN, rate, type Rating } from "@/components/auth/strength";
 import "@/components/auth/login.css";
 
-type View = "login" | "create" | "peer" | "forgot";
+const inter = Inter({ subsets: ["latin"], variable: "--lg-font", display: "swap" });
+type View = "signup" | "login" | "peer" | "forgot";
+/** What the person typed, kept while they move between the cards. */
+type Draft = { login: string; shop: string; name: string; device: string };
+type CardProps = { draft: Draft; set: (p: Partial<Draft>) => void; go: (v: View) => void; celebrate: (on: boolean) => void; done: () => void };
 
-/** Scale mark for the card's logo tile. */
+const KNOWN = "tarazu-has-account";
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** An email, or a mobile number of at least 10 digits. The shop computer makes the final check. */
+const okLogin = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim()) || (/^[+\d\s()-]+$/.test(s) && s.replace(/\D/g, "").length >= 10);
+
 const Mark = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 3v17M7 21h10M4 7h16" /><path d="M4 7 1.5 13a3 3 0 0 0 5 0Z" /><path d="M20 7l-2.5 6a3 3 0 0 0 5 0Z" /><circle cx="12" cy="4.5" r="1.2" />
-  </svg>
+  <span className="lg-logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.5v16M7.5 20.5h9M4.5 7h15M4.5 7 2 13a2.8 2.8 0 0 0 5 0ZM19.5 7 17 13a2.8 2.8 0 0 0 5 0Z" />
+    </svg>
+  </span>
 );
 
 export default function Home() {
   const phase = useShop((s) => s.phase), router = useRouter(), t = useT();
   const { lang, setLang } = useStore();
-  const [view, setView] = useState<View>("login");
-  const celebrating = useRef(false);
-  useEffect(() => { if (phase === "ready" && !celebrating.current) router.replace("/counter"); }, [phase, router]);
-
+  const [view, setView] = useState<View>("signup"), [draft, setDraft] = useState<Draft>({ login: "", shop: "", name: "", device: "" });
+  const [naming, setNaming] = useState(false), local = useRef<() => void>(() => {}), celebrating = useRef(false);
+  // someone who has logged in on this phone before sees Log in first
+  useEffect(() => { try { if (localStorage.getItem(KNOWN)) setView("login"); } catch { /* storage blocked */ } }, []);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    try { localStorage.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
+    if (!celebrating.current) router.replace("/counter");
+  }, [phase, router]);
   if (phase === "boot" || (phase === "ready" && !celebrating.current)) return <div className="grid min-h-[60vh] place-items-center"><Image src="/assets/logo-tarazu.svg" alt="" width={72} height={72} /></div>;
 
+  const card: CardProps = { draft, set: (p) => setDraft((d) => ({ ...d, ...p })), go: setView, celebrate: (on) => { celebrating.current = on; }, done: () => router.replace("/counter") };
   return (
-    <div className="lg">
+    <div className={`lg ${inter.variable}`}>
       <div className="lg-stage">
-        <div className="lg-top">
-          <span className="lg-brand"><span className="lg-logo"><Mark /></span>Tarazu</span>
-          <div className="lg-langs" role="group" aria-label="Language">
-            {LANGS.map((l) => <button key={l.id} type="button" onClick={() => setLang(l.id)} aria-pressed={lang === l.id}>{l.id === "en" ? "EN" : l.label}</button>)}
-          </div>
+        <div className="lg-langs" role="group" aria-label="Language">
+          {LANGS.map((l) => <button key={l.id} type="button" onClick={() => setLang(l.id)} aria-pressed={lang === l.id}>{l.label}</button>)}
         </div>
-        <div className="lg-wrap">
-          <span className="lg-glow" aria-hidden="true" />
-          {view === "login" ? <LoginCard key="login" onSwitch={setView} onCelebrate={() => { celebrating.current = true; }} onDone={() => router.replace("/counter")} />
-            : view === "create" ? <SetupCard key="create" onSwitch={setView} />
-            : view === "forgot" ? <ForgotCard key="forgot" onSwitch={setView} />
-            : <PeerCard key="peer" onSwitch={setView} />}
+        <div className="lg-card-wrap">
+          <span className="lg-card-glow" aria-hidden="true" />
+          {view === "signup" ? <SignupCard key="signup" {...card} naming={naming} local={local} />
+            : view === "login" ? <LoginCard key="login" {...card} />
+            : view === "forgot" ? <ForgotCard key="forgot" {...card} />
+            : <PeerCard key="peer" {...card} />}
         </div>
-        <p className="lg-foot">{t({ en: "First setup needs the shop computer once (same Wi-Fi). After that this phone works with no internet at all.", hi: "पहली बार दुकान के कंप्यूटर से एक बार जुड़ना है (एक ही वाई-फ़ाई)। उसके बाद यह फ़ोन बिना इंटरनेट के चलेगा।", bn: "প্রথমবার একবার দোকানের কম্পিউটারের সাথে যুক্ত হতে হবে (একই ওয়াই-ফাই)। তারপর এই ফোন ইন্টারনেট ছাড়াই চলবে।" })}</p>
+        {view === "signup" && <div className="lg-under">
+          <button type="button" className="lg-pill" data-testid="start-local" onClick={() => local.current()}>{t({ en: "No computer? Use this phone as the main phone", hi: "कंप्यूटर नहीं? इस फ़ोन को मुख्य फ़ोन बनाओ", bn: "কম্পিউটার নেই? এই ফোনকে মূল ফোন করো" })}</button>
+          <button type="button" className="lg-pill" onClick={() => setView("peer")}>{t({ en: "Helper? Connect to the owner's phone", hi: "हेल्पर? मालिक के फ़ोन से जुड़ो", bn: "সহকারী? মালিকের ফোনের সঙ্গে জোড়ো" })}</button>
+          {!naming && <button type="button" className="lg-pill" onClick={() => setNaming(true)}>{t({ en: "Name this phone", hi: "इस फ़ोन को नाम दो", bn: "এই ফোনের নাম দাও" })}</button>}
+        </div>}
+        {view === "login" && <div className="lg-under"><button type="button" className="lg-pill" onClick={() => setView("forgot")}>{t({ en: "Forgot password?", hi: "पासवर्ड भूल गए?", bn: "পাসওয়ার্ড ভুলে গেছ?" })}</button></div>}
+        {(view === "signup" || view === "login") && <p className="lg-foot">{t({ en: "First setup needs the shop computer once (same Wi-Fi). After that this phone works with no internet at all.", hi: "पहली बार दुकान के कंप्यूटर से एक बार जुड़ना है (एक ही वाई-फ़ाई)। उसके बाद यह फ़ोन बिना इंटरनेट के चलेगा।", bn: "প্রথমবার একবার দোকানের কম্পিউটারের সাথে যুক্ত হতে হবে (একই ওয়াই-ফাই)। তারপর এই ফোন ইন্টারনেট ছাড়াই চলবে।" })}</p>}
       </div>
     </div>
   );
@@ -69,187 +92,210 @@ function useErrText() {
   };
 }
 
-function SubmitTrack({ labels, step, off }: { labels: [string, string, string]; step: number; off?: boolean }) {
+
+/** The words under the password field. */
+function useHint() {
+  const t = useT();
+  return (r: Rating) => r.level === "empty" ? t({ en: `${MIN}+ characters. A few words work well.`, hi: `${MIN}+ अक्षर। कुछ शब्द मिलाकर लिखो।`, bn: `${MIN}+ অক্ষর। কয়েকটা শব্দ মিলিয়ে লেখো।` })
+    : r.level === "common" ? t({ en: "Common pattern. Length beats symbols.", hi: "यह आसान पासवर्ड है। लंबा पासवर्ड बेहतर है।", bn: "এটা সহজ পাসওয়ার্ড। লম্বা হলে ভালো।" })
+    : r.level === "weak" ? t({ en: `Weak. Add ${r.words} more word${r.words === 1 ? "" : "s"}.`, hi: `कमज़ोर। ${r.words} शब्द और जोड़ो।`, bn: `দুর্বল। আরও ${r.words}টি শব্দ যোগ করো।` })
+    : t({ en: "Strong. Long beats clever.", hi: "मज़बूत। लंबा पासवर्ड सबसे अच्छा।", bn: "শক্ত। লম্বা পাসওয়ার্ডই সেরা।" });
+}
+
+let nextId = 1;
+/** Everything the animated password field needs, as in the original card. */
+function usePassword(id: string, autoComplete: string) {
+  const t = useT();
+  const [chars, setChars] = useState<Ch[]>([]), [revealId, setRevealId] = useState<number | null>(null), [phase, setPhase] = useState<Phase>("idle");
+  const [show, setShow] = useState(false), [focused, setFocused] = useState(false), [err, setErr] = useState<string | null>(null), [shake, setShake] = useState(0);
+  const input = useRef<HTMLInputElement>(null), after = useRef<() => void>(() => {}), alive = useRef(true);
+  const value = chars.map((c) => c.ch).join(""), busy = phase !== "idle";
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // the newest letter shows for a moment, then turns into a dot
+  useEffect(() => { if (revealId === null) return; const id = setTimeout(() => setRevealId(null), 650); return () => clearTimeout(id); }, [revealId]);
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (busy) return;
+    const next = e.target.value.slice(0, 128); let same = 0;
+    while (same < chars.length && same < next.length && chars[same].ch === next[same]) same++;
+    const added = next.slice(same).split("").map((ch) => ({ id: nextId++, ch }));
+    setChars([...chars.slice(0, same), ...added]); setRevealId(added.length === 1 ? added[0].id : null); setErr(null);
+  };
+  const keepCaretAtEnd = (e: SyntheticEvent<HTMLInputElement>) => { const el = e.currentTarget, end = el.value.length; if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end); };
+  const onBreakDone = useCallback(() => { setChars([]); setPhase("idle"); requestAnimationFrame(() => input.current?.focus()); }, []);
+  const onMergeDone = useCallback(() => { setPhase("done"); setTimeout(() => { if (alive.current) after.current(); }, 1300); }, []);
+  const snap = (why?: string) => { setRevealId(null); setErr(why ?? null); setPhase("break"); };
+  /** Runs the real work under "Creating account", then plays the check. `false` means it failed and nothing was celebrated. */
+  const run = async (work: () => Promise<unknown>, then: () => void) => {
+    setRevealId(null); setShow(false); setErr(null); setPhase("creating"); after.current = then;
+    const t0 = performance.now();
+    await work();
+    await wait(Math.max(0, 1150 - (performance.now() - t0)));
+    if (alive.current) setPhase("merge");
+  };
+  const field = (level: string) => (
+    <div className={shake && !value ? "lg-shake" : ""} key={`p${shake}`}>
+      <PasswordField chars={chars} revealId={revealId} level={level} phase={phase} show={show} focused={focused} onBreakDone={onBreakDone} onMergeDone={onMergeDone}
+        onToggleShow={() => { setShow((s) => !s); input.current?.focus(); }}
+        eyeLabel={show ? t({ en: "Hide password", hi: "पासवर्ड छिपाओ", bn: "পাসওয়ার্ড লুকাও" }) : t({ en: "Show password", hi: "पासवर्ड दिखाओ", bn: "পাসওয়ার্ড দেখাও" })}
+        inputProps={{ id, ref: input, className: "pw-input", type: show ? "text" : "password", autoComplete, value, onChange, onSelect: keepCaretAtEnd, onFocus: () => setFocused(true), onBlur: () => setFocused(false), readOnly: busy, spellCheck: false, autoCapitalize: "none", "aria-describedby": `${id}-hint` }} />
+    </div>
+  );
+  const hint = (level: string, text: string) => <p id={`${id}-hint`} className="lg-hint" data-level={err ? "common" : level} data-phase={phase} aria-live="polite">{err ?? text}</p>;
+  return { value, phase, setPhase, busy, err, setErr, shake, bump: () => setShake((n) => n + 1), input, snap, run, field, hint };
+}
+type Pw = ReturnType<typeof usePassword>;
+
+function Head({ title, sub }: { title: ReactNode; sub: ReactNode }) { return <header className="lg-head"><Mark /><div><h1>{title}</h1><p>{sub}</p></div></header>; }
+
+function Text({ id, label, value, onChange, bad, shake, disabled, ...rest }: { id: string; label: string; value: string; onChange: (v: string) => void; bad: boolean; shake: number; disabled?: boolean; type?: string; inputMode?: "email" | "numeric"; autoComplete?: string; placeholder?: string; maxLength?: number; autoCapitalize?: string }) {
+  return (<>
+    <label className="lg-label" htmlFor={id}>{label}</label>
+    <input id={id} key={`${id}${bad ? shake : ""}`} className={`lg-field${shake && bad ? " lg-shake" : ""}`} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value.slice(0, 120))} spellCheck={false} {...rest} />
+  </>);
+}
+
+function Submit({ labels, step, disabled }: { labels: [string, string, string]; step: number; disabled?: boolean }) {
   return (
-    <button className="lg-submit" type="submit" disabled={step > 0} data-step={step} data-off={off} aria-label={labels[step]}>
-      <span className="lg-track" aria-hidden="true">
-        <span>{labels[0]}</span>
-        <span><i className="lg-spin" />{labels[1]}</span>
-        <span>{labels[2]}</span>
-      </span>
+    <button className="lg-submit" type="submit" disabled={disabled || step > 0} data-step={step} aria-label={labels[step]}>
+      <span className="lg-submit-track" aria-hidden="true"><span>{labels[0]}</span><span><i className="lg-spin" />{labels[1]}</span><span>{labels[2]}</span></span>
     </button>
   );
 }
+const stepOf = (p: Phase) => (p === "creating" ? 1 : p === "merge" || p === "done" ? 2 : 0);
 
-function PasswordInput({ id, value, onChange, auto, disabled }: { id: string; value: string; onChange: (v: string) => void; auto: string; disabled?: boolean }) {
+/** Puts the cursor in the first empty box. On first load only with a mouse, so a phone keyboard does not cover the card. */
+let opened = false;
+function useFirstBox(ids: string[]) {
+  useEffect(() => {
+    const first = !opened; opened = true;
+    if (first && !matchMedia("(pointer: fine)").matches) return;
+    const id = requestAnimationFrame(() => { const all = ids.map((x) => document.getElementById(x) as HTMLInputElement | null).filter(Boolean); (all.find((e) => !e!.value) ?? all[all.length - 1])?.focus(); });
+    return () => cancelAnimationFrame(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+function LoginBox({ draft, set, pw, busy }: { draft: Draft; set: CardProps["set"]; pw: Pw; busy: boolean }) {
   const t = useT();
-  const [show, setShow] = useState(false);
-  return (
-    <div className="lg-pwrap">
-      <input id={id} className="lg-field" type={show ? "text" : "password"} value={value} disabled={disabled} autoComplete={auto} onChange={(e) => onChange(e.target.value.slice(0, 128))} />
-      <button type="button" className="lg-eye" onClick={() => setShow((s) => !s)} aria-pressed={show}
-        aria-label={show ? t({ en: "Hide password", hi: "पासवर्ड छिपाओ", bn: "পাসওয়ার্ড লুকাও" }) : t({ en: "Show password", hi: "पासवर्ड दिखाओ", bn: "পাসওয়ার্ড দেখাও" })}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button>
-    </div>
-  );
+  return <Text id="lg-login" label={t({ en: "Email or mobile number", hi: "ईमेल या मोबाइल नंबर", bn: "ইমেল বা মোবাইল নম্বর" })} value={draft.login} onChange={(v) => { set({ login: v }); pw.setErr(null); }} bad={!okLogin(draft.login)} shake={pw.shake} disabled={busy} inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="name@mail.com / 9876543210" />;
 }
 
-function LoginInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  return <input id={id} className="lg-field" value={value} onChange={(e) => onChange(e.target.value.slice(0, 120))} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="name@mail.com / 9876543210" />;
-}
-
-function LoginCard({ onSwitch, onCelebrate, onDone }: { onSwitch: (v: View) => void; onCelebrate: () => void; onDone: () => void }) {
-  const t = useT(), errText = useErrText();
-  const [login, setLogin] = useState(""), [pw, setPw] = useState(""), [err, setErr] = useState<string | null>(null);
-  const [step, setStep] = useState(0), [shake, setShake] = useState(0);
-  const submit = async (e: React.FormEvent) => {
+function SignupCard({ draft, set, go, celebrate, done, naming, local }: CardProps & { naming: boolean; local: MutableRefObject<() => void> }) {
+  const t = useT(), errText = useErrText(), hintText = useHint(), pw = usePassword("lg-pw", "new-password"), strength = rate(pw.value);
+  useFirstBox(["lg-shop", "lg-name", "lg-login", "lg-pw"]);
+  const [lone, setLone] = useState(false); // "no computer" needs only the two names
+  const device = draft.device.trim() || "Owner phone";
+  const start = async (work: () => Promise<unknown>) => {
+    try { celebrate(true); await pw.run(work, done); }
+    catch (e) { celebrate(false); pw.setPhase("idle"); pw.setErr(errText(e)); pw.bump(); }
+  };
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step > 0) return;
-    if (!login.trim() || !pw) { setShake((n) => n + 1); return; }
-    setStep(1); setErr(null);
-    try { onCelebrate(); await passwordLogin({ login, password: pw, deviceName: "New phone" }); setStep(2); setTimeout(onDone, 900); }
-    catch (er) { setErr(errText(er)); setStep(0); setShake((n) => n + 1); }
+    if (pw.busy) return;
+    setLone(false);
+    if (!draft.shop.trim() || !draft.name.trim() || !okLogin(draft.login) || !pw.value) { pw.bump(); if (!pw.value && draft.shop.trim() && draft.name.trim() && okLogin(draft.login)) pw.input.current?.focus(); return; }
+    if (strength.level !== "strong") return pw.snap();
+    void start(() => pairCreate({ shopName: draft.shop, ownerName: draft.name, deviceName: device, login: draft.login.trim(), password: pw.value }));
+  };
+  local.current = () => {
+    if (pw.busy) return;
+    setLone(true);
+    if (!draft.shop.trim() || !draft.name.trim()) { pw.setErr(t({ en: "Write the shop name and your name first.", hi: "पहले दुकान का नाम और अपना नाम लिखो।", bn: "আগে দোকানের নাম আর নিজের নাম লেখো।" })); pw.bump(); document.getElementById(draft.shop.trim() ? "lg-name" : "lg-shop")?.focus(); return; }
+    void start(() => pairCreateLocal({ shopName: draft.shop, ownerName: draft.name, deviceName: device }));
   };
   return (
     <form className="lg-card" onSubmit={submit} noValidate>
-      <header className="lg-head">
-        <span className="lg-logo"><Mark /></span>
-        <div><h1>{t({ en: "Welcome back", hi: "फिर से स्वागत है", bn: "আবার স্বাগতম" })}</h1>
-          <p>{t({ en: "Log in with your email or mobile number and password.", hi: "ईमेल या मोबाइल नंबर और पासवर्ड से लॉगिन करो।", bn: "ইমেল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করো।" })}</p></div>
-      </header>
-      <div className={shake ? "lg-shake" : ""} key={`l${shake}`}>
-        <label className="lg-label" htmlFor="lg-login">{t({ en: "Email or mobile number", hi: "ईमेल या मोबाइल नंबर", bn: "ইমেল বা মোবাইল নম্বর" })}</label>
-        <LoginInput id="lg-login" value={login} onChange={(v) => { setLogin(v); setErr(null); }} />
-        <label className="lg-label" htmlFor="lg-pw">{t({ en: "Password", hi: "पासवर्ड", bn: "পাসওয়ার্ড" })}</label>
-        <PasswordInput id="lg-pw" value={pw} onChange={(v) => { setPw(v); setErr(null); }} auto="current-password" disabled={step > 0} />
-      </div>
-      {err && <p className="lg-err" role="alert">{err}</p>}
-      <SubmitTrack labels={[t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" }), t({ en: "Checking", hi: "जाँच रहे हैं", bn: "দেখা হচ্ছে" }), t({ en: "Logged in", hi: "लॉगिन हो गया", bn: "লগইন হয়েছে" })]} step={step} off={!login.trim() || !pw} />
-      <p className="lg-switch"><button type="button" onClick={() => onSwitch("forgot")}>{t({ en: "Forgot password?", hi: "पासवर्ड भूल गए?", bn: "পাসওয়ার্ড ভুলে গেছ?" })}</button></p>
-      <p className="lg-switch">{t({ en: "New shop?", hi: "नई दुकान?", bn: "নতুন দোকান?" })} <button type="button" onClick={() => onSwitch("create")}>{t({ en: "Start my shop", hi: "दुकान शुरू करो", bn: "দোকান শুরু করো" })}</button></p>
+      <Head title={t({ en: "Join Tarazu", hi: "Tarazu से जुड़ो", bn: "Tarazu-তে যোগ দাও" })} sub={t({ en: "Create your account and start your shop.", hi: "खाता बनाओ और दुकान शुरू करो।", bn: "অ্যাকাউন্ট বানাও আর দোকান শুরু করো।" })} />
+      <Text id="lg-shop" label={t({ en: "Shop name", hi: "दुकान का नाम", bn: "দোকানের নাম" })} value={draft.shop} onChange={(v) => { set({ shop: v }); pw.setErr(null); }} bad={!draft.shop.trim()} shake={pw.shake} disabled={pw.busy} autoComplete="organization" />
+      <Text id="lg-name" label={t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })} value={draft.name} onChange={(v) => { set({ name: v }); pw.setErr(null); }} bad={!draft.name.trim()} shake={pw.shake} disabled={pw.busy} autoComplete="name" />
+      {naming && <Text id="lg-dev" label={t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })} value={draft.device} onChange={(v) => set({ device: v })} bad={false} shake={0} disabled={pw.busy} placeholder="Owner phone" />}
+      <Text id="lg-login" label={t({ en: "Email or mobile number", hi: "ईमेल या मोबाइल नंबर", bn: "ইমেল বা মোবাইল নম্বর" })} value={draft.login} onChange={(v) => { set({ login: v }); pw.setErr(null); }} bad={!lone && !okLogin(draft.login)} shake={pw.shake} disabled={pw.busy} inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="name@mail.com / 9876543210" />
+      <label className="lg-label" htmlFor="lg-pw">{t({ en: "Password", hi: "पासवर्ड", bn: "পাসওয়ার্ড" })}</label>
+      {pw.field(strength.level)}
+      {pw.hint(strength.level, hintText(strength))}
+      <Submit step={stepOf(pw.phase)} disabled={pw.busy} labels={lone && pw.busy ? [t({ en: "Create account", hi: "खाता बनाओ", bn: "অ্যাকাউন্ট বানাও" }), t({ en: "Setting up your shop", hi: "दुकान तैयार हो रही है", bn: "দোকান তৈরি হচ্ছে" }), t({ en: "Shop is ready", hi: "दुकान तैयार है", bn: "দোকান তৈরি" })] : [t({ en: "Create account", hi: "खाता बनाओ", bn: "অ্যাকাউন্ট বানাও" }), t({ en: "Creating account", hi: "खाता बन रहा है", bn: "অ্যাকাউন্ট তৈরি হচ্ছে" }), t({ en: "Account created", hi: "खाता बन गया", bn: "অ্যাকাউন্ট হয়ে গেছে" })]} />
+      <p className="lg-switch">{t({ en: "Already have an account?", hi: "पहले से खाता है?", bn: "আগে থেকেই অ্যাকাউন্ট আছে?" })}{" "}<button type="button" onClick={() => !pw.busy && go("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button></p>
     </form>
   );
 }
 
-function SetupCard({ onSwitch }: { onSwitch: (v: View) => void }) {
-  const t = useT(), errText = useErrText();
-  const [shop, setShop] = useState(""), [name, setName] = useState(""), [dev, setDev] = useState(""), [login, setLogin] = useState(""), [pw, setPw] = useState("");
-  const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false), [shake, setShake] = useState(0);
-  const ready = !!shop.trim() && !!name.trim() && !!login.trim() && pw.length >= 6;
-  const submit = async (e: React.FormEvent) => {
+function LoginCard({ draft, set, go, celebrate, done }: CardProps) {
+  const t = useT(), errText = useErrText(), pw = usePassword("lg-pw", "current-password");
+  useFirstBox(["lg-login", "lg-pw"]);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
-    if (!ready) { setShake((n) => n + 1); return; }
-    setBusy(true); setErr(null);
-    try { await pairCreate({ shopName: shop, ownerName: name, deviceName: dev || "Owner phone", login: login.trim(), password: pw }); }
-    catch (er) { setErr(errText(er)); setBusy(false); setShake((n) => n + 1); }
-  };
-  const local = async () => {
-    if (busy || !shop.trim() || !name.trim()) { setShake((n) => n + 1); return; }
-    setBusy(true); setErr(null);
-    try { await pairCreateLocal({ shopName: shop, ownerName: name, deviceName: dev || "Owner phone" }); }
-    catch (er) { setErr(errText(er)); setBusy(false); }
+    if (pw.busy) return;
+    if (!okLogin(draft.login) || !pw.value) { pw.bump(); if (okLogin(draft.login)) pw.input.current?.focus(); return; }
+    try { celebrate(true); await pw.run(() => passwordLogin({ login: draft.login, password: pw.value, deviceName: "New phone" }), done); }
+    catch (er) {
+      celebrate(false);
+      if ((er as { code?: string }).code === "bad_login_or_password") return pw.snap(errText(er)); // a wrong password falls off the line too
+      pw.setPhase("idle"); pw.setErr(errText(er));
+    }
   };
   return (
     <form className="lg-card" onSubmit={submit} noValidate>
-      <header className="lg-head">
-        <span className="lg-logo"><Mark /></span>
-        <div><h1>{t({ en: "Start my shop", hi: "दुकान शुरू करो", bn: "দোকান শুরু করো" })}</h1>
-          <p>{t({ en: "You are the owner. This phone becomes the owner's phone.", hi: "आप मालिक हैं। यह फ़ोन मालिक का फ़ोन बनेगा।", bn: "আপনি মালিক। এই ফোন মালিকের ফোন হবে।" })}</p></div>
-      </header>
-      <div className={shake ? "lg-shake" : ""} key={`s${shake}`}>
-        <label className="lg-label" htmlFor="lg-shop">{t({ en: "Shop name", hi: "दुकान का नाम", bn: "দোকানের নাম" })}</label>
-        <input id="lg-shop" className="lg-field" value={shop} onChange={(e) => setShop(e.target.value)} />
-        <label className="lg-label" htmlFor="lg-name">{t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })}</label>
-        <input id="lg-name" className="lg-field" value={name} onChange={(e) => setName(e.target.value)} />
-        <label className="lg-label" htmlFor="lg-login">{t({ en: "Email or mobile number (for login)", hi: "ईमेल या मोबाइल नंबर (लॉगिन के लिए)", bn: "ইমেল বা মোবাইল নম্বর (লগইনের জন্য)" })}</label>
-        <LoginInput id="lg-login" value={login} onChange={setLogin} />
-        <label className="lg-label" htmlFor="lg-pw">{t({ en: "Make a password (6+ characters)", hi: "पासवर्ड बनाओ (6+ अक्षर)", bn: "পাসওয়ার্ড বানাও (৬+ অক্ষর)" })}</label>
-        <PasswordInput id="lg-pw" value={pw} onChange={setPw} auto="new-password" />
-      </div>
-      <label className="lg-label" htmlFor="lg-dev">{t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })}</label>
-      <input id="lg-dev" className="lg-field" value={dev} onChange={(e) => setDev(e.target.value)} placeholder="Owner phone" />
-      {err && <p className="lg-err" role="alert">{err}</p>}
-      <SubmitTrack labels={[t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" }), t({ en: "Setting up", hi: "तैयार हो रहा है", bn: "তৈরি হচ্ছে" }), ""]} step={busy ? 1 : 0} off={!ready} />
-      <div className="lg-row"><button type="button" className="lg-ghost" data-testid="start-local" disabled={busy} onClick={local}>{t({ en: "No computer: use this phone as the main phone", hi: "कंप्यूटर नहीं: इस फ़ोन को मुख्य फ़ोन बनाओ", bn: "কম্পিউটার নেই: এই ফোনকে মূল ফোন করো" })}</button></div>
-      <p className="lg-switch">{t({ en: "Already in a shop?", hi: "पहले से दुकान में हो?", bn: "আগে থেকেই দোকানে আছ?" })} <button type="button" onClick={() => onSwitch("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button><br />{t({ en: "Helper with no computer?", hi: "हेल्पर, कंप्यूटर नहीं?", bn: "সহকারী, কম্পিউটার নেই?" })} <button type="button" onClick={() => onSwitch("peer")}>{t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })}</button></p>
+      <Head title={t({ en: "Welcome back", hi: "फिर से स्वागत है", bn: "আবার স্বাগতম" })} sub={t({ en: "Log in to Tarazu and pick up where you left off.", hi: "Tarazu में लॉगिन करो और वहीं से शुरू करो जहाँ छोड़ा था।", bn: "Tarazu-তে লগইন করো, যেখানে ছেড়েছিলে সেখান থেকে শুরু করো।" })} />
+      <LoginBox draft={draft} set={set} pw={pw} busy={pw.busy} />
+      <label className="lg-label" htmlFor="lg-pw">{t({ en: "Password", hi: "पासवर्ड", bn: "পাসওয়ার্ড" })}</label>
+      {pw.field(pw.value ? "strong" : "empty")}
+      {pw.hint(pw.value ? "strong" : "empty", pw.value ? "" : t({ en: "Use the password you signed up with.", hi: "वही पासवर्ड डालो जो खाता बनाते समय रखा था।", bn: "অ্যাকাউন্ট বানানোর সময়ের পাসওয়ার্ডটি দাও।" }))}
+      <Submit step={stepOf(pw.phase)} disabled={pw.busy} labels={[t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" }), t({ en: "Checking", hi: "जाँच रहे हैं", bn: "দেখা হচ্ছে" }), t({ en: "Logged in", hi: "लॉगिन हो गया", bn: "লগইন হয়েছে" })]} />
+      <p className="lg-switch">{t({ en: "New here?", hi: "पहली बार आए हो?", bn: "প্রথমবার এলে?" })}{" "}<button type="button" onClick={() => !pw.busy && go("signup")}>{t({ en: "Create an account", hi: "खाता बनाओ", bn: "অ্যাকাউন্ট বানাও" })}</button></p>
     </form>
   );
 }
 
-function PeerCard({ onSwitch }: { onSwitch: (v: View) => void }) {
-  const t = useT();
-  const [name, setName] = useState(""), [dev, setDev] = useState(""), [go, setGo] = useState(false);
+function PeerCard({ draft, set, go }: CardProps) {
+  const t = useT(), [ready, setReady] = useState(false), [shake, setShake] = useState(0);
+  useFirstBox(["lg-name"]);
   return (
-    <div className="lg-card">
-      <header className="lg-head">
-        <span className="lg-logo"><Mark /></span>
-        <div><h1>{t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })}</h1>
-          <p>{t({ en: "For shops with no computer. The owner shows a connect code on their phone.", hi: "बिना कंप्यूटर वाली दुकान के लिए। मालिक अपने फ़ोन पर कनेक्ट कोड दिखाएगा।", bn: "কম্পিউটার ছাড়া দোকানের জন্য। মালিক নিজের ফোনে কানেক্ট কোড দেখাবেন।" })}</p></div>
-      </header>
-      {!go ? (
-        <>
-          <label className="lg-label" htmlFor="lg-name">{t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })}</label>
-          <input id="lg-name" className="lg-field" value={name} onChange={(e) => setName(e.target.value)} />
-          <label className="lg-label" htmlFor="lg-dev">{t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })}</label>
-          <input id="lg-dev" className="lg-field" value={dev} onChange={(e) => setDev(e.target.value)} placeholder="Helper phone" />
-          <button type="button" className="lg-submit" data-testid="join-peer" data-step={0} data-off={!name.trim()} disabled={!name.trim()} onClick={() => setGo(true)}><span className="lg-track"><span>{t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" })}</span></span></button>
-        </>
-      ) : <HelperConnect join name={name} deviceName={dev || "Helper phone"} />}
-      <p className="lg-switch">{t({ en: "Have a login?", hi: "लॉगिन है?", bn: "লগইন আছে?" })} <button type="button" onClick={() => onSwitch("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button></p>
-    </div>
+    <form className="lg-card" noValidate onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) setReady(true); else setShake((n) => n + 1); }}>
+      <Head title={t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })} sub={t({ en: "For shops with no computer. The owner shows a connect code on their phone.", hi: "बिना कंप्यूटर वाली दुकान के लिए। मालिक अपने फ़ोन पर कनेक्ट कोड दिखाएगा।", bn: "কম্পিউটার ছাড়া দোকানের জন্য। মালিক নিজের ফোনে কানেক্ট কোড দেখাবেন।" })} />
+      {!ready ? <>
+        <Text id="lg-name" label={t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })} value={draft.name} onChange={(v) => set({ name: v })} bad={!draft.name.trim()} shake={shake} autoComplete="name" />
+        <Text id="lg-dev" label={t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })} value={draft.device} onChange={(v) => set({ device: v })} bad={false} shake={0} placeholder="Helper phone" />
+        <button type="submit" className="lg-submit" data-testid="join-peer" data-step={0}><span className="lg-submit-track"><span>{t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" })}</span></span></button>
+      </> : <div className="lg-peer"><HelperConnect join name={draft.name} deviceName={draft.device.trim() || "Helper phone"} /></div>}
+      <p className="lg-switch">{t({ en: "Have a login?", hi: "लॉगिन है?", bn: "লগইন আছে?" })}{" "}<button type="button" onClick={() => go("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button></p>
+    </form>
   );
 }
 
-function ForgotCard({ onSwitch }: { onSwitch: (v: View) => void }) {
-  const t = useT(), errText = useErrText();
-  const [email, setEmail] = useState(""), [code, setCode] = useState(""), [pw, setPw] = useState("");
-  const [sent, setSent] = useState(false), [done, setDone] = useState(false), [busy, setBusy] = useState(false), [wait, setWait] = useState(0);
-  const [err, setErr] = useState<string | null>(null), [shake, setShake] = useState(0);
-  useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(id); }, [wait]);
+function ForgotCard({ draft, set, go }: CardProps) {
+  const t = useT(), errText = useErrText(), hintText = useHint(), pw = usePassword("lg-fp", "new-password"), strength = rate(pw.value);
+  const [code, setCode] = useState(""), [sent, setSent] = useState(false), [asking, setAsking] = useState(false), [left, setLeft] = useState(0);
+  useFirstBox(["lg-fe"]);
+  useEffect(() => { if (left <= 0) return; const id = setTimeout(() => setLeft((n) => n - 1), 1000); return () => clearTimeout(id); }, [left]);
+  const email = draft.login.trim(), okEmail = /^\S+@\S+\.\S+$/.test(email);
   const ask = async () => {
-    setBusy(true); setErr(null);
-    try { await requestPasswordReset(email); setSent(true); setWait(30); }
-    catch (e) { setErr(errText(e)); setShake((n) => n + 1); }
-    setBusy(false);
+    setAsking(true); pw.setErr(null);
+    try { await requestPasswordReset(email); setSent(true); setLeft(30); requestAnimationFrame(() => document.getElementById("lg-fc")?.focus()); }
+    catch (e) { pw.setErr(errText(e)); pw.bump(); }
+    setAsking(false);
   };
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
-    if (!sent) { if (!email.includes("@")) { setErr(errText({ code: "bad_email" })); setShake((n) => n + 1); return; } return void ask(); }
-    if (code.length !== 6 || pw.length < 6) { setShake((n) => n + 1); return; }
-    setBusy(true); setErr(null);
-    try { await confirmPasswordReset({ login: email, code, password: pw }); setDone(true); }
-    catch (er) { setErr(errText(er)); setShake((n) => n + 1); }
-    setBusy(false);
+    if (asking || pw.busy) return;
+    if (!sent) { if (!okEmail) { pw.setErr(errText({ code: "bad_email" })); pw.bump(); return; } return void ask(); }
+    if (code.length !== 6 || !pw.value) { pw.bump(); return; }
+    if (strength.level !== "strong") return pw.snap();
+    try { await pw.run(() => confirmPasswordReset({ login: email, code, password: pw.value }), () => go("login")); }
+    catch (er) { pw.setPhase("idle"); pw.setErr(errText(er)); pw.bump(); }
   };
   return (
     <form className="lg-card" onSubmit={submit} noValidate>
-      <header className="lg-head">
-        <span className="lg-logo"><Mark /></span>
-        <div><h1>{t({ en: "Forgot password", hi: "पासवर्ड भूल गए", bn: "পাসওয়ার্ড ভুলে গেছ" })}</h1>
-          <p>{done ? t({ en: "Your password is changed.", hi: "पासवर्ड बदल गया।", bn: "পাসওয়ার্ড বদলে গেছে।" }) : sent ? t({ en: "We sent a 6-digit code to your email.", hi: "आपके ईमेल पर 6 अंकों का कोड भेजा है।", bn: "তোমার ইমেলে ৬ সংখ্যার কোড পাঠানো হয়েছে।" }) : t({ en: "We email a code to the address you log in with.", hi: "जिस ईमेल से लॉगिन करते हो उस पर कोड भेजेंगे।", bn: "যে ইমেল দিয়ে লগইন করো সেখানে কোড পাঠাব।" })}</p></div>
-      </header>
-      {done ? (
-        <button type="button" className="lg-submit" data-step={0} onClick={() => onSwitch("login")}><span className="lg-track"><span>{t({ en: "Go to log in", hi: "लॉगिन पर जाओ", bn: "লগইনে যাও" })}</span></span></button>
-      ) : (
-        <>
-          <div className={shake ? "lg-shake" : ""} key={`f${shake}`}>
-            <label className="lg-label" htmlFor="lg-fe">{t({ en: "Email", hi: "ईमेल", bn: "ইমেল" })}</label>
-            <input id="lg-fe" className="lg-field" type="email" value={email} disabled={sent} onChange={(e) => { setEmail(e.target.value.slice(0, 120)); setErr(null); }} inputMode="email" autoCapitalize="none" autoComplete="username" placeholder="name@mail.com" />
-            {sent && (<>
-              <label className="lg-label" htmlFor="lg-fc">{t({ en: "6-digit code from the email", hi: "ईमेल का 6 अंकों का कोड", bn: "ইমেলের ৬ সংখ্যার কোড" })}</label>
-              <input id="lg-fc" className="lg-field" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setErr(null); }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
-              <label className="lg-label" htmlFor="lg-fp">{t({ en: "New password (6+ characters)", hi: "नया पासवर्ड (6+ अक्षर)", bn: "নতুন পাসওয়ার্ড (৬+ অক্ষর)" })}</label>
-              <PasswordInput id="lg-fp" value={pw} onChange={(v) => { setPw(v); setErr(null); }} auto="new-password" />
-            </>)}
-          </div>
-          {err && <p className="lg-err" role="alert">{err}</p>}
-          <SubmitTrack labels={[sent ? t({ en: "Set new password", hi: "नया पासवर्ड रखो", bn: "নতুন পাসওয়ার্ড রাখো" }) : t({ en: "Send me a code", hi: "मुझे कोड भेजो", bn: "আমাকে কোড পাঠাও" }), t({ en: "Please wait", hi: "रुको", bn: "অপেক্ষা করো" }), ""]} step={busy ? 1 : 0} off={sent ? code.length !== 6 || pw.length < 6 : !email.includes("@")} />
-          {sent && <div className="lg-row"><button type="button" className="lg-ghost" disabled={wait > 0 || busy} onClick={ask}>{wait > 0 ? t({ en: `New code in ${wait}s`, hi: `${wait} सेकंड में नया कोड`, bn: `${wait} সেকেন্ডে নতুন কোড` }) : t({ en: "Send a new code", hi: "नया कोड भेजो", bn: "নতুন কোড পাঠাও" })}</button></div>}
-          <p className="lg-note">{t({ en: "Logging in with a mobile number? Ask the owner to set a new password for you.", hi: "मोबाइल नंबर से लॉगिन करते हो? मालिक से नया पासवर्ड बनवाओ।", bn: "মোবাইল নম্বর দিয়ে লগইন করো? মালিকের কাছে নতুন পাসওয়ার্ড বানিয়ে নাও।" })}</p>
-          <p className="lg-switch"><button type="button" onClick={() => onSwitch("login")}>{t({ en: "Back to log in", hi: "लॉगिन पर वापस", bn: "লগইনে ফিরে যাও" })}</button></p>
-        </>
-      )}
+      <Head title={t({ en: "Forgot password", hi: "पासवर्ड भूल गए", bn: "পাসওয়ার্ড ভুলে গেছ" })} sub={sent ? t({ en: "We sent a 6-digit code to your email.", hi: "आपके ईमेल पर 6 अंकों का कोड भेजा है।", bn: "তোমার ইমেলে ৬ সংখ্যার কোড পাঠানো হয়েছে।" }) : t({ en: "We email a code to the address you log in with.", hi: "जिस ईमेल से लॉगिन करते हो उस पर कोड भेजेंगे।", bn: "যে ইমেল দিয়ে লগইন করো সেখানে কোড পাঠাব।" })} />
+      <Text id="lg-fe" type="email" label={t({ en: "Email", hi: "ईमेल", bn: "ইমেল" })} value={draft.login} onChange={(v) => { set({ login: v }); pw.setErr(null); }} bad={!okEmail} shake={pw.shake} disabled={sent || asking} inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="name@mail.com" />
+      {sent ? <>
+        <Text id="lg-fc" label={t({ en: "6-digit code from the email", hi: "ईमेल का 6 अंकों का कोड", bn: "ইমেলের ৬ সংখ্যার কোড" })} value={code} onChange={(v) => { setCode(v.replace(/\D/g, "").slice(0, 6)); pw.setErr(null); }} bad={code.length !== 6} shake={pw.shake} disabled={pw.busy} inputMode="numeric" autoComplete="one-time-code" />
+        <label className="lg-label" htmlFor="lg-fp">{t({ en: "New password", hi: "नया पासवर्ड", bn: "নতুন পাসওয়ার্ড" })}</label>
+        {pw.field(strength.level)}
+        {pw.hint(strength.level, hintText(strength))}
+      </> : pw.err ? <p role="alert" className="lg-note lg-err">{pw.err}</p>
+        : <p className="lg-note">{t({ en: "Logging in with a mobile number? Ask the owner to set a new password for you.", hi: "मोबाइल नंबर से लॉगिन करते हो? मालिक से नया पासवर्ड बनवाओ।", bn: "মোবাইল নম্বর দিয়ে লগইন করো? মালিকের কাছে নতুন পাসওয়ার্ড বানিয়ে নাও।" })}</p>}
+      {sent ? <Submit key="set" step={stepOf(pw.phase)} disabled={pw.busy} labels={[t({ en: "Set new password", hi: "नया पासवर्ड रखो", bn: "নতুন পাসওয়ার্ড রাখো" }), t({ en: "Please wait", hi: "रुको", bn: "অপেক্ষা করো" }), t({ en: "Password changed", hi: "पासवर्ड बदल गया", bn: "পাসওয়ার্ড বদলে গেছে" })]} />
+        : <Submit key="ask" step={asking ? 1 : 0} labels={[t({ en: "Send me a code", hi: "मुझे कोड भेजो", bn: "আমাকে কোড পাঠাও" }), t({ en: "Please wait", hi: "रुको", bn: "অপেক্ষা করো" }), ""]} />}
+      <p className="lg-switch">{sent && <><button type="button" disabled={left > 0 || asking || pw.busy} onClick={ask}>{left > 0 ? t({ en: `New code in ${left}s`, hi: `${left} सेकंड में नया कोड`, bn: `${left} সেকেন্ডে নতুন কোড` }) : t({ en: "Send a new code", hi: "नया कोड भेजो", bn: "নতুন কোড পাঠাও" })}</button>{" · "}</>}<button type="button" onClick={() => !pw.busy && go("login")}>{t({ en: "Back to log in", hi: "लॉगिन पर वापस", bn: "লগইনে ফিরে যাও" })}</button></p>
     </form>
   );
 }

@@ -57,6 +57,9 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
     case "SUPPLIER_PAYMENT": return { title: pick(lang, `${who} paid a supplier ${m(x.amountPaise)}`, `${who} ने सप्लायर को ${m(x.amountPaise)} दिए`, `${who} সরবরাহকারীকে ${m(x.amountPaise)} দিয়েছে`) };
     case "CATEGORY_SAVED": return { title: pick(lang, `${who} saved category ${x.name}`, `${who} ने श्रेणी सहेजी: ${x.name}`, `${who} বিভাগ সংরক্ষণ করেছে: ${x.name}`) };
     case "UNIT_CONVERSION": return { title: pick(lang, `${who} set 1 ${x.unit} = ${nd(String(x.baseQty))} of ${pname(book, x.productId, lang)}`, `${who} ने तय किया: 1 ${x.unit} = ${nd(String(x.baseQty))} ${pname(book, x.productId, lang)}`, `${who} ঠিক করেছে: 1 ${x.unit} = ${nd(String(x.baseQty))} ${pname(book, x.productId, lang)}`) };
+    case "BARCODE_SET": return { title: x.off
+      ? pick(lang, `${who} took a barcode off ${pname(book, x.productId, lang)}`, `${who} ने ${pname(book, x.productId, lang)} से बारकोड हटाया`, `${who} ${pname(book, x.productId, lang)} থেকে বারকোড সরিয়েছে`)
+      : pick(lang, `${who} linked a barcode to ${pname(book, x.productId, lang)}`, `${who} ने ${pname(book, x.productId, lang)} का बारकोड जोड़ा`, `${who} ${pname(book, x.productId, lang)}-এর বারকোড যোগ করেছে`), detail: x.code };
     case "WITHHELD": return { title: pick(lang, `${who} made an entry only the owner can see`, `${who} की एक एंट्री सिर्फ़ मालिक देख सकता है`, `${who}-এর একটি এন্ট্রি শুধু মালিক দেখতে পারেন`) };
     case "CUSTOMER_SAVED": return { title: pick(lang, `${who} ${x.isNew ? "added" : "updated"} customer ${x.name}`, `${who} ने ग्राहक ${x.isNew ? "जोड़ा" : "बदला"}: ${x.name}`, `${who} গ্রাহক ${x.isNew ? "যোগ" : "বদল"} করেছে: ${x.name}`) };
   }

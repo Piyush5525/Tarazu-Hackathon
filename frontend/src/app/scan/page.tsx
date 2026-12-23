@@ -1,191 +1,159 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+// Barcode screen: each scan adds the item to a list, then the usual sale or stock steps save it. A new barcode is linked to its item once.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, CheckCircle2, Download, ImagePlus, Minus, PackagePlus, Plus, ScanLine, ShoppingBag, Trash2, TriangleAlert, UserRound } from "lucide-react";
-import { Sheet, SearchBox, ReadBack } from "@/components/retail/primitives";
-import { saveMessage } from "@/components/retail/forms";
+import { Minus, Package, PackagePlus, Plus } from "lucide-react";
+import { create } from "zustand";
+import { ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
+import { ProductForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
 import { useT } from "@/lib/i18n";
-import { command, useShop } from "@/core/ledger/client";
+import { command, getCore, useShop } from "@/core/ledger/client";
+import { cleanBarcode, findByBarcode } from "@/core/ledger/barcode";
 import { buildStockIn } from "@/core/ledger/commands";
 import { uid } from "@/core/ledger/device";
-import { productName, useFmt } from "@/core/ledger/fmt";
-import { useBook, useRole } from "@/core/ledger/hooks";
-import { getScanner, readText, scannerStatus, type ScanLang } from "@/ai/scan/ocr";
-import { parseSheet, type ScanProblem } from "@/ai/scan/parse";
-import { useStore } from "@/lib/store";
-import { PageHero, StageChip } from "@/components/motion";
+import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
+import { useBook } from "@/core/ledger/hooks";
+import { lineTotal } from "@/core/ledger/money";
+import type { ProductData } from "@/core/ledger/types";
+import Camera from "@/components/tarazu/Camera";
+import { beep } from "@/components/tarazu/reader";
 
-type Row = { key: string; raw: string; productId?: string; qtyBase?: number; problem?: ScanProblem };
-type Kind = "sale" | "stockin";
+type Mode = "sale" | "stockin";
+type Line = { productId: string; qtyBase: number };
+/** The list stays while you look at another screen. Saving or removing the items empties it. */
+const useCart = create<{ mode: Mode; lines: Line[]; sent: boolean }>(() => ({ mode: "sale", lines: [], sent: false }));
+/** With no internet a change of screen can reload the page, so the unfinished list is also kept in this tab. */
+const KEEP = "tarazu-scan-list";
+let loaded = false;
+const load = () => {
+  if (loaded) return; loaded = true;
+  try {
+    const x = JSON.parse(sessionStorage.getItem(KEEP) ?? "null") as { mode?: unknown; lines?: unknown } | null;
+    if (x && Array.isArray(x.lines)) useCart.setState({ mode: x.mode === "stockin" ? "stockin" : "sale", lines: (x.lines as Line[]).filter((l) => l && typeof l.productId === "string" && Number.isInteger(l.qtyBase) && l.qtyBase > 0) });
+  } catch { /* storage blocked */ }
+  useCart.subscribe((c) => { try { sessionStorage.setItem(KEEP, JSON.stringify({ mode: c.mode, lines: c.lines })); } catch { /* storage blocked */ } });
+};
+
+const one = (p: ProductData) => (p.baseUnit === "pc" ? 1 : p.rateBase), step = (p: ProductData) => (p.baseUnit === "pc" ? 1 : 100);
+const digitsOnly = (s: string) => /^\d{8,14}$/.test(s.replace(/\s+/g, ""));
 
 export default function Scan() {
-  const t = useT(), book = useBook(), role = useRole(), router = useRouter(), { qty, nd, lang } = useFmt();
-  const phase = useShop((s) => s.phase), appLang = useStore((s) => s.lang), open = useTxn((s) => s.open), flash = useTxn((s) => s.flash);
-  const [kind, setKind] = useState<Kind>("sale");
-  const [sl, setSl] = useState<ScanLang>(appLang === "hi" ? "hin+eng" : appLang === "bn" ? "ben+eng" : "eng");
-  const [ready, setReady] = useState<boolean | null>(null);
-  const [dl, setDl] = useState<[number, number] | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [prog, setProg] = useState<{ p: number; stage: string } | null>(null);
-  const [text, setText] = useState<string | null>(null), [conf, setConf] = useState(0);
-  const [rows, setRows] = useState<Row[]>([]), [customerId, setCustomerId] = useState<string | undefined>();
-  const [pick, setPick] = useState<{ row: string } | "customer" | "add" | null>(null), [q, setQ] = useState("");
-  const [err, setErr] = useState<string | null>(null), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false);
-  const resRef = useRef<HTMLElement>(null), progRef = useRef<HTMLDivElement>(null);
-  const opId = useRef(uid()).current, fileRef = useRef<HTMLInputElement>(null), camRef = useRef<HTMLInputElement>(null);
+  const t = useT(), book = useBook(), router = useRouter(), { qty, nd, money, lang } = useFmt();
+  const phase = useShop((s) => s.phase), { mode, lines, sent } = useCart(), open = useTxn((s) => s.open), cur = useTxn((s) => s.cur), ok = useTxn((s) => s.ok), flash = useTxn((s) => s.flash);
+  const [hit, setHit] = useState<string | null>(null), [fresh, setFresh] = useState<string | null>(null); // fresh = a barcode no item has yet
+  const [hand, setHand] = useState(false), [making, setMaking] = useState(false), [q, setQ] = useState(""), [check, setCheck] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null), opId = useRef(uid()), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => { if (phase === "unpaired") router.replace("/"); }, [phase, router]);
-  useEffect(() => { setSl(appLang === "hi" ? "hin+eng" : appLang === "bn" ? "ben+eng" : "eng"); }, [appLang]); // follow the language chosen in the header
-  useEffect(() => { let on = true; setReady(null); void scannerStatus(sl).then((s) => on && setReady(s.ready)); return () => { on = false; }; }, [sl, dl]);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
-  useEffect(() => { if (prog) progRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [prog !== null]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (text !== null && !prog) resRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [text !== null, prog === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); return () => clearTimeout(timer.current); }, []);
+  // the sale opened from here was saved: start a new list. Closed without saving: keep it.
+  useEffect(() => { if (!sent || cur) return; useCart.setState(ok ? { lines: [], sent: false } : { sent: false }); }, [sent, cur, ok]);
+
+  const setLines = (f: (l: Line[]) => Line[]) => useCart.setState((s) => ({ lines: f(s.lines) }));
+  const add = useCallback((p: ProductData, by: number) => setLines((l) => {
+    const had = l.find((x) => x.productId === p.productId)?.qtyBase ?? 0;
+    return [{ productId: p.productId, qtyBase: had + by }, ...l.filter((x) => x.productId !== p.productId)];
+  }), []);
+  const change = (id: string, by: number) => setLines((l) => l.map((x) => (x.productId === id ? { ...x, qtyBase: x.qtyBase + by } : x)).filter((x) => x.qtyBase > 0));
+  const got = useCallback((p: ProductData) => {
+    add(p, one(p)); beep(); setErr(null); setHit(productName(p, lang));
+    clearTimeout(timer.current); timer.current = setTimeout(() => setHit(null), 1300);
+  }, [add, lang]);
+  const onCode = useCallback((code: string) => {
+    if (!book) return;
+    const id = findByBarcode(book, code);
+    if (id) got(book.products.get(id)!); else { beep(false); setQ(""); setHit(null); setErr(null); setFresh(code); }
+  }, [book, got]);
+  // kept stable: a sheet takes the cursor back whenever its close action changes
+  const closeHand = useCallback(() => { setHand(false); setQ(""); }, []), closeMaking = useCallback(() => setMaking(false), []), closeCheck = useCallback(() => setCheck(false), []);
+  const items = useMemo(() => {
+    if (!book) return [];
+    const n = new Map<string, number>(), linked = new Set([...book.barcodes.values()]), s = q.trim().toLowerCase();
+    for (const e of book.events) if (e.data.k === "SALE") for (const l of e.data.lines) n.set(l.productId, (n.get(l.productId) ?? 0) + 1);
+    return [...book.products.values()].filter((p) => !s || [p.name, p.nameHi ?? "", p.sku ?? "", ...p.aliases].some((x) => x.toLowerCase().includes(s)))
+      .sort((a, b) => (fresh ? Number(linked.has(a.productId)) - Number(linked.has(b.productId)) : 0) || (n.get(b.productId) ?? 0) - (n.get(a.productId) ?? 0) || a.name.localeCompare(b.name)).slice(0, 60);
+  }, [book, q, fresh]);
   if (!book) return null;
 
-  const reparse = (txt: string) => {
-    const r = parseSheet(book, txt);
-    setRows(r.lines.map((l) => ({ key: l.key, raw: l.raw, productId: l.productId, qtyBase: l.qtyBase, problem: l.problem })));
-    if (r.customerId) setCustomerId(r.customerId);
+  const link = async (id: string, p?: ProductData) => {
+    if (!fresh || busy) return;
+    setBusy(true); setErr(null);
+    try { await command({ k: "BARCODE_SET", productId: id, code: fresh }); const x = p ?? book.products.get(id); setFresh(null); setQ(""); if (x) got(x); }
+    catch (e) { setErr(saveMessage(e, t)); }
+    setBusy(false);
   };
-  const download = async () => {
-    setErr(null); setDl([0, 1]);
-    try { await getScanner(sl, (d, n) => setDl([d, n])); } catch { setErr(t({ en: "Could not download the scanner. Connect to the shop computer and try again.", hi: "स्कैनर डाउनलोड नहीं हुआ। दुकान के कंप्यूटर से जुड़कर फिर कोशिश करो।", bn: "স্ক্যানার ডাউনলোড হয়নি। দোকানের কম্পিউটারের সঙ্গে যুক্ত হয়ে আবার চেষ্টা করো।" })); }
-    setDl(null);
-  };
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    setErr(null); setText(null); setRows([]); setConfirm(false);
-    if (photo) URL.revokeObjectURL(photo);
-    setPhoto(URL.createObjectURL(f)); setProg({ p: 0.01, stage: "load" });
-    try {
-      const r = await readText(f, sl, (p, stage) => setProg({ p, stage }));
-      setText(r.text); setConf(r.confidence); reparse(r.text);
-    } catch {
-      setErr(t({ en: "Could not read this photo. If the scanner is not on this phone yet, tap “Get scanner” while connected to the shop computer.", hi: "यह फ़ोटो पढ़ी नहीं गई। अगर स्कैनर अभी फ़ोन में नहीं है तो दुकान के कंप्यूटर से जुड़कर “स्कैनर लो” दबाओ।", bn: "এই ছবি পড়া যায়নি। স্ক্যানার ফোনে না থাকলে দোকানের কম্পিউটারের সঙ্গে যুক্ত হয়ে “স্ক্যানার নাও” চাপো।" }));
-    }
-    setProg(null);
-  };
-  const upd = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  const step = (p: { baseUnit: string }) => (p.baseUnit === "pc" ? 1 : 100);
-  const good = rows.filter((r) => r.productId && r.qtyBase && r.qtyBase > 0);
-  const bad = rows.filter((r) => !(r.productId && r.qtyBase && r.qtyBase > 0));
-  const custName = customerId ? book.customers.get(customerId)?.name : undefined;
-  const products = [...book.products.values()].filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || (p.nameHi ?? "").includes(q));
-  const customers = [...book.customers.values()].filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()));
-
+  const rows = lines.filter((l) => book.products.has(l.productId)).map((l) => ({ ...l, p: book.products.get(l.productId)! }));
+  const total = rows.reduce((a, r) => a + lineTotal(r.qtyBase, r.p.ratePaise, r.p.rateBase), 0), count = rows.length, sale = mode === "sale";
   const next = () => {
-    if (kind === "sale") { open("sale", { lines: good.map((r) => ({ productId: r.productId!, qtyBase: r.qtyBase! })), customerId }); return; }
-    setConfirm(true);
+    if (!sale) { setErr(null); setCheck(true); return; }
+    useTxn.setState({ ok: null }); open("sale", { lines: rows.map((r) => ({ productId: r.productId, qtyBase: r.qtyBase })) }); useCart.setState({ sent: true });
   };
+  const list = rows.map((r) => `${qty(r.qtyBase, r.p)} ${productName(r.p, lang)}`).join(", ");
   const saveStock = async () => {
     setBusy(true); setErr(null);
     try {
-      for (let i = 0; i < good.length; i++) {
-        const d = buildStockIn(book, good[i].productId!, good[i].qtyBase!);
-        if (typeof d === "string") throw new Error(d);
-        await command(d, { opId: `${opId}-${i}` });
-      }
-      flash(t({ en: "Stock added from the photo.", hi: "फ़ोटो से माल जुड़ गया।", bn: "ছবি থেকে মাল যোগ হয়েছে।" }));
-      setText(null); setRows([]); setPhoto(null); setConfirm(false);
+      for (const r of rows) { const d = buildStockIn(book, r.productId, r.qtyBase); if (typeof d === "string") throw new Error(d); await command(d, { opId: `${opId.current}-${r.productId.slice(-20)}` }); }
+      opId.current = uid(); useCart.setState({ lines: [] }); setCheck(false); flash(t({ en: "Stock added", hi: "माल जुड़ गया", bn: "মাল যোগ হয়েছে" }));
     } catch (e) { setErr(saveMessage(e, t)); }
     setBusy(false);
   };
-  const sayStock = t({
-    en: `Add to stock: ${good.map((r) => `${qty(r.qtyBase!, book.products.get(r.productId!))} ${productName(book.products.get(r.productId!), lang)}`).join(", ")}. Is this right?`,
-    hi: `माल में जोड़ना है: ${good.map((r) => `${qty(r.qtyBase!, book.products.get(r.productId!))} ${productName(book.products.get(r.productId!), lang)}`).join(", ")}। सही है?`,
-    bn: `মালে যোগ হবে: ${good.map((r) => `${qty(r.qtyBase!, book.products.get(r.productId!))} ${productName(book.products.get(r.productId!), lang)}`).join(", ")}। ঠিক আছে?`,
-  });
-  const why = (p?: ScanProblem) => p && ({
-    no_match: t({ en: "Item not found. Choose it.", hi: "सामान नहीं मिला। चुनो।", bn: "জিনিস পাওয়া যায়নি। বেছে নাও।" }),
-    ambiguous: t({ en: "More than one item looks like this. Choose.", hi: "कई सामान मिलते-जुलते हैं। चुनो।", bn: "একাধিক জিনিস মিলছে। বেছে নাও।" }),
-    no_qty: t({ en: "How many? Use + .", hi: "कितना? + दबाओ।", bn: "কত? + চাপো।" }),
-    no_unit: t({ en: "How much? Use + .", hi: "कितना? + दबाओ।", bn: "কত? + চাপো।" }),
-    fraction: t({ en: "Only whole pieces. Fix the number.", hi: "सिर्फ़ पूरे पीस। गिनती ठीक करो।", bn: "শুধু গোটা পিস। সংখ্যা ঠিক করো।" }),
-    wrong_unit: t({ en: "Unit does not fit this item.", hi: "यह इकाई इस सामान से नहीं मिलती।", bn: "এই একক জিনিসটির সঙ্গে মেলে না।" }),
-  }[p]);
-  const stageText = prog && ({ prepare: t({ en: "Preparing photo…", hi: "फ़ोटो तैयार हो रही है…", bn: "ছবি তৈরি হচ্ছে…" }), load: t({ en: "Starting the reader…", hi: "पढ़ने वाला चालू हो रहा है…", bn: "পাঠক চালু হচ্ছে…" }), read: t({ en: "Reading the page…", hi: "पन्ना पढ़ रही हूँ…", bn: "পাতা পড়ছি…" }) } as Record<string, string>)[prog.stage];
+  const typed = digitsOnly(q) ? cleanBarcode(q) : null, typedId = typed ? findByBarcode(book, typed) : undefined;
+  const useTyped = () => { if (!typed) return; closeHand(); onCode(typed); };
+  const Pic = () => <span className="tz-pic" aria-hidden="true"><Package size={24} strokeWidth={1.7} /></span>;
+  const pick = (go: (p: ProductData) => void) => <div className="tz-choose">{items.map((p) => <button key={p.productId} type="button" disabled={busy} onClick={() => go(p)}><Pic /><span>{productName(p, lang)}</span></button>)}</div>;
 
   return (
-    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
-      <PageHero kind="paper" dark height={200} title={t({ en: "Scan a paper page", hi: "कागज़ का पन्ना स्कैन करो", bn: "কাগজের পাতা স্ক্যান করো" })}>
-        <StageChip tone="dark">{t({ en: "Read on this phone · the photo stays here", hi: "इसी फ़ोन पर पढ़ा जाता है · फ़ोटो यहीं रहती है", bn: "এই ফোনেই পড়া হয় · ছবি এখানেই থাকে" })}</StageChip>
-      </PageHero>
-      <div>
-        <p className="text-lg text-ink-2">{t({ en: "Take a photo of your handwritten or printed list. I read it, you check it, then it goes in the book.", hi: "अपनी लिखी या छपी सूची की फ़ोटो लो। मैं पढ़ूँगी, आप जाँचो, फिर बही में चढ़ेगा।", bn: "হাতে লেখা বা ছাপা তালিকার ছবি তোলো। আমি পড়ব, তুমি দেখে নাও, তারপর খাতায় উঠবে।" })}</p></div>
+    <div className="tz-scan">
+      <Camera onCode={onCode} paused={!!fresh || hand || making || check || !!cur} look={fresh ? "new" : hit ? "hit" : ""}
+        note={fresh ? t({ en: "Not in your stock yet", hi: "यह अभी आपके माल में नहीं है", bn: "এটা এখনো তোমার মালে নেই" }) : hit ? t({ en: `${hit} added`, hi: `${hit} जुड़ गया`, bn: `${hit} যোগ হয়েছে` }) : t({ en: "Hold the barcode inside the frame", hi: "बारकोड को फ्रेम के अंदर रखो", bn: "বারকোড ফ্রেমের ভেতরে ধরো" })}>
+        <div className="tz-modes" role="group" aria-label={t({ en: "What are you scanning for?", hi: "किसलिए स्कैन कर रहे हो?", bn: "কীসের জন্য স্ক্যান করছ?" })}>
+          {([["sale", { en: "Sale", hi: "बेचा", bn: "বিক্রি" }], ["stockin", { en: "Stock in", hi: "माल आया", bn: "মাল এলো" }]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => useCart.setState({ mode: k })}>{t(l)}</button>)}
+        </div>
+      </Camera>
 
-      <section className="card grid gap-3 p-4">
-        <p className="text-lg font-bold">{t({ en: "What is on this page?", hi: "इस पन्ने पर क्या है?", bn: "এই পাতায় কী আছে?" })}</p>
-        <div className="grid grid-cols-2 gap-3">
-          {([["sale", ShoppingBag, { en: "Things I sold", hi: "जो बेचा", bn: "যা বেচেছি" }], ["stockin", PackagePlus, { en: "Stock that came", hi: "जो माल आया", bn: "যে মাল এলো" }]] as const).map(([k, I, l]) => (
-            <button key={k} type="button" onClick={() => { setKind(k); setConfirm(false); }} aria-pressed={kind === k} className={`flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 px-3 text-lg font-bold ${kind === k ? "border-verdigris bg-verdigris/10" : "border-line bg-white"}`}><I size={24} />{t(l)}</button>))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="language of writing">
-          {([["eng", "English"], ["hin+eng", "हिंदी + English"], ["ben+eng", "বাংলা + English"]] as const).map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setSl(k)} aria-pressed={sl === k} className={`min-h-12 rounded-full border-2 px-4 font-bold ${sl === k ? "border-gold bg-gold-2/40" : "border-line bg-white"}`}>{l}</button>))}
-        </div>
-        {ready === false && (
-          <div className="rounded-2xl bg-gold-2/25 p-3"><p className="font-semibold">{t({ en: "The reader (about 7 MB) is not on this phone yet. Get it once; after that scanning works with no internet.", hi: "पढ़ने वाला (करीब 7 MB) अभी इस फ़ोन में नहीं है। एक बार ले लो; फिर बिना इंटरनेट स्कैन चलेगा।", bn: "পাঠক (প্রায় ৭ MB) এখনো ফোনে নেই। একবার নাও; তারপর ইন্টারনেট ছাড়াই স্ক্যান চলবে।" })}</p>
-            <button type="button" className="btn btn-gold mt-2 w-full" disabled={!!dl} onClick={download}><Download size={22} />{dl ? `${nd(String(dl[0]))}/${nd(String(dl[1]))}…` : t({ en: "Get scanner", hi: "स्कैनर लो", bn: "স্ক্যানার নাও" })}</button></div>)}
-        {ready && <p className="flex items-center gap-2 font-bold text-verdigris"><CheckCircle2 size={20} />{t({ en: "Scanner is on this phone. Works offline.", hi: "स्कैनर फ़ोन में है। बिना इंटरनेट चलेगा।", bn: "স্ক্যানার ফোনে আছে। ইন্টারনেট ছাড়া চলবে।" })}</p>}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="btn btn-yes btn-xl" onClick={() => camRef.current?.click()} disabled={!!prog}><Camera size={26} />{t({ en: "Take photo", hi: "फ़ोटो लो", bn: "ছবি তোলো" })}</button>
-          <button type="button" className="btn btn-ghost btn-xl" onClick={() => fileRef.current?.click()} disabled={!!prog}><ImagePlus size={26} />{t({ en: "From gallery", hi: "गैलरी से", bn: "গ্যালারি থেকে" })}</button>
-        </div>
-        <input ref={camRef} type="file" accept="image/*" capture="environment" tabIndex={-1} className="sr-only" aria-label="camera" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-        <input ref={fileRef} type="file" accept="image/*" tabIndex={-1} className="sr-only" aria-label="gallery" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-        <p className="text-sm text-ink-3">{t({ en: "Tip: good light, page flat, one item per line, name first then number (Maggi 3). Neat letters read best.", hi: "सुझाव: अच्छी रोशनी, पन्ना सीधा, हर लाइन में एक सामान, पहले नाम फिर गिनती (Maggi 3)। साफ़ अक्षर सबसे अच्छे पढ़े जाते हैं।", bn: "টিপ: ভালো আলো, পাতা সোজা, প্রতি লাইনে একটি জিনিস, আগে নাম পরে সংখ্যা (Maggi 3)। পরিষ্কার অক্ষর ভালো পড়া যায়।" })}</p>
+      <section className="tz-basket" aria-label={t({ en: "Scanned items", hi: "स्कैन किया सामान", bn: "স্ক্যান করা জিনিস" })}>
+        {fresh ? (
+          <div className="tz-list">
+            <h2>{t({ en: "New barcode. Which item is it?", hi: "नया बारकोड। यह कौन सा सामान है?", bn: "নতুন বারকোড। এটা কোন জিনিস?" })}</h2>
+            <p className="tz-soft">{t({ en: "Choose once. Tarazu will know it next time.", hi: "एक बार चुनो। अगली बार Tarazu पहचान लेगा।", bn: "একবার বেছে নাও। পরের বার Tarazu চিনে নেবে।" })} <span className="num">{fresh}</span></p>
+            <SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search item", hi: "सामान खोजो", bn: "জিনিস খোঁজো" })} />
+            {err && <p role="alert" className="mt-2 font-semibold text-terracotta">{err}</p>}
+            <button type="button" className="btn btn-gold my-2 w-full" onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "It is a new item", hi: "यह नया सामान है", bn: "এটা নতুন জিনিস" })}</button>
+            {pick((p) => void link(p.productId))}
+            <button type="button" className="tz-skip" onClick={() => { setFresh(null); setQ(""); }}>{t({ en: "Skip this one", hi: "इसे छोड़ो", bn: "এটা বাদ দাও" })}</button>
+          </div>
+        ) : <>
+          <div className="tz-basket-top"><h2>{count === 0 ? t({ en: "Ready to scan", hi: "स्कैन के लिए तैयार", bn: "স্ক্যানের জন্য তৈরি" }) : t({ en: `${count} ${count === 1 ? "item" : "items"}`, hi: `${nd(String(count))} सामान`, bn: `${nd(String(count))}টি জিনিস` })}</h2>
+            <button type="button" className="tz-hand" onClick={() => { setQ(""); setHand(true); }}><Plus size={18} strokeWidth={2.4} />{t({ en: "No barcode", hi: "बारकोड नहीं", bn: "বারকোড নেই" })}</button></div>
+          <div className="tz-list">
+            {rows.map((r) => { const name = productName(r.p, lang), now = book.stock.get(r.productId)?.value ?? 0, u = unitWord(r.p.baseUnit === "pc" ? r.p.unitLabel : r.p.baseUnit === "g" ? "kg" : "L", lang); return (
+              <div key={r.productId} className="tz-line"><Pic />
+                <span className="min-w-0 flex-1 leading-tight"><strong className="block truncate">{name}</strong><span className="tz-soft num">{sale ? `${money(r.p.ratePaise)} / ${u}, ${money(lineTotal(r.qtyBase, r.p.ratePaise, r.p.rateBase))}` : t({ en: `${qty(now, r.p)} now, ${qty(now + r.qtyBase, r.p)} after`, hi: `अभी ${qty(now, r.p)}, बाद में ${qty(now + r.qtyBase, r.p)}`, bn: `এখন ${qty(now, r.p)}, পরে ${qty(now + r.qtyBase, r.p)}` })}</span></span>
+                <span className="tz-count" data-loose={r.p.baseUnit !== "pc" || undefined}><button type="button" aria-label={t({ en: `Fewer ${name}`, hi: `${name} कम करो`, bn: `${name} কমাও` })} onClick={() => change(r.productId, -step(r.p))}><Minus size={20} strokeWidth={2.4} /></button>
+                  <strong className="num">{r.p.baseUnit === "pc" ? nd(String(r.qtyBase)) : qty(r.qtyBase, r.p)}</strong>
+                  <button type="button" aria-label={t({ en: `More ${name}`, hi: `${name} बढ़ाओ`, bn: `${name} বাড়াও` })} onClick={() => change(r.productId, step(r.p))}><Plus size={20} strokeWidth={2.4} /></button></span>
+              </div>); })}
+            {count === 0 && <p className="tz-soft">{t({ en: "Point the camera at a barcode. Each scan adds the item here. Scan it again for one more.", hi: "कैमरा बारकोड पर रखो। हर स्कैन से सामान यहाँ जुड़ेगा। एक और के लिए फिर स्कैन करो।", bn: "ক্যামেরা বারকোডে ধরো। প্রতি স্ক্যানে জিনিস এখানে যোগ হবে। আরও একটার জন্য আবার স্ক্যান করো।" })}</p>}
+          </div>
+          <div className="tz-next"><button type="button" disabled={count === 0} onClick={next}><span>{t({ en: "Next", hi: "आगे", bn: "এগোও" })}</span>{count > 0 && sale && <span className="num">{money(total)}</span>}</button></div>
+        </>}
       </section>
 
-      {err && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-terracotta/10 p-4 font-semibold text-terracotta"><TriangleAlert size={22} className="mt-0.5 shrink-0" />{err}</p>}
-      {prog && <div ref={progRef} className="card grid gap-2 p-4" role="status"><p className="flex items-center gap-2 text-lg font-bold"><ScanLine size={22} className="animate-pulse" />{stageText}</p><div className="h-3 rounded-full bg-ivory-2"><div className="h-3 rounded-full bg-verdigris transition-all" style={{ width: `${Math.round(prog.p * 100)}%` }} /></div></div>}
-
-      {text !== null && !prog && (
-        <section ref={resRef} className="card grid scroll-mt-20 gap-3 p-4" aria-label="result">
-          <div className="flex items-start gap-3">{photo && <img src={photo} alt="" className="h-24 w-20 shrink-0 rounded-xl border border-line object-cover" />}
-            <div className="min-w-0"><h2 className="text-xl font-semibold">{t({ en: "Check what I read", hi: "जो पढ़ा उसे जाँचो", bn: "যা পড়েছি দেখে নাও" })}</h2>
-              <p className="text-sm text-ink-3">{t({ en: `${good.length} ready · ${bad.length} need a look`, hi: `${nd(String(good.length))} तैयार · ${nd(String(bad.length))} देखने हैं`, bn: `${nd(String(good.length))}টি তৈরি · ${nd(String(bad.length))}টি দেখতে হবে` })}{conf > 0 && conf < 60 && <span className="font-bold text-terracotta"> · {t({ en: "the photo is hard to read", hi: "फ़ोटो पढ़ने में मुश्किल है", bn: "ছবি পড়া কঠিন" })}</span>}</p></div></div>
-
-          {kind === "sale" && <button type="button" onClick={() => { setQ(""); setPick("customer"); }} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 text-left"><UserRound size={22} /><span className="flex-1 text-lg font-bold">{custName ?? t({ en: "No name (cash customer)", hi: "बिना नाम (नकद ग्राहक)", bn: "নাম ছাড়া (নগদ)" })}</span><span className="text-sm font-bold text-gold-deep">{t({ en: "Change", hi: "बदलो", bn: "বদলাও" })}</span></button>}
-
-          {rows.length === 0 && <p className="rounded-2xl bg-ivory-2 p-3 text-lg">{t({ en: "No items found. Fix the text below, or add items by hand.", hi: "कोई सामान नहीं मिला। नीचे का लिखा ठीक करो, या हाथ से जोड़ो।", bn: "কোনো জিনিস পাওয়া যায়নি। নিচের লেখা ঠিক করো, বা হাতে যোগ করো।" })}</p>}
-          {rows.map((r) => { const p = r.productId ? book.products.get(r.productId) : undefined; const ok = !!(p && r.qtyBase && r.qtyBase > 0); return (
-            <div key={r.key} className={`grid gap-2 rounded-2xl border-2 p-3 ${ok ? "border-verdigris/40 bg-white" : "border-terracotta/40 bg-terracotta/5"}`}>
-              <div className="flex items-center gap-2"><button type="button" onClick={() => { setQ(""); setPick({ row: r.key }); }} className="min-h-12 min-w-0 flex-1 rounded-xl bg-ivory-2 px-3 text-left text-lg font-bold">{p ? productName(p, lang) : t({ en: "Choose item…", hi: "सामान चुनो…", bn: "জিনিস বেছে নাও…" })}</button>
-                <button type="button" aria-label={t({ en: "Remove", hi: "हटाओ", bn: "সরাও" })} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-terracotta/10 text-terracotta"><Trash2 size={22} /></button></div>
-              {p && <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2">
-                <button type="button" aria-label="less" onClick={() => upd(r.key, { qtyBase: Math.max(0, (r.qtyBase ?? 0) - step(p)), problem: undefined })} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line bg-white"><Minus size={22} /></button>
-                <span className="num min-w-24 text-center text-2xl font-bold">{r.qtyBase ? qty(r.qtyBase, p) : "—"}</span>
-                <button type="button" aria-label="more" onClick={() => upd(r.key, { qtyBase: (r.qtyBase ?? 0) + step(p), problem: undefined })} className="grid h-12 w-12 place-items-center rounded-full border-2 border-line bg-white"><Plus size={22} /></button></div></div>}
-              <p className="truncate text-xs text-ink-3">“{r.raw}”</p>
-              {!ok && <p className="text-sm font-bold text-terracotta">{why(r.problem) ?? t({ en: "How many? Use + .", hi: "कितना? + दबाओ।", bn: "কত? + চাপো।" })}</p>}
-            </div>); })}
-          <button type="button" className="btn btn-ghost" onClick={() => { setQ(""); setPick("add"); }}><Plus size={22} />{t({ en: "Add an item by hand", hi: "हाथ से सामान जोड़ो", bn: "হাতে জিনিস যোগ করো" })}</button>
-
-          <details className="rounded-2xl border border-line p-3"><summary className="min-h-12 cursor-pointer text-lg font-bold leading-[3rem]">{t({ en: "Text I read (you can fix it)", hi: "जो पढ़ा (ठीक कर सकते हो)", bn: "যা পড়েছি (ঠিক করতে পারো)" })}</summary>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="mt-2 w-full rounded-xl border border-line bg-white p-3 text-lg" aria-label="text read" />
-            <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => reparse(text)}>{t({ en: "Use this text", hi: "यह लिखा इस्तेमाल करो", bn: "এই লেখা নাও" })}</button></details>
-
-          {bad.length > 0 && <p className="text-sm font-semibold text-terracotta">{t({ en: "Fix or remove the red lines to continue.", hi: "आगे बढ़ने के लिए लाल लाइनें ठीक करो या हटाओ।", bn: "এগোতে লাল লাইনগুলো ঠিক করো বা সরাও।" })}</p>}
-          <button type="button" className="btn btn-gold btn-xl" disabled={good.length === 0 || bad.length > 0} onClick={next}>{kind === "sale" ? t({ en: "Next: payment", hi: "आगे: पैसे", bn: "পরে: টাকা" }) : t({ en: "Next: check", hi: "आगे: जाँचो", bn: "পরে: দেখো" })}</button>
-        </section>
-      )}
-
-      <Sheet open={confirm && role !== null} onClose={() => setConfirm(false)} title={t({ en: "Stock that came", hi: "जो माल आया", bn: "যে মাল এলো" })}>
-        <ReadBack say={sayStock} onYes={saveStock} onNo={() => setConfirm(false)} busy={busy} error={err} />
+      <Sheet open={hand} onClose={closeHand} title={t({ en: "Add without scanning", hi: "बिना स्कैन जोड़ो", bn: "স্ক্যান ছাড়া যোগ করো" })}>
+        <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (typed) useTyped(); else if (q.trim() && items[0]) { got(items[0]); closeHand(); } }}>
+          <SearchBox value={q} onChange={setQ} placeholder={t({ en: "Item name or barcode number", hi: "सामान का नाम या बारकोड नंबर", bn: "জিনিসের নাম বা বারকোড নম্বর" })} />
+          {typed && <button type="submit" className="btn btn-yes">{typedId ? t({ en: `Add ${productName(book.products.get(typedId), lang)}`, hi: `${productName(book.products.get(typedId), lang)} जोड़ो`, bn: `${productName(book.products.get(typedId), lang)} যোগ করো` }) : t({ en: "Use this barcode number", hi: "यह बारकोड नंबर इस्तेमाल करो", bn: "এই বারকোড নম্বর ব্যবহার করো" })}</button>}
+          {!typed && pick((p) => { got(p); closeHand(); })}
+          {!typed && items.length === 0 && <p className="text-lg">{t({ en: "No item with this name.", hi: "इस नाम का सामान नहीं है।", bn: "এই নামে জিনিস নেই।" })}</p>}
+          <button type="submit" hidden />
+        </form>
       </Sheet>
-
-      <Sheet open={pick !== null} onClose={() => setPick(null)} title={pick === "customer" ? t({ en: "Customer", hi: "ग्राहक", bn: "গ্রাহক" }) : t({ en: "Item", hi: "सामान", bn: "জিনিস" })}>
-        <div className="grid gap-2"><SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search", hi: "खोजो", bn: "খোঁজো" })} />
-          {pick === "customer" ? <>
-            <button type="button" onClick={() => { setCustomerId(undefined); setPick(null); }} className="min-h-14 rounded-2xl border-2 border-line bg-white px-4 text-left text-lg font-bold">{t({ en: "No name (cash customer)", hi: "बिना नाम (नकद ग्राहक)", bn: "নাম ছাড়া (নগদ)" })}</button>
-            {customers.map((c) => <button key={c.customerId} type="button" onClick={() => { setCustomerId(c.customerId); setPick(null); }} className="min-h-14 rounded-2xl border-2 border-line bg-white px-4 text-left text-lg font-bold">{c.name}</button>)}</> :
-            products.map((p) => <button key={p.productId} type="button" onClick={() => {
-              if (pick === "add") setRows((rs) => [...rs, { key: "M" + Date.now(), raw: "", productId: p.productId, qtyBase: step(p) }]);
-              else if (pick && typeof pick === "object") upd(pick.row, { productId: p.productId, problem: undefined, qtyBase: rows.find((r) => r.key === pick.row)?.qtyBase });
-              setPick(null);
-            }} className="min-h-14 rounded-2xl border-2 border-line bg-white px-4 text-left text-lg font-bold">{productName(p, lang)}</button>)}
-        </div>
+      <Sheet open={making} onClose={closeMaking} title={t({ en: "New item", hi: "नया सामान", bn: "নতুন জিনিস" })}>
+        {making && <ProductForm onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
+      </Sheet>
+      <Sheet open={check} onClose={closeCheck} title={t({ en: "Stock in", hi: "माल आया", bn: "মাল এলো" })}>
+        <ReadBack say={t({ en: `Add to stock: ${list}. Is this right?`, hi: `माल में जोड़ना है: ${list}। सही है?`, bn: `মালে যোগ হবে: ${list}। ঠিক আছে?` })} onYes={saveStock} onNo={() => setCheck(false)} busy={busy} error={err} />
       </Sheet>
     </div>
   );

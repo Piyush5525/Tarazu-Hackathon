@@ -14,6 +14,7 @@ import { ProductForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
 import { useStore } from "@/lib/store";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
+import ItemBarcodes from "@/components/tarazu/ItemBarcodes";
 
 export default function Stock() {
   const t = useT(), book = useBook(), role = useRole(), { qty, money, lang, nd } = useFmt();
@@ -89,6 +90,7 @@ function Detail({ id, edit }: { id: string; edit: () => void }) {
         <button className="btn btn-ghost" onClick={() => setMode("adjust")}>{t({ en: "Damaged / returned", hi: "ख़राब / वापसी", bn: "নষ্ট / ফেরত" })}</button>
         <button className="btn btn-ghost" onClick={edit}><Pencil size={20} />{t({ en: "Edit price / name", hi: "भाव / नाम बदलो", bn: "দাম / নাম বদলাও" })}</button>
       </div>
+      <ItemBarcodes id={id} />
       <h3 className="text-lg font-semibold">{t({ en: "History of this item", hi: "इस सामान का हिसाब", bn: "এই জিনিসের হিসাব" })}</h3>
       {hist.map((e) => <div key={e.id} className="rounded-xl border border-line bg-white p-2 text-sm"><p className="font-semibold">{describe(e, book, lang, nd).title}</p><p className="text-ink-3">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {e.deviceName}</p></div>)}
       <span className="hidden">{money(0)}</span>

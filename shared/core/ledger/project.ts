@@ -65,6 +65,8 @@ export type Projection = {
   byId: Map<string, Ev>;
   products: Map<string, ProductData & { savedBy: string }>;
   customers: Map<string, CustomerData & { savedBy: string }>;
+  /** barcode -> productId; null = the code was taken off */
+  barcodes: Map<string, string | null>;
   stock: Map<string, EntityState>;
   due: Map<string, EntityState>;
   conflicts: Conflict[];
@@ -87,6 +89,7 @@ export function project(input: Iterable<Ev>): Projection {
 
   const products = new Map<string, ProductData & { savedBy: string }>();
   const customers = new Map<string, CustomerData & { savedBy: string }>();
+  const barcodes = new Map<string, string | null>();
   const status = new Map<string, EvStatus>();
   const effects = new Map<string, Effect[]>();
   const reversedBy = new Map<string, string>();
@@ -103,6 +106,9 @@ export function project(input: Iterable<Ev>): Projection {
     } else if (x.k === "CUSTOMER_SAVED") {
       const prev = customers.get(x.customerId);
       customers.set(x.customerId, { ...x, isNew: prev?.isNew ?? x.isNew, openingDuePaise: prev?.openingDuePaise ?? x.openingDuePaise, savedBy: who(e) });
+    } else if (x.k === "BARCODE_SET") {
+      if (!x.off) barcodes.set(x.code, x.productId);
+      else if (barcodes.get(x.code) === x.productId || !barcodes.has(x.code)) barcodes.set(x.code, null); // taking a code off one item never takes it off another
     }
   }
 
@@ -179,7 +185,7 @@ export function project(input: Iterable<Ev>): Projection {
 
   conflicts.sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of events) if (!status.has(e.id)) status.set(e.id, "applied");
-  return { events, byId, products, customers, stock, due, conflicts, status, effects, reversedBy };
+  return { events, byId, products, customers, barcodes, stock, due, conflicts, status, effects, reversedBy };
 }
 
 function walk(entity: string, list: Contrib[], byId: Map<string, Ev>, status: Map<string, EvStatus>, effects: Map<string, Effect[]>, conflicts: Conflict[]): EntityState {

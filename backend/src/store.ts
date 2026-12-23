@@ -634,7 +634,9 @@ export class Store {
     const p = policyOf(a);
     if (!canSee(a.role, p, "view_inventory")) throw new ApiError(403, "not_allowed", 'the owner has switched off "view_inventory" for this person');
     const book = this.memo(a.shopId, "book", (evs) => project(evs)), cost = canSee(a.role, p, "view_costs");
-    return { products: [...book.products.values()].map((x) => ({ productId: x.productId, name: x.name, baseUnit: x.baseUnit, ratePaise: x.ratePaise, rateBase: x.rateBase, stockBase: book.stock.get(x.productId)?.value ?? 0, disputed: !!book.stock.get(x.productId)?.disputed, lowStockBase: x.lowStockBase, categoryId: x.categoryId, variantOf: x.variantOf, costPaise: cost ? x.costPaise ?? null : null })).sort((x, y) => (x.productId < y.productId ? -1 : 1)) };
+    const codes = new Map<string, string[]>();
+    for (const [c, id] of book.barcodes) if (id) { const l = codes.get(id); if (l) l.push(c); else codes.set(id, [c]); }
+    return { products: [...book.products.values()].map((x) => ({ productId: x.productId, name: x.name, baseUnit: x.baseUnit, ratePaise: x.ratePaise, rateBase: x.rateBase, stockBase: book.stock.get(x.productId)?.value ?? 0, disputed: !!book.stock.get(x.productId)?.disputed, lowStockBase: x.lowStockBase, categoryId: x.categoryId, variantOf: x.variantOf, barcodes: codes.get(x.productId) ?? [], costPaise: cost ? x.costPaise ?? null : null })).sort((x, y) => (x.productId < y.productId ? -1 : 1)) };
   }
   /** Suppliers, purchases, categories, variants, unit conversions and supplier history. Money figures follow "view_costs". */
   catalog(a: Auth) {

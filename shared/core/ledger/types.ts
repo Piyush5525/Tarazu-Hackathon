@@ -12,7 +12,7 @@ export type EventKind =
   | "SALE" | "STOCK_IN" | "STOCK_ADJUST" | "CREDIT_GIVEN" | "PAYMENT"
   | "STOCK_COUNT" | "BALANCE_SET"
   | "REVERSAL" | "RESOLUTION"
-  | "SUPPLIER_SAVED" | "PURCHASE" | "SUPPLIER_PAYMENT" | "CATEGORY_SAVED" | "UNIT_CONVERSION"
+  | "SUPPLIER_SAVED" | "PURCHASE" | "SUPPLIER_PAYMENT" | "CATEGORY_SAVED" | "UNIT_CONVERSION" | "BARCODE_SET"
   /** placeholder for an owner-only entry in a helper's view (same id, seq and clock, no content) */
   | "WITHHELD";
 
@@ -61,6 +61,8 @@ export type EventData =
   | ({ k: "CATEGORY_SAVED" } & CategoryData)
   /** explicit unit conversion: 1 `unit` of this product = `baseQty` base units (1 carton = 24 pc) */
   | { k: "UNIT_CONVERSION"; productId: string; unit: string; baseQty: number }
+  /** this barcode means this product. `off` takes the code away again. */
+  | { k: "BARCODE_SET"; productId: string; code: string; off?: boolean }
   | { k: "WITHHELD"; was: EventKind };
 
 export type Ev = {

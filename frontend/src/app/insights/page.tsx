@@ -7,7 +7,8 @@ import { useT } from "@/lib/i18n";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { insights, SLOW_DAYS } from "@/core/ledger/insights";
-import { PageHero, Reveal, StageChip } from "@/components/motion";
+import { PageHero } from "@/components/motion";
+import SalesChart from "@/components/tarazu/SalesChart";
 
 const DAY = 86_400_000;
 export default function Insights() {
@@ -17,9 +18,8 @@ export default function Insights() {
   const name = (id: string) => productName(book.products.get(id), lang);
   const cust = (id: string) => book.customers.get(id)?.name ?? "?";
   const ago = (at: number | null) => { if (at === null) return t({ en: "never", hi: "कभी नहीं", bn: "কখনো না" }); const d = Math.max(0, Math.floor((Date.now() - at) / DAY)); return d === 0 ? t({ en: "today", hi: "आज", bn: "আজ" }) : t({ en: `${d} days ago`, hi: `${nd(String(d))} दिन पहले`, bn: `${nd(String(d))} দিন আগে` }); };
-  const maxDay = Math.max(1, ...i.daily.map((d) => d.paise)), maxTop = Math.max(1, ...i.top.map((x) => x.paise));
+  const maxTop = Math.max(1, ...i.top.map((x) => x.paise));
   const wkChange = i.week.prevPaise > 0 ? Math.round(((i.week.paise - i.week.prevPaise) * 100) / i.week.prevPaise) : null;
-  const dayName = (ts: number) => new Date(ts).toLocaleDateString(lang === "en" ? "en-IN" : lang === "hi" ? "hi-IN" : "bn-IN", { weekday: "short" });
   const say = t({
     en: `Today you sold ${money(i.today.paise)}. This week ${money(i.week.paise)}. ${i.top[0] ? `Best seller: ${name(i.top[0].productId)}. ` : ""}${i.runout[0] ? `${name(i.runout[0].productId)} may run out in ${i.runout[0].daysLeft} days. ` : ""}${i.chase[0] ? `${cust(i.chase[0].customerId)} owes the most: ${money(i.chase[0].duePaise)}.` : ""}`,
     hi: `आज ${money(i.today.paise)} की बिक्री हुई। इस हफ़्ते ${money(i.week.paise)}। ${i.top[0] ? `सबसे ज़्यादा बिका: ${name(i.top[0].productId)}। ` : ""}${i.runout[0] ? `${name(i.runout[0].productId)} ${nd(String(i.runout[0].daysLeft))} दिन में ख़त्म हो सकता है। ` : ""}${i.chase[0] ? `${cust(i.chase[0].customerId)} का सबसे ज़्यादा बाकी है: ${money(i.chase[0].duePaise)}।` : ""}`,
@@ -28,9 +28,7 @@ export default function Insights() {
   const H = ({ icon: I, children }: { icon: typeof Flame; children: React.ReactNode }) => <h2 className="flex items-center gap-2 text-xl font-semibold"><I size={22} className="text-gold-deep" />{children}</h2>;
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
-      <PageHero kind="bars" title={t({ en: "How the shop is doing", hi: "दुकान कैसी चल रही है", bn: "দোকান কেমন চলছে" })} right={<Speak text={say} />}>
-        <StageChip>{t({ en: "Picture only · your numbers are below", hi: "सिर्फ़ चित्र · आपके अंक नीचे हैं", bn: "শুধু ছবি · আপনার সংখ্যা নিচে" })}</StageChip>
-      </PageHero>
+      <PageHero kind="bars" title={t({ en: "How the shop is doing", hi: "दुकान कैसी चल रही है", bn: "দোকান কেমন চলছে" })} right={<Speak text={say} />} />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4"><p className="text-sm font-bold text-ink-3">{t({ en: "Sold today", hi: "आज की बिक्री", bn: "আজকের বিক্রি" })}</p><p className="num mt-1 text-3xl font-bold">{money(i.today.paise)}</p><p className="text-sm text-ink-3">{t({ en: `${i.today.bills} bills`, hi: `${nd(String(i.today.bills))} बिल`, bn: `${nd(String(i.today.bills))}টি বিল` })}</p></div>
@@ -38,9 +36,7 @@ export default function Insights() {
           {wkChange !== null && <p className={`flex items-center gap-1 text-sm font-bold ${wkChange >= 0 ? "text-verdigris" : "text-terracotta"}`}>{wkChange >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}{t({ en: `${Math.abs(wkChange)}% ${wkChange >= 0 ? "more" : "less"} than the week before`, hi: `पिछले हफ़्ते से ${nd(String(Math.abs(wkChange)))}% ${wkChange >= 0 ? "ज़्यादा" : "कम"}`, bn: `আগের সপ্তাহের চেয়ে ${nd(String(Math.abs(wkChange)))}% ${wkChange >= 0 ? "বেশি" : "কম"}` })}</p>}</div>
       </div>
 
-      <section className="card p-4" aria-label="week"><div className="flex h-32 gap-2">
-        {i.daily.map((d) => <div key={d.dayStart} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1"><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-lg bg-gold" style={{ height: `${Math.max(d.paise ? 8 : 2, Math.round((d.paise * 100) / maxDay))}%`, opacity: d.paise ? 1 : 0.25 }} title={money(d.paise)} /></div><span className="text-[11px] font-bold text-ink-3">{dayName(d.dayStart)}</span></div>)}
-      </div></section>
+      <SalesChart />
 
       {!i.enough && <p className="rounded-2xl bg-gold-2/25 p-4 text-lg font-semibold">{t({ en: "Guesses about the future need a few days of sales. Keep entering sales; this page gets smarter after about 3 days and 5 bills.", hi: "आगे का अंदाज़ा लगाने के लिए कुछ दिन की बिक्री चाहिए। बिक्री लिखते रहो; करीब 3 दिन और 5 बिल के बाद यह पन्ना काम का अंदाज़ा देगा।", bn: "ভবিষ্যতের আন্দাজের জন্য কয়েক দিনের বিক্রি লাগে। বিক্রি লিখতে থাকো; প্রায় ৩ দিন আর ৫টি বিলের পর এখানে আন্দাজ পাবে।" })}</p>}
 
@@ -54,7 +50,7 @@ export default function Insights() {
       <section className="card grid gap-2 p-4"><H icon={PackageMinus}>{t({ en: "May run out soon", hi: "जल्दी ख़त्म हो सकता है", bn: "শিগগির শেষ হতে পারে" })}</H>
         {i.runout.length === 0 ? <p className="text-ink-3">{i.enough ? t({ en: "Nothing is about to run out at the current pace.", hi: "अभी की चाल से कुछ भी जल्दी ख़त्म नहीं होगा।", bn: "এখনকার গতিতে কিছুই শিগগির শেষ হবে না।" }) : t({ en: "Needs a few days of sales first.", hi: "पहले कुछ दिन की बिक्री चाहिए।", bn: "আগে কয়েক দিনের বিক্রি লাগবে।" })}</p> : i.runout.map((x) => (
           <Link key={x.productId} href="/stock" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-terracotta/30 bg-terracotta/5 px-4 py-2"><div className="min-w-0 flex-1"><p className="truncate text-lg font-bold">{name(x.productId)}</p><p className="text-sm text-ink-2">{t({ en: `${qty(x.stockBase, book.products.get(x.productId))} left · about ${x.daysLeft} days`, hi: `${qty(x.stockBase, book.products.get(x.productId))} बचा · करीब ${nd(String(x.daysLeft))} दिन`, bn: `${qty(x.stockBase, book.products.get(x.productId))} আছে · প্রায় ${nd(String(x.daysLeft))} দিন` })}</p></div>
-            {x.suggestBase > 0 && <span className="shrink-0 rounded-full bg-ink px-3 py-1 text-sm font-bold text-ivory">{t({ en: "Order ", hi: "मँगाओ ", bn: "আনো " })}{qty(x.suggestBase, book.products.get(x.productId))}</span>}</Link>))}
+            {x.suggestBase > 0 && <span className="shrink-0 text-right text-sm font-bold text-verdigris">{t({ en: "Order ", hi: "मँगाओ ", bn: "আনো " })}{qty(x.suggestBase, book.products.get(x.productId))}</span>}</Link>))}
       </section>
 
       <section className="card grid gap-2 p-4"><H icon={Ban}>{t({ en: `Not selling (${SLOW_DAYS}+ days)`, hi: `नहीं बिक रहा (${nd(String(SLOW_DAYS))}+ दिन)`, bn: `বিক্রি হচ্ছে না (${nd(String(SLOW_DAYS))}+ দিন)` })}</H>

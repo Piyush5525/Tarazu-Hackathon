@@ -16,7 +16,7 @@ export default function WhatChanged() {
     if (!key) return;
     try { const s = localStorage.getItem(key); setSeen(new Set(s ? (JSON.parse(s) as string[]) : [])); } catch { setSeen(new Set()); }
   }, [key]);
-  const fresh = useMemo(() => (book && creds && seen ? book.events.filter((e) => e.deviceId !== creds.deviceId && Date.now() - e.at < 3 * 86_400_000 && !seen.has(e.id) && !["PRODUCT_SAVED", "CUSTOMER_SAVED"].includes(e.data.k)) : []), [book, creds, seen]);
+  const fresh = useMemo(() => (book && creds && seen ? book.events.filter((e) => e.deviceId !== creds.deviceId && Date.now() - e.at < 3 * 86_400_000 && !seen.has(e.id) && !["PRODUCT_SAVED", "CUSTOMER_SAVED", "BARCODE_SET"].includes(e.data.k)) : []), [book, creds, seen]);
   if (!book || !key || !seen) return null;
   // first run on this phone: everything already there counts as seen, so nobody is shown history as if it were news
   if (seen.size === 0 && localStorage.getItem(key) === null) { const all = new Set(book.events.map((e) => e.id)); localStorage.setItem(key, JSON.stringify([...all])); queueMicrotask(() => setSeen(all)); return null; }
