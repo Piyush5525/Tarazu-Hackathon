@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Database, Download, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
+import { CheckCircle2, Database, Download, Hourglass, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import InstallCard from "@/components/retail/InstallCard";
 import { HelperConnect, OwnerConnect } from "@/components/retail/PeerConnect";
 import { exportBackup, listDevices, modeOf, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
-import { useRole } from "@/core/ledger/hooks";
+import { useBook, useRole } from "@/core/ledger/hooks";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { AddHelper, MyLogin } from "@/components/auth/LoginCards";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
@@ -20,6 +21,7 @@ export default function Devices() {
   const load = () => { if (role === "owner") listDevices().then((d) => { setDevs(d); setDerr(false); }).catch(() => setDerr(true)); };
   useEffect(load, [role, sync.lastOkAt, peers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void readiness().then(setReady); }, [rev, sync.state]);
+  const book = useBook(), waiting = book ? book.events.filter((e) => e.data.k === "CUSTOMER_EDIT" && book.status.get(e.id) === "waiting").length : 0;
   if (!creds) return null;
   const detail = (c: { id: string; ok: boolean; detail: string }) => {
     const n = c.detail.match(/\d+/)?.[0] ?? "";
@@ -44,6 +46,7 @@ export default function Devices() {
       <section className="card grid gap-2 p-4"><h2 className="text-2xl font-semibold">{creds.shopName}</h2>
         <p className="text-ink-2">{creds.memberName} · {creds.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })} · {creds.deviceName}</p>
         <p className="text-ink-2">{t({ en: "Last synced", hi: "आख़िरी बार भेजा", bn: "শেষ পাঠানো" })}: <b>{ago(sync.lastOkAt)}</b> · {t({ en: "waiting to send", hi: "भेजना बाकी", bn: "পাঠানো বাকি" })}: <b>{sync.pending}</b></p>
+        {waiting > 0 && <Link href="/history?show=waiting" data-waiting-edits className="btn btn-ghost"><Hourglass size={20} />{t({ en: `${waiting} customer change waiting for the customer to arrive. See it`, hi: `${waiting} ग्राहक बदलाव, ग्राहक के आने का इंतज़ार। देखो`, bn: `${waiting}টি গ্রাহক বদল, গ্রাহক আসার অপেক্ষায়। দেখো` })}</Link>}
         <p className="text-sm text-ink-3">{creds.mode === "hub" ? t({ en: "This phone keeps the shop's book. Helpers connect to it directly.", hi: "यह फ़ोन दुकान का खाता रखता है। हेल्पर सीधे इससे जुड़ते हैं।", bn: "এই ফোন দোকানের খাতা রাখে। সহকারীরা সরাসরি এর সঙ্গে জোড়ে।" }) : creds.mode === "peer" ? (sync.serverReachable ? t({ en: "Connected to the owner's phone.", hi: "मालिक के फ़ोन से जुड़ा है।", bn: "মালিকের ফোনের সঙ্গে যুক্ত।" }) : t({ en: "Not connected to the owner's phone. Everything is saved here and will go across when you connect.", hi: "मालिक के फ़ोन से जुड़ा नहीं। सब यहीं सेव है, जुड़ते ही चला जाएगा।", bn: "মালিকের ফোনের সঙ্গে যুক্ত নয়। সব এখানে সেভ আছে, জোড়া লাগলেই চলে যাবে।" })) : sync.serverReachable === false ? (sync.online ? t({ en: "Internet may be on, but the shop computer cannot be reached.", hi: "इंटरनेट चालू हो सकता है, पर दुकान का कंप्यूटर नहीं मिल रहा।", bn: "ইন্টারনেট চালু থাকতে পারে, কিন্তু দোকানের কম্পিউটার পাওয়া যাচ্ছে না।" }) : t({ en: "This phone has no network. Everything is saved here.", hi: "इस फ़ोन में नेटवर्क नहीं। सब यहीं सेव है।", bn: "এই ফোনে নেটওয়ার্ক নেই। সব এখানে সেভ আছে।" })) : t({ en: "Shop computer reachable.", hi: "दुकान का कंप्यूटर मिल रहा है।", bn: "দোকানের কম্পিউটার পাওয়া যাচ্ছে।" })}</p>
         {creds.mode !== "hub" && <button className="btn btn-gold" onClick={() => syncNow()} disabled={sync.state === "syncing"}><RefreshCw size={20} className={sync.state === "syncing" ? "animate-spin" : ""} />{t({ en: "Sync now", hi: "अभी भेजो", bn: "এখনই পাঠাও" })}</button>}</section>
       {creds.mode === "peer" && <section className="card grid gap-3 p-4"><h2 className="text-xl font-semibold">{t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })}</h2><HelperConnect join={false} /></section>}

@@ -13,7 +13,7 @@ import { useFmt } from "@/core/ledger/fmt";
 import { useBook, useRole } from "@/core/ledger/hooks";
 import type { CustomerField } from "@/core/ledger/types";
 import { inputCls, ReadBack } from "./primitives";
-import { saveMessage } from "./forms";
+import { CustomersOffNote, saveMessage } from "./forms";
 
 type T = ReturnType<typeof useT>;
 export const fieldLabel = (t: T, f: CustomerField) => ({
@@ -54,7 +54,7 @@ export function EditCustomerForm({ customerId, onClose, onDirty }: { customerId:
   if (!c) return <p className="rounded-2xl bg-terracotta/10 p-3 font-semibold text-terracotta">{t({ en: "This customer is not on this phone.", hi: "यह ग्राहक इस फ़ोन पर नहीं है।", bn: "এই গ্রাহক এই ফোনে নেই।" })}</p>;
   // only what the person touched is checked and written: an old value the rules would no longer accept stays as it was
   const r = buildCustomerEdit(book, { role, denied }, customerId, Object.fromEntries(CUSTOMER_FIELDS.filter((f) => vals[f] !== initial[f]).map((f) => [f, vals[f]])));
-  if (!r.ok && r.problem === "permission_denied") return <p role="alert" className="rounded-2xl bg-terracotta/10 p-3 font-semibold text-terracotta">{t({ en: "Permission denied: the owner has switched off customer editing for you.", hi: "अनुमति नहीं: मालिक ने आपके लिए ग्राहक बदलना बंद किया है।", bn: "অনুমতি নেই: মালিক আপনার জন্য গ্রাহক বদলানো বন্ধ রেখেছেন।" })}</p>;
+  if (!r.ok && r.problem === "permission_denied") return <CustomersOffNote />;
   const problems = !r.ok && r.problem === "invalid" ? r.fields ?? {} : {};
   const set = r.ok ? r.data.set : {};
   const dups = r.ok ? possibleDuplicates(book, customerId, { name: set.name, phone: set.phone, altPhone: set.altPhone }) : { samePhone: [], sameName: [] };

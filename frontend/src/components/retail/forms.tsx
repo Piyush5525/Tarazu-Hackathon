@@ -6,16 +6,25 @@ import { command, saveErrorText } from "@/core/ledger/client";
 import { uid } from "@/core/ledger/device";
 import { parseRupees, toBase, asciiDigits } from "@/core/ledger/money";
 import type { BaseUnit, ProductData } from "@/core/ledger/types";
-import { useRole } from "@/core/ledger/hooks";
+import { useCustomerRights, useRole } from "@/core/ledger/hooks";
+import { Speak } from "@/components/ui";
 import { Field, inputCls } from "./primitives";
 
 export const saveMessage = (e: unknown, t: ReturnType<typeof useT>) =>
   saveErrorText(e) === "storage_full"
     ? t({ en: "This phone is almost full. Free some space, then try again. Nothing was lost.", hi: "फ़ोन की जगह लगभग भर गई है। जगह बनाकर फिर कोशिश करो। कुछ खोया नहीं।", bn: "ফোনে জায়গা প্রায় শেষ। জায়গা করে আবার চেষ্টা করো। কিছু হারায়নি।" })
+    : saveErrorText(e) === "permission_denied"
+    ? t({ en: "Permission denied: the owner has switched this off for you. Nothing was saved.", hi: "अनुमति नहीं: मालिक ने यह आपके लिए बंद किया है। कुछ सेव नहीं हुआ।", bn: "অনুমতি নেই: মালিক এটা আপনার জন্য বন্ধ রেখেছেন। কিছু সেভ হয়নি।" })
     : t({ en: "Could not save. Please try again.", hi: "सेव नहीं हो पाया। फिर कोशिश करो।", bn: "সেভ হয়নি। আবার চেষ্টা করো।" });
 
+/** shown wherever a helper would otherwise add or change a customer, once the owner has switched that off */
+export function CustomersOffNote() {
+  const t = useT(), say = t({ en: "Permission denied: the owner has switched off adding and changing customers for you. Please ask the owner.", hi: "अनुमति नहीं: मालिक ने आपके लिए ग्राहक जोड़ना और बदलना बंद किया है। मालिक से कहो।", bn: "অনুমতি নেই: মালিক আপনার জন্য গ্রাহক যোগ ও বদল বন্ধ রেখেছেন। মালিককে বলো।" });
+  return <div role="note" data-customers-off className="grid gap-2 rounded-2xl bg-ivory-2 p-3 font-semibold"><p>{say}</p><Speak text={say} /></div>;
+}
+
 export function NewCustomerForm({ onDone, initialName = "" }: { onDone: (customerId: string) => void; initialName?: string }) {
-  const t = useT();
+  const t = useT(), rights = useCustomerRights();
   const [name, setName] = useState(initialName), [phone, setPhone] = useState(""), [note, setNote] = useState(""), [due, setDue] = useState("");
   const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const opId = useState(uid)[0];
@@ -30,6 +39,7 @@ export function NewCustomerForm({ onDone, initialName = "" }: { onDone: (custome
       onDone(customerId);
     } catch (e) { setErr(saveMessage(e, t)); setBusy(false); }
   };
+  if (!rights.add) return <CustomersOffNote />; // also when the owner switches it off while this form is open
   return (
     <div className="grid gap-3">
       <Field label={t({ en: "Name", hi: "नाम", bn: "নাম" })}><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>

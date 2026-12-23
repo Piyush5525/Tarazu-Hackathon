@@ -152,8 +152,8 @@ All run on 2026-12-23 on the final code, after a fresh `npm run build`.
 
 **Rerun after customer editing and its hardening (2026-12-24, fresh build):**
 - Build, typecheck: passed.
-- vitest: **1312 passed, 0 failed, 21 skipped** (30 new tests).
-- **20 browser scripts passed**: all of the above plus the new `customer-edit` (41 checks). API contract: 33 checks.
+- vitest: **1316 passed, 0 failed, 21 skipped** (34 new tests).
+- **20 browser scripts passed**: all of the above plus the new `customer-edit` (57 checks). API contract: 33 checks.
 - UI audit: 142 notes at 390 px and 2,890 at 7 widths (see section 6).
 - The real-weights voice tests, A1 parity and Python were not rerun; this change does not touch them.
 - Details: [CUSTOMER_EDITING_IMPLEMENTATION.md](CUSTOMER_EDITING_IMPLEMENTATION.md).

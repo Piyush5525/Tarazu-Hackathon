@@ -4,7 +4,7 @@ import Dexie, { type Table } from "dexie";
 import { create } from "zustand";
 import { DeviceCore, type Ident } from "./device";
 import { Hub, newHubState, type HubLog, type HubReply, type HubRequest, type HubState } from "./hub";
-import { parseEv } from "./schema";
+import { allowed, parseEv } from "./schema";
 import { syncOnce, TransportError, type Ack, type Local, type PullPage, type Transport } from "./syncer";
 import type { Delivery, Ev, EventData, Role } from "./types";
 import type { Projection } from "./project";
@@ -220,12 +220,12 @@ async function peerRpc<T>(req: HubRequest): Promise<T> {
 }
 const peerTransport: Transport = {
   push: (events) => peerRpc<{ acks: Ack[] }>({ op: "push", token: creds!.token, events }),
-  pull: async (after, limit) => { const p = await peerRpc<PullPage & { me?: unknown }>({ op: "pull", token: creds!.token, after, limit }); noteDenied(p.me); return p; },
+  pull: async (after, limit) => { const p = await peerRpc<PullPage & { me?: unknown }>({ op: "pull", token: creds!.token, after, limit }); await noteDenied(p.me); return p; },
 };
 /** what the owner switched off for this person, as the shop computer or the owner's hub phone reports it on every pull; kept for restarts */
-function noteDenied(me: unknown) {
+async function noteDenied(me: unknown) {
   const dn = (me as { denied?: unknown } | null)?.denied;
-  if (Array.isArray(dn) && dn.every((x) => typeof x === "string") && JSON.stringify(dn) !== JSON.stringify(useShop.getState().denied)) { set({ denied: dn as string[] }); void db?.meta.put({ key: "denied", value: dn }); }
+  if (Array.isArray(dn) && dn.every((x) => typeof x === "string") && JSON.stringify(dn) !== JSON.stringify(useShop.getState().denied)) { set({ denied: dn as string[] }); await db?.meta.put({ key: "denied", value: dn }); }
 }
 
 // ---------- pairing ----------
@@ -283,7 +283,7 @@ export async function listDevices() {
 }
 
 // ---------- commands: the only way to write ----------
-export class SaveError extends Error { constructor(public code: "storage_full" | "not_ready" | "failed", msg?: string) { super(msg ?? code); } }
+export class SaveError extends Error { constructor(public code: "storage_full" | "not_ready" | "permission_denied" | "failed", msg?: string) { super(msg ?? code); } }
 
 /** Atomically stamps, stores and queues one event. Resolves only after the IndexedDB commit; a multi-leg sale is ONE event. */
 export async function command(data: EventData, opts: { reason?: string; opId?: string; at?: number } = {}): Promise<Ev> {
@@ -295,6 +295,14 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
       if (est?.quota && est.usage !== undefined && est.quota - est.usage < 2_000_000) throw new SaveError("storage_full", "phone storage is almost full");
     } catch (e) { if (e instanceof SaveError) throw e; }
     const before = core!.events.size;
+    // once this phone knows the owner switched customer management off for this helper, a new customer or a customer edit is not even
+    // recorded here (the shop computer would refuse it): the same rule the server uses, whichever screen asked. A repeat of an operation
+    // that is already saved is still answered as saved. Read from the phone's store, so a second open tab is held to it too.
+    if (creds!.role === "helper" && (data.k === "CUSTOMER_SAVED" || data.k === "CUSTOMER_EDIT")) {
+      const dn = (await db!.meta.get("denied"))?.value, known = Array.isArray(dn) ? (dn as string[]) : useShop.getState().denied;
+      const why = allowed("helper", { data } as Ev, known);
+      if (why && !(opts.opId && [...core!.events.values()].some((e) => e.opId === opts.opId))) throw new SaveError("permission_denied", why);
+    }
     // the shop's refund rule applies on this phone too, not only at the server: a helper cannot even record a cash refund the owner has not allowed
     if (data.k === "REVERSAL" && creds!.role === "helper") {
       const probe = { data, actorRole: "helper", vv: { ...core!.known, [core!.ident.deviceId]: core!.seq + 1 } } as unknown as Ev;
@@ -335,7 +343,7 @@ const transport: Transport = {
   push: (events) => http<{ acks: Ack[] }>("/api/sync/push", { method: "POST", body: JSON.stringify({ events }) }),
   pull: async (after, limit) => {
     const p = await http<PullPage & { me: unknown }>(`/api/sync/pull?after=${after}&limit=${limit}`);
-    noteDenied(p.me);
+    await noteDenied(p.me);
     return p;
   },
 };

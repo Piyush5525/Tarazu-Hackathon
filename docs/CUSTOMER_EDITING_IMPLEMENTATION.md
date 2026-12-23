@@ -79,7 +79,7 @@ Every word on these screens is in English, Hindi and Bengali.
 |---|---|---|
 | Owner | yes; also "keep old name for Tara" (an alias). Only the owner adds or removes an alias | form; `buildCustomerEdit`; `allowed()` on the shop computer, the owner's phone hub and every phone that receives the entry |
 | Helper (default) | yes (`edit_customer` is on by default, the same as adding a customer) | same |
-| Helper, `edit_customer` switched off | no: plain message, no button | form (the phone now learns this from `pull().me.denied`); refused at the shop computer and the hub |
+| Helper, `edit_customer` switched off | no adding and no changing: "Permission denied" message with Listen, no buttons | every screen; the phone's own `command()` once it knows (from `pull().me.denied`); the shop computer and the hub always |
 | Helper, `view_customers` switched off | no, and he is not sent customer details at all | `viewFor` filters `CUSTOMER_EDIT` the same way as `CUSTOMER_SAVED` |
 | Removed phone | no | its push is refused by the shop computer (tested) |
 
@@ -102,6 +102,12 @@ No existing rule was relaxed. Helpers still never receive cost data, and only th
 - In no-computer mode the owner's phone (the hub) stores it (`Hub.members()` and `setPermissions`).
 - **Stored:** in the shop computer's database, or the hub's saved state; it survives restarts (the browser test reloads the owner's screen and the switch is still off).
 - **Enforced:** by the shop computer or the hub on every entry from then on. The helper's phone learns it at its next sync, from `me.denied` on the shop computer and now also from the hub. Until then a helper who is offline can still type an edit, but it is refused when it arrives. This is the same offline policy as every other switched-off ability.
+- **On the helper's phone, once it knows:**
+  - "New customer" is hidden on the Udhaar page and in the customer picker used by billing, payment and credit. Edit is hidden too. A translated message with a Listen button takes their place. Existing customers can still be chosen.
+  - A form that is already open closes at the next sync.
+  - `command()` in `client.ts` refuses the entry before it is saved (`permission_denied`), using the same `allowed()` rule as the server. The refusal still holds after the app restarts offline.
+  - Import is for the owner only, and Tara cannot add customers, so there is no other way in.
+  - Switching it back on brings everything back at the next sync.
 - **Only the owner:** the server answers `owner_only` to a helper who calls the list or the change (browser test), and the owner cannot be restricted.
 
 ## 4. Working offline and on two phones
@@ -133,6 +139,7 @@ No existing rule was relaxed. Helpers still never receive cost data, and only th
   - A third phone receives B's edit over the nearby link without A's customer, restarts, then gets A's entry.
   - No-computer mode: one helper's edit reaches the owner's hub phone before the other helper's new customer.
   - Still refused: a helper whose editing is switched off, a removed phone, and another shop's customer.
+- **Where a waiting edit is shown:** the Phones screen says how many customer changes are waiting and links to History, which has a "Waiting for another entry" filter. Each such entry carries a "Waiting for the customer" label and a sentence saying the change is kept. Nothing is deleted.
 - The nearby link is a simulated function call. Real Bluetooth hardware was **not** tested.
 
 ## 5. Money
@@ -188,7 +195,8 @@ The browser test checks the same from the screens: ₹200 udhaar − ₹50 paid 
 | `tests/shop/customer-edit.test.ts` (new, 19 tests) | validation (Unicode names, phone formats, control characters, limits, unknown fields, id/money fields refused), permissions, money never moves, two-phone scenarios 1–8 and out-of-order delivery, the shop computer's checks (duplicate, cross-shop, unknown customer, denied helper, `me.denied`, gap and resume, restart, removed phone), the phone hub, Tara | 19 passed |
 | `tests/shop/customer-edit-order.test.ts` (new, 5 tests) | an edit that arrives before its customer: shop computer with repeat and restarts, relay, phone to phone with a restart, no-computer hub; refusals unchanged | 5 passed |
 | `tests/shop/opening-stock.test.ts` (new, 6 tests) | opening stock counted once: repeated delivery, a second "new item" entry, two phones, real movements unchanged, batches, the shop computer | 6 passed (4 of them failed before the fix) |
-| `e2e/customer-edit.mjs` (new, 41 checks; `npm run test:e2e:customer-edit`) | the 15-step journey (create, udhaar, part payment, edit, confirm, details, same balance, history, search by new name and number, another sale, restart offline, still there, second phone, both correct), plus: Save off with nothing changed, invalid mobile, empty name, Cancel / close asks first, Yes pressed twice saves once, two phones changing different fields offline, two phones changing the same field (both kept, only the owner chooses, then both phones agree), a stale Tara preview refused; the owner switches a helper's editing off on the Phones screen (read-back, Yes), the switch is still off after a reload, the helper's phone hides Edit after its sync, the helper gets `owner_only` from the API, and switching it back on brings Edit back | passed |
+| `tests/shop/customer-permission.test.ts` (new, 4 tests) | the switched-off ability on the helper's phone: adding and changing refused before saving, still refused after an offline restart, a phone that has not heard yet keeps the old offline rule (the server refuses), same rule as the server and the owner never restricted | 4 passed |
+| `e2e/customer-edit.mjs` (new, 57 checks; `npm run test:e2e:customer-edit`) | the 15-step journey (create, udhaar, part payment, edit, confirm, details, same balance, history, search by new name and number, another sale, restart offline, still there, second phone, both correct), plus: Save off with nothing changed, invalid mobile, empty name, Cancel / close asks first, Yes pressed twice saves once, two phones changing different fields offline, two phones changing the same field (both kept, only the owner chooses, then both phones agree), a stale Tara preview refused; the owner switches a helper's editing off on the Phones screen (read-back, Yes), the switch is still off after a reload, the helper's phone hides Edit after its sync, the helper gets `owner_only` from the API, and switching it back on brings Edit back; while it is off there is no New customer on the Udhaar page or in the billing and payment pickers, and an open form closes; an edit waiting for its customer is shown on Phones and in History, creates no customer, and applies once when the customer arrives | passed |
 | `e2e/audit.mjs` | now also opens the edit form, its check screen (with a long mixed-script name), and the owner's helper switch with its read-back, at 320, 360, 390, 412, 768, 1366 and 1920 px in en/hi/bn | 2,890 notes (2,506 before the feature). From 320 to 768 px the new screens add only names the test typed. See section 11 |
 
 ## 8. Updating a shop that is already running
@@ -208,23 +216,23 @@ The browser test checks the same from the screens: ₹200 udhaar − ₹50 paid 
   - `shared/core/ledger/customer.ts`: rules, cleaning, phone numbers, duplicates, the builder, the storage check (`refProblem`).
   - `frontend/src/components/retail/CustomerEdit.tsx`, `frontend/src/components/retail/HelperPermissions.tsx`
   - `tests/shop/customer-edit-order.test.ts`, `tests/shop/opening-stock.test.ts`
-  - `tests/shop/customer-edit.test.ts`
+  - `tests/shop/customer-edit.test.ts`, `tests/shop/customer-permission.test.ts`
   - `e2e/customer-edit.mjs`
   - this document.
 - **Changed:**
-  - `shared/core/ledger/types.ts`, `schema.ts`, `permissions.ts`, `project.ts` (field merge, conflicts, first save counts once), `describe.ts` (history wording in en/hi/bn), `client.ts` (`denied` from both transports, one-time re-read, `listMembers`, `setMemberPermissions`), `hub.ts` (`members()`, `me.denied`, storage check).
+  - `shared/core/ledger/types.ts`, `schema.ts`, `permissions.ts`, `project.ts` (field merge, conflicts, first save counts once), `describe.ts` (history wording in en/hi/bn), `client.ts` (`denied` from both transports, one-time re-read, `listMembers`, `setMemberPermissions`, the local permission check), `hooks.ts` (`useCustomerRights`), `hub.ts` (`members()`, `me.denied`, storage check).
   - `shared/core/shop/accounting.ts`, `shared/core/shop/tara-commands.ts`, `shared/core/import/stage.ts`.
   - `backend/src/store.ts`, `docs/openapi.yaml` (`me.denied`).
-  - `frontend/src/app/customers/page.tsx`, `frontend/src/app/review/page.tsx`, `frontend/src/app/devices/page.tsx` (the permission card), `frontend/src/components/Shell.tsx` (the Review badge counts customer conflicts).
+  - `frontend/src/app/customers/page.tsx`, `frontend/src/app/review/page.tsx`, `frontend/src/app/devices/page.tsx` (the permission card, waiting changes), `frontend/src/app/history/page.tsx` (waiting filter), `frontend/src/components/retail/forms.tsx` and `Txn.tsx` (no New customer when switched off), `frontend/src/components/Shell.tsx` (the Review badge counts customer conflicts).
   - `e2e/audit.mjs`, `package.json`.
   - `docs/FEATURE_STATUS.md`, `docs/FINAL_APPLICATION_AUDIT.md`.
 
 ## 10. Limits (not done, or not proven)
 
 - **The permission screen has one switch** (customers). Other abilities can still only be changed through the API, as before.
-- **"Add and change customers" is one ability** (`edit_customer`, unchanged). Switching it off also stops the helper adding customers. The "New" button is still shown to such a helper, and a new customer is refused when it reaches the shop computer, as for any other switched-off ability.
-- **A helper who is offline** learns that editing was switched off only at the next sync. Edits made meanwhile are refused on arrival and stay on that phone as refused (existing offline policy).
-- **An edit whose customer never arrives** (the creating phone is lost before it syncs) stays "waiting" for ever. It changes nothing and creates no customer.
+- **"Add and change customers" is one ability** (`edit_customer`, unchanged). Switching it off also stops the helper adding customers. The two cannot be switched separately.
+- **A helper who is offline** learns that this was switched off only at the next sync. Customers added or changed meanwhile are refused on arrival and stay on that phone as refused (existing offline policy).
+- **An edit whose customer never arrives** (the creating phone is lost before it syncs) stays "waiting" for ever. It changes nothing and creates no customer. It stays visible on the Phones screen and in History.
 - **Bluetooth:** all nearby-link results come from simulated links (function calls); no real Bluetooth hardware was tested.
 - **Opening stock:** a second "new item" entry already stored by an older shop computer before this fix is now ignored for stock, so such a shop would see its stock figure drop to the true value. We have no evidence any real shop has such an entry.
 - **Physical phones:** not tested. Everything above is a browser simulation or unit tests.
@@ -234,18 +242,18 @@ The browser test checks the same from the screens: ₹200 udhaar − ₹50 paid 
 
 ## 11. Regression
 
-Run on 2026-12-23 and 2026-12-24 with a fresh `npm run build`, on top of the teammate's latest commit (305cd8b).
+Run on 2026-12-23 and 2026-12-24 with a fresh `npm run build`, on top of the teammate's latest commit (ca3744e). The 7-width audit is from the earlier run (305cd8b); for the final cleanup the audit was rerun at 390 px, and the changed screens were checked at 320 px in Hindi and Bengali with no sideways overflow.
 
 | Check | Before the feature (3087b12) | Now |
 |---|---|---|
 | Build, typecheck | passed | passed |
-| Unit tests (vitest) | 1,282 passed, 0 failed, 21 skipped | **1,312 passed, 0 failed, 21 skipped** |
+| Unit tests (vitest) | 1,282 passed, 0 failed, 21 skipped | **1,316 passed, 0 failed, 21 skipped** |
 | Browser scripts | 19 passed | **20 passed** |
 | UI audit, 390 px | 118 notes | 142 notes |
 | UI audit, 7 widths | 2,506 notes | 2,890 notes |
 
-- **Unit tests:** the 30 extra are `customer-edit` (19), `customer-edit-order` (5) and `opening-stock` (6). No test that existed before the feature was changed, removed or skipped.
-- **Browser scripts:** customer-edit (new, 41 checks), judge, journey, install, scan, insights, import, workflows, finance-sync, desktop-keys, tara, offline-assets, peer, harness, api-contract (33 checks), https-check, audit, voice, voice-coldstart, voice-perf. Earlier notes said "20" and then "21" suites because they also counted the separate 7-width audit run.
+- **Unit tests:** the 34 extra are `customer-edit` (19), `customer-edit-order` (5), `opening-stock` (6) and `customer-permission` (4). No test that existed before the feature was changed, removed or skipped.
+- **Browser scripts:** customer-edit (new, 57 checks), judge, journey, install, scan, insights, import, workflows, finance-sync, desktop-keys, tara, offline-assets, peer, harness, api-contract (33 checks), https-check, audit, voice, voice-coldstart, voice-perf. Earlier notes said "20" and then "21" suites because they also counted the separate 7-width audit run.
 - **UI audit:**
   - The audit shop now also has a helper, so more screens and names are listed.
   - At 390 px every note is a name or masked login the test typed, or the Open Food Facts credit.
@@ -253,3 +261,4 @@ Run on 2026-12-23 and 2026-12-24 with a fresh `npm run build`, on top of the tea
   - The desktop count varies a little between runs, because some controls are measured while they are still animating.
   - No sideways overflow, garbled text, console errors or failed requests at any width.
 - **Not rerun:** the env-gated real-weights voice tests, A1 parity and the Python front-end test. This change does not touch them.
+- **Load:** when the unit tests ran at the same time as four groups of browser tests, 9 timing-sensitive tests failed, and `voice-perf` timed out once. Both passed when run on their own. Run them alone.

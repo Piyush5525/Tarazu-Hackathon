@@ -125,6 +125,8 @@ try {
   await h.keyboard.press("Escape").catch(() => {});
   expectEq("stale preview: balance unchanged", await dueOf(p, "Rajesh Kumar Sharma"), due);
 
+  // the helper has a half-written new customer open while the owner switches customer management off
+  await go(h, "/customers"); await btn(h, /^New/).click(); await sheet(h).getByLabel("Name", { exact: true }).fill("Half Written");
   // the owner switches customer editing off for the helper, on the Phones screen
   await go(p, "/devices");
   const sw = p.getByRole("switch", { name: /^Raju/ });
@@ -134,6 +136,15 @@ try {
   expectEq("permission switch now off", await p.getByRole("switch", { name: /^Raju/ }).getAttribute("aria-checked"), "false");
   await p.reload(); await sleep(1500);
   expectEq("switch still off after the owner's app restarts", await p.getByRole("switch", { name: /^Raju/ }).getAttribute("aria-checked"), "false");
+  await h.evaluate(() => window.dispatchEvent(new Event("online"))); await sheet(h).locator("[data-customers-off]").waitFor({ timeout: 25000 });
+  expectEq("the open form closes to a plain message after the sync", await sheet(h).getByRole("button", { name: /Save customer/ }).count(), 0);
+  await go(h, "/customers"); expectEq("helper with it off: no New button", await h.locator("main").getByRole("button", { name: /^New/ }).count(), 0);
+  expectEq("Udhaar page says why", /Permission denied: the owner has switched off adding and changing customers/.test(await text(h.locator("main"))), true);
+  const picker = async (pg) => { await go(pg, "/counter"); await pg.locator('[data-tara="payment"]').click(); await sheet(pg).getByRole("button", { name: /Rajesh Kumar Sharma/ }).first().waitFor(); };
+  await picker(h); expectEq("payment customer list: no New customer", await sheet(h).getByRole("button", { name: /New customer/ }).count(), 0); expectEq("payment customer list says why", await sheet(h).locator("[data-customers-off]").count(), 1);
+  await go(h, "/counter"); await h.locator('[data-tara="sale"]').click(); await btn(h, /Add item/).click(); await sheet(h).getByRole("button", { name: /Atta/ }).first().click(); await keys(h, "1"); await btn(h, /^Add$/).click(); await btn(h, /Next: payment/).click(); await btn(h, /^Udhaar$/).click(); await sheet(h).getByRole("button", { name: /^Customer/ }).click(); await sheet(h).locator("[data-customers-off]").waitFor();
+  expectEq("billing customer list: no New customer", await sheet(h).getByRole("button", { name: /New customer/ }).count(), 0);
+  expectEq("billing: existing customers can still be chosen", await sheet(h).getByRole("button", { name: /Rajesh Kumar Sharma/ }).count(), 1);
   await sync(h); await openCustomer(h, "Rajesh Kumar Sharma");
   const hs = await text(sheet(h));
   expectEq("helper with editing off: no Edit button", await sheet(h).getByRole("button", { name: /^Edit customer/ }).count(), 0);
@@ -149,6 +160,23 @@ try {
   await sync(h); await openCustomer(h, "Rajesh Kumar Sharma");
   expectEq("helper with editing back on: Edit button back", await sheet(h).getByRole("button", { name: /^Edit customer/ }).count(), 1);
   await h.keyboard.press("Escape");
+  await go(h, "/customers"); expectEq("New button back", await h.locator("main").getByRole("button", { name: /^New/ }).count(), 1);
+  await picker(h); expectEq("New customer back in the customer list", await sheet(h).getByRole("button", { name: /New customer/ }).count(), 1);
+
+  // an edit whose customer has not arrived: found in Phones and History, creates nobody, then applies when the customer arrives.
+  // A script stands in for two more helper phones, writing entries in the app's own format.
+  const scriptPhone = async (deviceName) => { const c = await api("/api/auth/login", "", { login: "raju-edit@mail.com", password: "raju-edit-pass", deviceName }); return (data) => { const id = "e2e-" + deviceName.replace(/\W/g, "") + "-" + Date.now(); return api("/api/sync/push", c.token, { events: [{ v: 1, id, opId: id, deviceId: c.deviceId, seq: 1, actorId: c.memberId, actorName: c.memberName, actorRole: c.role, deviceName: c.deviceName, at: Date.now(), vv: { [c.deviceId]: 1 }, data }] }); }; };
+  const early = await scriptPhone("Early phone"), late = await scriptPhone("Late phone");
+  expectEq("early edit is kept by the shop computer", (await early({ k: "CUSTOMER_EDIT", ver: 1, customerId: "cust-late-0001", set: { name: "Sunita Gupta" }, was: { name: "Sunita Devi" } })).acks[0].status, "accepted");
+  await sync(p); await p.locator("[data-waiting-edits]").waitFor({ timeout: 10000 });
+  expectEq("Phones screen counts the waiting change", /1 customer change waiting/.test(await text(p.locator("[data-waiting-edits]"))), true);
+  await p.locator("[data-waiting-edits]").click(); await p.waitForURL("**/history?show=waiting"); await p.locator("[data-waiting]").waitFor();
+  const wt = await text(p.locator("article").first());
+  expectEq("History shows only it, marked and explained", (await p.locator("article").count()) === 1 && /Waiting for the customer/.test(wt) && /Sunita Devi → Sunita Gupta/.test(wt) && /The change is kept/.test(wt), true);
+  await go(p, "/customers"); expectEq("no phantom customer", await p.getByRole("button", { name: /Sunita/ }).count(), 0);
+  await sleep(5); expectEq("the customer arrives later", (await late({ k: "CUSTOMER_SAVED", customerId: "cust-late-0001", name: "Sunita Devi", isNew: true, openingDuePaise: 30000 })).acks[0].status, "accepted");
+  await sync(p); expectEq("nothing waiting any more", await p.locator("[data-waiting-edits]").count(), 0);
+  expectEq("the kept change applied, old balance once", await dueOf(p, "Sunita Gupta"), 300);
 
   const offlineFetch = /ERR_INTERNET_DISCONNECTED|Failed to load resource|Failed to fetch|net::ERR/;
   expectEq("no console errors (a failed fetch is allowed only while that phone is offline)", errors.filter((e) => !(e.offline && offlineFetch.test(e.text))).map((e) => e.text.slice(0, 200)).join(" | "), "");

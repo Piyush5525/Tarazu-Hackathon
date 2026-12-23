@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CircleAlert, CloudCheck, CloudUpload, PackageOpen, Undo2, Ban } from "lucide-react";
+import { CircleAlert, CloudCheck, Hourglass, CloudUpload, PackageOpen, Undo2, Ban } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { command, deliveryOf, syncNow } from "@/core/ledger/client";
 import { describe } from "@/core/ledger/describe";
@@ -23,7 +23,7 @@ export default function HistoryPage() {
   const t = useT(), book = useBook(), role = useRole(), { money, nd, qty, lang } = useFmt(), rev = useShop((s) => s.rev);
   const [who, setWho] = useState(""), [prod, setProd] = useState(""), [cust, setCust] = useState(""), [status, setStatus] = useState(""), [days, setDays] = useState(0), [kind, setKind] = useState("");
   const [ret, setRet] = useState<Ev | null>(null), flash = useTxn((s) => s.flash), creds = useCreds(), [fixing, setFixing] = useState(false), [fixErr, setFixErr] = useState<string | null>(null);
-  useEffect(() => { const w = new URLSearchParams(location.search); if (w.get("show") === "bills") setKind("SALE"); }, []);
+  useEffect(() => { const w = new URLSearchParams(location.search); if (w.get("show") === "bills") setKind("SALE"); if (w.get("show") === "waiting") setStatus("waiting"); }, []);
   const [rv, setRv] = useState<Ev | null>(null), [why, setWhy] = useState(""), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const opId = useState(uid)[0], nonce = useState(uid)[0];
   const actors = useMemo(() => [...new Set((book?.events ?? []).map((e) => e.actorName))], [book]);
@@ -39,6 +39,7 @@ export default function HistoryPage() {
       if (cust && !("customerId" in d && d.customerId === cust)) return false;
       const st = book.status.get(e.id), dl = deliveryOf(e.id).d;
       if (status === "review" && st !== "disputed" && st !== "duplicate_reversal") return false;
+      if (status === "waiting" && st !== "waiting") return false;
       if (status === "unsynced" && dl !== "local") return false;
       if (status === "synced" && dl !== "synced") return false;
       if (status === "rejected" && dl !== "rejected" && dl !== "quarantined") return false;
@@ -60,7 +61,7 @@ export default function HistoryPage() {
         <select className={sel} value={prod} onChange={(e) => setProd(e.target.value)} aria-label="item"><option value="">{t({ en: "All items", hi: "सब सामान", bn: "সব জিনিস" })}</option>{[...book.products.values()].map((p) => <option key={p.productId} value={p.productId}>{productName(p, lang)}</option>)}</select>
         <select className={sel} value={cust} onChange={(e) => setCust(e.target.value)} aria-label="customer"><option value="">{t({ en: "All customers", hi: "सब ग्राहक", bn: "সব গ্রাহক" })}</option>{[...book.customers.values()].map((c) => <option key={c.customerId} value={c.customerId}>{c.name}</option>)}</select>
         <select className={sel} value={days} onChange={(e) => setDays(+e.target.value)} aria-label="date"><option value={0}>{t({ en: "Any date", hi: "कोई भी दिन", bn: "যেকোনো দিন" })}</option><option value={1}>{t({ en: "Last 24 hours", hi: "पिछले 24 घंटे", bn: "গত ২৪ ঘণ্টা" })}</option><option value={7}>{t({ en: "Last 7 days", hi: "पिछले 7 दिन", bn: "গত ৭ দিন" })}</option><option value={30}>{t({ en: "Last 30 days", hi: "पिछले 30 दिन", bn: "গত ৩০ দিন" })}</option></select>
-        <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="status"><option value="">{t({ en: "Any status", hi: "कोई भी स्थिति", bn: "যেকোনো অবস্থা" })}</option><option value="unsynced">{t({ en: "Only on this phone", hi: "सिर्फ़ इस फ़ोन में", bn: "শুধু এই ফোনে" })}</option><option value="synced">{t({ en: "Synced", hi: "भेजा जा चुका", bn: "পাঠানো হয়েছে" })}</option><option value="review">{t({ en: "Needs review", hi: "जाँच चाहिए", bn: "যাচাই দরকার" })}</option><option value="rejected">{t({ en: "Rejected", hi: "नामंज़ूर", bn: "প্রত্যাখ্যাত" })}</option></select>
+        <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="status"><option value="">{t({ en: "Any status", hi: "कोई भी स्थिति", bn: "যেকোনো অবস্থা" })}</option><option value="unsynced">{t({ en: "Only on this phone", hi: "सिर्फ़ इस फ़ोन में", bn: "শুধু এই ফোনে" })}</option><option value="synced">{t({ en: "Synced", hi: "भेजा जा चुका", bn: "পাঠানো হয়েছে" })}</option><option value="review">{t({ en: "Needs review", hi: "जाँच चाहिए", bn: "যাচাই দরকার" })}</option><option value="waiting">{t({ en: "Waiting for another entry", hi: "दूसरी एंट्री का इंतज़ार", bn: "অন্য এন্ট্রির অপেক্ষায়" })}</option><option value="rejected">{t({ en: "Rejected", hi: "नामंज़ूर", bn: "প্রত্যাখ্যাত" })}</option></select>
       </div>
       <p className="text-sm text-ink-3">{rows.length} {t({ en: "entries", hi: "एंट्री", bn: "এন্ট্রি" })}</p>
       {rows.map((e) => {
@@ -72,10 +73,11 @@ export default function HistoryPage() {
         const reversed = st === "reversed", part = reversed && e.data.k === "SALE" ? keptBill(book, e.id) : undefined, back = e.data.k === "SALE" && !reversed ? [...returnedBefore(book, e.id)] : [];
         return (
           <article key={e.id} className={`card p-3 ${reversed ? "opacity-60" : ""}`}>
-            <div className="flex flex-wrap items-center gap-2"><span className={`chip ${stLabel.c}`}><stLabel.i size={14} />{stLabel.l}</span>{reversed && <span className="chip chip-bahi">{part ? t({ en: "part returned", hi: "कुछ वापस आया", bn: "কিছু ফেরত" }) : t({ en: "cancelled", hi: "रद्द", bn: "বাতিল" })}</span>}
+            <div className="flex flex-wrap items-center gap-2"><span className={`chip ${stLabel.c}`}><stLabel.i size={14} />{stLabel.l}</span>{st === "waiting" && <span className="chip chip-gold" data-waiting><Hourglass size={14} />{e.data.k === "CUSTOMER_EDIT" ? t({ en: "Waiting for the customer", hi: "ग्राहक का इंतज़ार", bn: "গ্রাহকের অপেক্ষায়" }) : t({ en: "Waiting for another entry", hi: "दूसरी एंट्री का इंतज़ार", bn: "অন্য এন্ট্রির অপেক্ষায়" })}</span>}{reversed && <span className="chip chip-bahi">{part ? t({ en: "part returned", hi: "कुछ वापस आया", bn: "কিছু ফেরত" }) : t({ en: "cancelled", hi: "रद्द", bn: "বাতিল" })}</span>}
               <span className="ml-auto text-xs text-ink-3">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></div>
             <p className={`mt-1 text-lg font-semibold ${reversed ? "line-through" : ""}`}>{d.title}</p>
             {d.detail && <p className="text-ink-2">{d.detail}</p>}
+            {st === "waiting" && e.data.k === "CUSTOMER_EDIT" && <p className="text-sm font-semibold text-ink-2">{t({ en: "This customer has not reached this phone yet. The change is kept, and will apply when the phone that added the customer syncs.", hi: "यह ग्राहक अभी इस फ़ोन तक नहीं पहुँचा। बदलाव रखा है; जिस फ़ोन ने ग्राहक जोड़ा, उसके सिंक होने पर लागू होगा।", bn: "এই গ্রাহক এখনো এই ফোনে পৌঁছায়নি। বদলটা রাখা আছে; যে ফোনে গ্রাহক যোগ হয়েছে সেটা সিঙ্ক হলে লাগু হবে।" })}</p>}
             {part && <p className="text-sm font-semibold text-ink-2">{t({ en: "The goods he kept are on their own bill now.", hi: "जो माल रखा, उसका अलग बिल बन गया है।", bn: "যা রেখেছে তার আলাদা বিল হয়েছে।" })}</p>}
             {back.length > 0 && <p className="text-sm font-semibold text-ink-2">{t({ en: "Came back earlier: ", hi: "पहले वापस आया: ", bn: "আগে ফেরত: " })}{back.map(([id, n]) => `${qty(n, book.products.get(id))} ${productName(book.products.get(id), lang)}`).join(", ")}</p>}
             {e.reason && <p className="text-sm italic text-ink-2">“{e.reason.replace(/^return of sale \w+; refund \d+ paise(; )?/, "") || t({ en: "return", hi: "वापसी", bn: "ফেরত" })}”</p>}

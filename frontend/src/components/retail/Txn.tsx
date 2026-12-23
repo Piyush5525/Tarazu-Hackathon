@@ -8,12 +8,12 @@ import { command } from "@/core/ledger/client";
 import { buildMoney, buildSale, dueAfter, priceLines, type LineIn } from "@/core/ledger/commands";
 import { uid } from "@/core/ledger/device";
 import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
-import { useBook, useRole } from "@/core/ledger/hooks";
+import { useBook, useRole, useCustomerRights } from "@/core/ledger/hooks";
 import { parseRupees, toBase } from "@/core/ledger/money";
 import type { Projection } from "@/core/ledger/project";
 import type { PayInfo, ProductData } from "@/core/ledger/types";
 import { Keypad, ReadBack, SearchBox, Sheet } from "./primitives";
-import { NewCustomerForm, ProductForm, saveMessage } from "./forms";
+import { CustomersOffNote, NewCustomerForm, ProductForm, saveMessage } from "./forms";
 import { BatchForm, batchInput, batchName, batchWords, type BatchDraft } from "./batch";
 import { cleanBarcode, findByBarcode } from "@/core/ledger/barcode";
 import { problemText, shopCommands, useBatches } from "@/lib/shop";
@@ -36,7 +36,7 @@ const rank = (book: Projection, ids: string[], pick: (e: Projection["events"][nu
 };
 
 function CustomerPicker({ book, value, onPick, optional }: { book: Projection; value?: string; onPick: (id: string | undefined) => void; optional?: boolean }) {
-  const t = useT(), { money } = useFmt();
+  const t = useT(), { money } = useFmt(), rights = useCustomerRights();
   const [q, setQ] = useState(""), [adding, setAdding] = useState(false);
   const list = useMemo(() => {
     const ids = rank(book, [...book.customers.keys()], (e) => (e.data.k === "SALE" || e.data.k === "PAYMENT" || e.data.k === "CREDIT_GIVEN") ? (e.data as { customerId?: string }).customerId : undefined);
@@ -60,7 +60,7 @@ function CustomerPicker({ book, value, onPick, optional }: { book: Projection; v
             </button>
           );
         })}
-        <button type="button" onClick={() => setAdding(true)} className="flex min-h-14 items-center gap-2 rounded-2xl border-2 border-dashed border-gold px-4 font-bold text-gold-deep"><UserPlus size={22} />{t({ en: "New customer", hi: "नया ग्राहक", bn: "নতুন গ্রাহক" })}{q && ` “${q}”`}</button>
+        {rights.add ? <button type="button" onClick={() => setAdding(true)} className="flex min-h-14 items-center gap-2 rounded-2xl border-2 border-dashed border-gold px-4 font-bold text-gold-deep"><UserPlus size={22} />{t({ en: "New customer", hi: "नया ग्राहक", bn: "নতুন গ্রাহক" })}{q && ` “${q}”`}</button> : <CustomersOffNote />}
       </div>
     </div>
   );

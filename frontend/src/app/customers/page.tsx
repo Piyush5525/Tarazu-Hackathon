@@ -8,18 +8,18 @@ import { phoneKey } from "@/core/ledger/customer";
 import { describe } from "@/core/ledger/describe";
 import { uid } from "@/core/ledger/device";
 import { useFmt } from "@/core/ledger/fmt";
-import { useBook, useRole } from "@/core/ledger/hooks";
+import { useBook, useCustomerRights, useRole } from "@/core/ledger/hooks";
 import { parseRupees } from "@/core/ledger/money";
 import { useStore } from "@/lib/store";
 import { Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
-import { NewCustomerForm, saveMessage } from "@/components/retail/forms";
+import { CustomersOffNote, NewCustomerForm, saveMessage } from "@/components/retail/forms";
 import { useTxn } from "@/components/retail/Txn";
 import { EditCustomerForm } from "@/components/retail/CustomerEdit";
 import { Speak } from "@/components/ui";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 export default function Customers() {
-  const t = useT(), book = useBook(), role = useRole(), { money } = useFmt();
+  const t = useT(), book = useBook(), role = useRole(), rights = useCustomerRights(), { money } = useFmt();
   const [q, setQ] = useState(""), [owing, setOwing] = useState(false), [add, setAdd] = useState(false), [sel, setSel] = useState<string | null>(null);
   // an open edit with typing in it: closing the sheet asks first
   const [dirty, setDirty] = useState(false), [askClose, setAskClose] = useState(false);
@@ -42,7 +42,8 @@ export default function Customers() {
         <div className="card p-3"><p className="text-sm font-bold text-ink-3">{t({ en: "Advance (you owe)", hi: "एडवांस (आपको देना है)", bn: "অগ্রিম (আপনি দেবেন)" })}</p><p className="num text-3xl font-bold text-verdigris">{money(adv)}</p></div>
       </div>
       <div className="flex gap-2"><div className="min-w-0 flex-1"><SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search name or phone", hi: "नाम या फ़ोन खोजो", bn: "নাম বা ফোন খোঁজো" })} /></div>
-        <button className="btn btn-gold" onClick={() => setAdd(true)}><UserPlus size={22} />{t({ en: "New", hi: "नया", bn: "নতুন" })}</button></div>
+        {rights.add && <button className="btn btn-gold" onClick={() => setAdd(true)}><UserPlus size={22} />{t({ en: "New", hi: "नया", bn: "নতুন" })}</button>}</div>
+      {!rights.add && <CustomersOffNote />}
       {role === "owner" && <Link href="/import" className="btn btn-ghost"><FileSpreadsheet size={22} />{t({ en: "Bring in Excel / CSV", hi: "Excel / CSV से लाओ", bn: "Excel / CSV থেকে আনো" })}</Link>}
       <button onClick={() => setOwing(!owing)} aria-pressed={owing} className={`min-h-12 rounded-full border-2 px-4 font-bold ${owing ? "border-bahi bg-bahi/10 text-bahi" : "border-line bg-white"}`}>{t({ en: "Only those who owe", hi: "सिर्फ़ जिनका बाकी है", bn: "শুধু যাদের বাকি আছে" })}</button>
       {rows.length === 0 && <p className="rounded-2xl bg-ivory-2 p-4 text-lg">{t({ en: "No customers here yet.", hi: "यहाँ अभी कोई ग्राहक नहीं।", bn: "এখানে এখনো গ্রাহক নেই।" })}</p>}
@@ -65,11 +66,11 @@ export default function Customers() {
 }
 
 function Statement({ id, onDirty }: { id: string; onDirty: (d: boolean) => void }) {
-  const t = useT(), book = useBook()!, role = useRole(), denied = useShop((s) => s.denied), { money, nd } = useFmt(), lang = useStore((s) => s.lang), open = useTxn((s) => s.open);
+  const t = useT(), book = useBook()!, role = useRole(), { money, nd } = useFmt(), lang = useStore((s) => s.lang), open = useTxn((s) => s.open);
   const c = book.customers.get(id)!, st = book.due.get(id), v = st?.value ?? 0;
   const [edit, setEdit] = useState(false);
   const stopEdit = useCallback(() => { setEdit(false); onDirty(false); }, [onDirty]);
-  const mayEdit = role === "owner" || !(denied.includes("edit_customer") || denied.includes("view_customers"));
+  const mayEdit = useCustomerRights().edit;
   const [fix, setFix] = useState(false), [txt, setTxt] = useState(""), [step, setStep] = useState(0), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const opId = useState(uid)[0];
   const target = txt ? parseRupees(txt) : null;
@@ -89,7 +90,7 @@ function Statement({ id, onDirty }: { id: string; onDirty: (d: boolean) => void 
       <Speak text={statementText} />
       {c.disputedFields?.length ? <a href="/review" className="rounded-2xl bg-terracotta/10 p-3 font-bold text-terracotta">{t({ en: "Synchronization conflict: two phones wrote different details for this customer. The owner chooses in Review.", hi: "सिंक में टकराव: दो फ़ोन ने इस ग्राहक की अलग जानकारी लिखी। मालिक जाँच में चुनेगा।", bn: "সিঙ্কে গরমিল: দুই ফোন এই গ্রাহকের আলাদা তথ্য লিখেছে। মালিক যাচাইয়ে বেছে নেবেন।" })}</a> : null}
       {mayEdit ? <button data-edit-customer className="btn btn-ghost" onClick={() => setEdit(true)}><UserPen size={22} />{t({ en: "Edit customer", hi: "ग्राहक की जानकारी बदलो", bn: "গ্রাহকের তথ্য বদলাও" })}</button>
-        : <p className="rounded-2xl bg-ivory-2 p-3 font-semibold">{t({ en: "Permission denied: the owner has switched off customer editing for you.", hi: "अनुमति नहीं: मालिक ने आपके लिए ग्राहक बदलना बंद किया है।", bn: "অনুমতি নেই: মালিক আপনার জন্য গ্রাহক বদলানো বন্ধ রেখেছেন।" })}</p>}
+        : <CustomersOffNote />}
       {st?.disputed && <a href="/review" className="rounded-2xl bg-terracotta/10 p-3 font-bold text-terracotta">{t({ en: "This balance is disputed. The figure shown is the last one everyone agrees on.", hi: "इस बाकी पर विवाद है। दिखाया आँकड़ा वो है जिस पर सब सहमत हैं।", bn: "এই বাকি নিয়ে বিবাদ আছে। দেখানো সংখ্যাটি সবার মানা শেষ সংখ্যা।" })}</a>}
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-yes" onClick={() => open("payment", { customerId: id })}><Banknote size={22} />{t({ en: "Payment received", hi: "पैसे मिले", bn: "টাকা পেলাম" })}</button>
