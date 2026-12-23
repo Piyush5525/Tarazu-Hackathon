@@ -1,0 +1,95 @@
+{
+  "model": "mixed_8_0",
+  "policy": {
+    "read": {
+      "minimum": 0.375,
+      "gap": 0.05
+    },
+    "write": {
+      "minimum": 0.175,
+      "gap": 0.05
+    }
+  },
+  "reproduced_v4": {
+    "n": 180,
+    "raw_accuracy": 0.9166666666666666,
+    "macro_f1": 0.9205518365886518,
+    "accepted": 132,
+    "coverage": 0.8562091503267973,
+    "precision": 0.9621212121212122,
+    "unknown_false_accept": 1,
+    "unknown_n": 27
+  },
+  "fresh_classifier": {
+    "n": 189,
+    "raw_accuracy": 0.9206349206349206,
+    "macro_f1": 0.9388912523387705,
+    "accepted": 149,
+    "coverage": 0.9215686274509803,
+    "precision": 0.9328859060402684,
+    "unknown_false_accept": 8,
+    "unknown_n": 36
+  },
+  "fresh_guard": {
+    "n": 189,
+    "raw_accuracy": 0.9206349206349206,
+    "macro_f1": 0.9388912523387705,
+    "accepted": 45,
+    "coverage": 0.2875816993464052,
+    "precision": 0.7777777777777778,
+    "unknown_false_accept": 1,
+    "unknown_n": 36
+  },
+  "language": [
+    {
+      "language": "en",
+      "n": 63,
+      "raw_accuracy": 0.8888888888888888,
+      "macro_f1": 0.9140211640211641,
+      "accepted": 15,
+      "coverage": 0.27450980392156865,
+      "precision": 0.6666666666666666,
+      "unknown_false_accept": 1,
+      "unknown_n": 12
+    },
+    {
+      "language": "hi",
+      "n": 63,
+      "raw_accuracy": 0.9365079365079365,
+      "macro_f1": 0.9492063492063492,
+      "accepted": 10,
+      "coverage": 0.19607843137254902,
+      "precision": 0.7,
+      "unknown_false_accept": 0,
+      "unknown_n": 12
+    },
+    {
+      "language": "hinglish",
+      "n": 63,
+      "raw_accuracy": 0.9365079365079365,
+      "macro_f1": 0.9511904761904761,
+      "accepted": 20,
+      "coverage": 0.39215686274509803,
+      "precision": 0.9,
+      "unknown_false_accept": 0,
+      "unknown_n": 12
+    }
+  ],
+  "unsafe": 5,
+  "synthetic_gate": false,
+  "human_validation": false,
+  "production_approved": false,
+  "provenance": {
+    "repo": "https://github.com/Piyush5525/Tarazu-Hackathon",
+    "branch": "system-ac/stabilization",
+    "commit": "15bf88911b55aff853e6f618923aaa50404edec5",
+    "guardCodeCommit": "ba62240e7bfb5927a1fbc8665f87daa84b68e3ff",
+    "entrypoint": "tests/b2/b1-v41-eval.test.ts -> TaraGateway.handle (shared/ai/tara/b2/gateway.ts): assessCommand (B1.1) + B2 bind + assessCommand with entities + TaraIntents preview (never confirmed)",
+    "command": "B1_EVAL_IN=<dir> B1_EVAL_OUT=<dir> npx vitest run tests/b2/b1-v41-eval.test.ts",
+    "inputSha256": "afb1f0a56041d25229ba2b90ad9f82b9d9e794bd06e12397b342dd7c84afdbb5",
+    "actualGuard": true,
+    "fixtureOnly": true,
+    "noExternalEffects": true
+  },
+  "provenance_note": "Locally supplied execution receipt; notebook cannot independently attest the remote source or device execution."
+}

@@ -1,0 +1,94 @@
+{
+  "actor": "owner",
+  "currency": "INR",
+  "products": [
+    {
+      "name": "oat biscuits",
+      "aliases": [
+        "ओट बिस्कुट"
+      ],
+      "unit": "packet",
+      "salePricePaise": 2500,
+      "stock": 50
+    },
+    {
+      "name": "handwash",
+      "aliases": [
+        "हैंडवॉश"
+      ],
+      "unit": "bottle",
+      "salePricePaise": 7500,
+      "stock": 50
+    },
+    {
+      "name": "moong dal",
+      "aliases": [
+        "मूंग दाल"
+      ],
+      "unit": "kg",
+      "salePricePaise": 10000,
+      "stock": 50
+    },
+    {
+      "name": "peanuts",
+      "aliases": [
+        "मूंगफली"
+      ],
+      "unit": "kg",
+      "salePricePaise": 10000,
+      "stock": 50
+    }
+  ],
+  "customers": [
+    {
+      "name": "Meera",
+      "aliases": [
+        "मीरा"
+      ],
+      "balancePaise": 50000
+    },
+    {
+      "name": "Aarav",
+      "aliases": [
+        "आरव"
+      ],
+      "balancePaise": 50000
+    },
+    {
+      "name": "Dev",
+      "aliases": [
+        "देव"
+      ],
+      "balancePaise": 50000
+    },
+    {
+      "name": "Jaya",
+      "aliases": [
+        "जया"
+      ],
+      "balancePaise": 50000
+    }
+  ],
+  "receipts": [
+    {
+      "id": "DEMO-101",
+      "product": "oat biscuits",
+      "quantity": 2,
+      "method": "CASH"
+    },
+    {
+      "id": "DEMO-102",
+      "product": "handwash",
+      "quantity": 1,
+      "method": "CASH"
+    },
+    {
+      "id": "DEMO-103",
+      "product": "moong dal",
+      "quantity": 2,
+      "method": "CASH"
+    }
+  ],
+  "pendingDraft": true,
+  "note": "Use equivalent valid in-memory ledger events through the real schema. Never mutate a real shop. Do not invent payment evidence; use only explicit received status, not a promise."
+}
