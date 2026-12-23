@@ -89,7 +89,14 @@ The same rule covers a customer's details. If two phones change the same field, 
 
 Sales and payments never conflict in this way. They are movements, so both are added. Selling more than is in stock and possible double payments are flagged and shown, not changed silently.
 
+## When a change arrives before its customer
+
+A phone can receive an edit to a customer whose own entry is still on another phone. The edit is kept and marked as waiting. It is not shown as a customer and changes no figure. **Phones & backup** says how many are waiting, and **History** can list them. When the customer's entry arrives, the edit applies by itself.
+
 ## Known limits
+
+- **Rights reach a phone when it syncs.** After the owner switches off customer changes for a helper, that phone hides the buttons and refuses the entry itself, but only from its next sync. Anything saved before then is refused by the shop computer or the owner's phone.
+- **A customer who never arrives.** If the phone that added a customer is lost before it syncs, an edit from another phone stays waiting.
 
 - **Wiped before syncing.** If a phone is wiped before its entries reached the shop computer, restoring its backup after a new login does not bring them back. A new login is a new phone, and a phone does not send another phone's entries. If the original phone still exists, its entries arrive when it syncs. Fixing this needs a change to the sync rules.
 - **Phone as server.** The direct link ends when the page closes, so the two phones swap codes again each time they meet. The owner's phone then holds the only shared copy, so save a backup file.

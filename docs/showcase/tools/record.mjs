@@ -1,8 +1,8 @@
 // Renders the README previews from the showcase's own scenes, frame by frame. Needs Chrome, and Python with Pillow for the WebP files.
-//   CHROME=/path/to/chrome node docs/showcase/tools/record.mjs
+//   CHROME=/path/to/chrome node docs/showcase/tools/record.mjs   (GPU=1 draws with the graphics card, which is much faster)
 import { spawn, spawnSync } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { chromium } from "playwright-core";
 const out = "docs/showcase/assets/animations", tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tz-")), port = 4198, srv = spawn(process.execPath, ["docs/showcase/serve.mjs"], { env: { ...process.env, PORT: String(port) } }); await new Promise((r) => srv.stdout.once("data", r)); fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] }), FPS = 12;
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : "chrome", args: process.env.GPU ? ["--use-angle=default", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] }), FPS = 12;
 const only = process.argv[2]; // hero or shop, to record just one
 async function film(name, size, css, setup, plan) {
   if (only && only !== name) return;
@@ -10,7 +10,7 @@ async function film(name, size, css, setup, plan) {
   for (let i = 0; i < 60; i++) { await p.clock.runFor(100); await new Promise((r) => setTimeout(r, 40)); } await p.evaluate(setup); for (let i = 0; i < 60; i++) { await p.clock.runFor(100); await new Promise((r) => setTimeout(r, 40)); }
   let n = 0; for (const [act, sec] of plan) { if (act) await p.evaluate(act); for (let i = 0; i < sec * FPS; i++) { await p.clock.runFor(1000 / FPS / 2); await p.clock.runFor(1000 / FPS / 2); await p.screenshot({ path: path.join(tmp, `${name}-${String(n++).padStart(4, "0")}.png`) }); } }
   await p.close(); console.log(name, n, "frames");
-  const py = `import glob\nfrom PIL import Image\nf=[Image.open(x).convert('RGB') for x in sorted(glob.glob(r'${tmp}/${name}-*.png'))]\nf[0].save(r'${out}/${name}.jpg',quality=88,optimize=False)\nf[0].save(r'${out}/${name}.webp',save_all=True,append_images=f[1:],duration=${Math.round(1000 / FPS)},loop=0,quality=62,method=6)`;
+  const py = `import glob\nfrom PIL import Image\nf=[Image.open(x).convert('RGB').resize((1000,500),Image.LANCZOS) for x in sorted(glob.glob(r'${tmp}/${name}-*.png'))]\nImage.open(sorted(glob.glob(r'${tmp}/${name}-*.png'))[0]).convert('RGB').save(r'${out}/${name}.jpg',quality=88,optimize=False)\nf[0].save(r'${out}/${name}.webp',save_all=True,append_images=f[1:],duration=${Math.round(1000 / FPS)},loop=0,quality=50,method=6)`;
   const r = spawnSync("python3", ["-c", py], { stdio: "inherit" }); if (r.status) throw new Error("could not write " + name);
 }
 await film("hero", { width: 1200, height: 600 }, "nav,.herotext .row,.herotext>p:not(.note){display:none!important}.hero{min-height:600px!important;height:600px;grid-template:1fr/5fr 7fr!important}.herotext{padding-bottom:12px!important;align-self:center}h1{font-size:92px!important}.note{font-size:21px!important;margin-top:30px!important;min-height:4.8em!important}#balance{min-height:0!important}", () => scrollTo(0, 0),

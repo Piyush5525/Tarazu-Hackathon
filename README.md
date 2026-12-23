@@ -87,7 +87,7 @@ All screens and recordings for web, Mac, iPhone and Android sizes: [docs/preview
 
 - **Billing.** Cash, UPI and udhaar sales, repayments, part returns and cancellations. UPI asks "Did the money arrive?" and records the shopkeeper's word. Tarazu never contacts a bank.
 - **Stock.** Counts, batches, expiry dates, write-offs, low stock, and Excel or CSV import.
-- **Customers.** Dues, credit, repayments, full history, and editing a customer's details. An edit never changes what they owe.
+- **Customers.** Dues, credit, repayments, full history, and editing a customer's details. An edit never changes what they owe. The owner can switch adding and editing off for a helper.
 - **Tara.** Type "Ramesh ko 2 packet Maggi udhaar de do" and check the preview. Nothing is saved until you press Yes.
 - **Barcodes.** Read on the phone, with name suggestions from 22,008 Indian products.
 - **Reports.** Sales by payment mode, what to order, what is close to its date, and profit for the owner.
@@ -292,7 +292,7 @@ Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Ch
 
 | Check | Result |
 |---|---|
-| Unit and backend tests | 1,312 passed, 0 failed, 21 skipped |
+| Unit and backend tests | 1,316 passed, 0 failed, 21 skipped |
 | Browser and API test scripts | 20 passed |
 | API contract | 33 checks passed |
 | Real voice model files | 22 checks passed |
@@ -366,6 +366,7 @@ docs/           guides, reports, previews and the 3D showcase
 
 - **No physical phone test.** Nothing has been run on a real Android phone, including the camera, voice and the certificate steps. [Checklist](docs/PHYSICAL_DEVICE_CHECKLIST.md).
 - **Backup after a wipe.** If a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back.
+- **Rights reach a phone when it syncs.** If the owner switches a right off while the helper is offline, that phone learns it at the next sync. Anything saved before then is refused by the shop computer.
 - **Voice licences** have not been reviewed by a person, so voice is not ready for real shops.
 - **Bengali** cannot save entries by typing or voice.
 - **Entries are not signed by the app yet.** The server and tests support signatures, but the app does not register a key.

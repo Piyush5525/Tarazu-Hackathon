@@ -108,4 +108,4 @@ stateDiagram-v2
 
 ## Returns
 
-A part return writes two entries: a `REVERSAL` of the old bill, and a new `SALE` for the items kept, at the old prices and on the old date. Money back is never more than was paid. A helper can give money back only if the owner allows it, up to her limit.
+A part return writes two entries: a `REVERSAL` of the old bill, and a new `SALE` for the items kept, at the old prices and on the old date. Money back is never more than was paid. A helper can give money back only if the owner allows it, up to the owner's limit.

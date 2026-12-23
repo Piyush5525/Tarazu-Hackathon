@@ -13,7 +13,7 @@ async function scene(host, name) {
 }
 const hero = $("#balance"), off = $("#cut"), note = $("#cutnote"); let bal = null, cut = false;
 scene(hero, "balanceScene").then((s) => (bal = s));
-off.addEventListener("click", () => { cut = !cut; bal?.setOffline(cut); hero.classList.toggle("cut", cut); off.textContent = cut ? "Bring it back online" : "Take one phone offline"; note.textContent = cut ? "The helper keeps selling. Two entries wait on his phone, so the books differ for now." : "Both entries reached the owner. The books agree again."; });
+off.addEventListener("click", () => { cut = !cut; bal?.setOffline(cut); hero.classList.toggle("cut", cut); off.textContent = cut ? "Bring it back online" : "Take one phone offline"; note.textContent = cut ? "The helper keeps selling. Two entries wait on that phone, so the books differ for now." : "Both entries reached the owner. The books agree again."; });
 
 const dev = $("#device"), picks = $$("[data-screen]"); let devs = null, kind = "phone", shown = "counter";
 const PH = ["counter", "payment", "check", "stock", "batches", "udhaar", "report", "estimate", "owner", "history", "returns", "review", "tara"], PC = ["counter", "stock", "report", "owner"];

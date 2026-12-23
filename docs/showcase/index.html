@@ -64,7 +64,7 @@
       <div class="stop"><h3>A sale finishes on the phone</h3><p>Each entry goes into the ledger in local storage. Stock is worked out from those entries, so the counter never waits for a network.</p></div>
       <div class="stop"><h3>So does the thinking</h3><p>Forecasts, Tara and the barcode reader run on the same phone. Every save still needs a person's Yes.</p></div>
       <div class="stop"><h3>The shop computer passes entries on</h3><p>It checks who wrote an entry, stores it once and hands it to the other phone. It can be switched off while both phones keep selling.</p></div>
-      <div class="stop"><h3>Both phones reach the same book</h3><p>The helper's phone works out its own book from the same entries. Cost prices are removed before they are sent to him.</p></div>
+      <div class="stop"><h3>Both phones reach the same book</h3><p>The helper's phone works out its own book from the same entries. Cost prices are removed before they are sent.</p></div>
     </div>
   </div>
 </section>
@@ -124,7 +124,7 @@
 <section id="testing">
   <h2>What has been tested</h2>
   <p class="lead">Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size.</p>
-  <div class="facts big"><div><strong data-count="1312">1,312</strong><p>unit and backend tests passed, none failed, 21 skipped</p></div><div><strong data-count="20">20</strong><p>browser and API test scripts passed</p></div><div><strong data-count="33">33</strong><p>API contract checks passed</p></div><div><strong data-count="22">22</strong><p>checks with real voice model files passed</p></div><div><strong data-count="7">7</strong><p>voice failures where typing to Tara still worked</p></div></div>
+  <div class="facts big"><div><strong data-count="1316">1,316</strong><p>unit and backend tests passed, none failed, 21 skipped</p></div><div><strong data-count="20">20</strong><p>browser and API test scripts passed</p></div><div><strong data-count="33">33</strong><p>API contract checks passed</p></div><div><strong data-count="22">22</strong><p>checks with real voice model files passed</p></div><div><strong data-count="7">7</strong><p>voice failures where typing to Tara still worked</p></div></div>
   <figure class="chart"><figcaption>Words the offline speech model got wrong, 15 public news-style clips for each language. This is not shop speech.</figcaption>
     <div class="bar" style="--v:11.14"><span>Hindi</span><i></i><b>11.14%</b></div><div class="bar" style="--v:11.63"><span>Bengali</span><i></i><b>11.63%</b></div></figure>
   <div class="limits"><h3>Not proven yet</h3><ul><li>Nothing has been run on a physical Android phone, including the camera and voice.</li><li>The voice model licences need a person to review them.</li><li>With raw audio, 6 of 8 reference sentences match exactly. The strict test asks for 8 and fails on purpose.</li><li>No real shop has used Tarazu, so forecast accuracy and daily use are unknown.</li><li>Hindi and Bengali wording has not been checked by a native speaker.</li></ul></div>
