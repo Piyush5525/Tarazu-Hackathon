@@ -45,14 +45,14 @@ const NAV: { href: string; icon: typeof Store; label: LT; owner?: boolean }[] = 
 
 const HELP: Record<string, LT> = {
   "/counter": { en: "This is the counter. Four big buttons: sell, stock arrived, give credit, payment received.", hi: "यह काउंटर है। चार बड़े बटन: बेचा, माल आया, उधार दिया, पैसे मिले।", bn: "এটা কাউন্টার। চারটে বড় বোতাম: বিক্রি, মাল এলো, বাকি দেওয়া, টাকা পাওয়া।" },
-  "/stock": { en: "Your goods and how many are left.", hi: "आपका माल और कितना बचा है।" },
-  "/customers": { en: "Customers and who owes how much.", hi: "ग्राहक और किसका कितना उधार बाकी है।" },
+  "/stock": { en: "Your goods and how many are left.", hi: "आपका माल और कितना बचा है।", bn: "আপনার মাল আর কতটা বাকি আছে।" },
+  "/customers": { en: "Customers and who owes how much.", hi: "ग्राहक और किसका कितना उधार बाकी है।", bn: "গ্রাহক আর কার কত বাকি।" },
   "/insights": { en: "How the shop is doing: what sells well, what may run out, who owes you.", hi: "दुकान कैसी चल रही है: क्या ख़ूब बिकता है, क्या ख़त्म हो सकता है, किससे पैसे लेने हैं।", bn: "দোকান কেমন চলছে: কী ভালো বিক্রি হয়, কী শেষ হতে পারে, কার কাছে পাওনা।" },
   "/scan": { en: "Scan here. You check everything before it goes in the book.", hi: "यहाँ स्कैन करो। बही में चढ़ने से पहले आप सब जाँचोगे।", bn: "এখানে স্ক্যান করো। খাতায় ওঠার আগে তুমি সব দেখে নেবে।" },
-  "/history": { en: "Every entry: who wrote it, on which phone, and whether it reached the shop computer.", hi: "हर एंट्री: किसने लिखी, किस फ़ोन से, और दुकान के कंप्यूटर तक पहुँची या नहीं।" },
+  "/history": { en: "Every entry: who wrote it, on which phone, and whether it reached the shop computer.", hi: "हर एंट्री: किसने लिखी, किस फ़ोन से, और दुकान के कंप्यूटर तक पहुँची या नहीं।", bn: "প্রতিটি এন্ট্রি: কে লিখেছে, কোন ফোন থেকে, আর দোকানের কম্পিউটারে পৌঁছেছে কি না।" },
   "/stock/batches": { en: "Batches and their dates: what has passed, what is close, what has no date.", hi: "बैच और उनकी तारीख़: क्या निकल गई, क्या पास है, किसकी तारीख़ नहीं लिखी।", bn: "ব্যাচ ও তারিখ: কোনটা পেরিয়েছে, কোনটা কাছে, কোনটার তারিখ নেই।" },
   "/owner/upi": { en: "Look for each UPI payment in your own bank or UPI app, and say if it is there.", hi: "हर UPI पेमेंट अपने बैंक या UPI ऐप में देखो, और बताओ मिला या नहीं।", bn: "প্রতিটি UPI পেমেন্ট নিজের ব্যাংক বা UPI অ্যাপে দেখো, আর বলো আছে কি না।" },
-  "/review": { en: "Entries that need the owner to decide.", hi: "वो एंट्री जिन पर मालिक को फ़ैसला करना है।" },
+  "/review": { en: "Entries that need the owner to decide.", hi: "वो एंट्री जिन पर मालिक को फ़ैसला करना है।", bn: "যে এন্ট্রিগুলোতে মালিককে সিদ্ধান্ত নিতে হবে।" },
 };
 
 export function SyncChip() {

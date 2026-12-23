@@ -20,6 +20,8 @@
     "bench:backend": "tsx tests/bench/bench-backend.ts",
     "harness:build": "node native/harness/build.mjs",
     "test:e2e:workflows": "node e2e/workflows.mjs",
+    "test:e2e:finance-sync": "node e2e/finance-sync.mjs",
+    "test:e2e:desktop-keys": "node e2e/desktop-keys.mjs",
     "test:e2e:tara": "node e2e/tara.mjs",
     "test:e2e:voice": "node e2e/voice.mjs",
     "test:e2e:voice-coldstart": "node e2e/voice-coldstart.mjs",

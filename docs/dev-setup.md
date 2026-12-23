@@ -44,12 +44,12 @@ Server configuration (all optional, see `.env.example`): `PORT`, `HOST`, `TARAZU
 | `npm run test:e2e` | `npm run build`, Chrome | judge scenario, journey, install check, scan, insights, import (about 5 minutes) |
 | `npm run test:e2e:tara` | Ollama with `qwen3:1.7b` | not run in CI-less setups; honest fallback when the model is off |
 | `npm run audit:ui` | `npm run build`, Chrome | after any UI change |
-Real-phone behaviour is **not verified** (checklist: [two-phone-checklist.md](two-phone-checklist.md)).
+Real-phone behaviour is **not verified** (checklist: [PHYSICAL_DEVICE_CHECKLIST.md](PHYSICAL_DEVICE_CHECKLIST.md)).
 
 ## Currently unavailable or unverified
 - Custom handwriting recognition and reading a photo of a paper list are not part of the app. The Scan page reads barcodes.
 - Tara language model: optional; the app works with the rules parser alone. Verified 2026-12-20 with the real `qwen3:1.7b` (Ollama on 127.0.0.1 only): `npm run test:e2e:tara` (preview, cancel writes nothing, confirm writes once, honest fallback with the model off) both pass.
-- Not verified on physical Android phones, nor the certificate install on a phone. What *was* verified from the laptop: TLS with the private CA on every LAN address (172.16.5.140, 192.168.137.1, localhost), certificate checks stay on, private keys not downloadable (`npm run test:https`). See the pre-flight notes in [two-phone-checklist.md](two-phone-checklist.md).
+- Not verified on physical Android phones, nor the certificate install on a phone. What *was* verified from the laptop: TLS with the private CA on every LAN address (172.16.5.140, 192.168.137.1, localhost), certificate checks stay on, private keys not downloadable (`npm run test:https`). See the pre-flight notes in [PHYSICAL_DEVICE_CHECKLIST.md](PHYSICAL_DEVICE_CHECKLIST.md).
 - No accounts or passwords: identity is a per-phone device token created by pairing. No cloud sync by design.
 
 ## Database versions and backups (backend)

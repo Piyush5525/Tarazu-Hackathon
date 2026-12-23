@@ -14,10 +14,13 @@ npm run serve            # https if certs/ exist; TARAZU_HTTP=1 forces http
 ```
 Recommended network: Windows **Mobile Hotspot** (laptop is 192.168.137.1, stable). Phones join the hotspot, open `https://192.168.137.1:PORT/ca.crt`, install the CA (Android: Settings → Security → Install certificate → CA), then open `https://192.168.137.1:PORT`. Never disable certificate checks. If the LAN IP changes, re-run `npm run cert`.
 
-## Scanner (reads photos of paper lists)
-`npm run build` copies the reader into `frontend/public/ocr` (from node_modules, no download). On each phone open **Scan page → Get scanner** once while connected to the shop computer (about 7 MB per language set). After that, scanning works with no internet.
+## Barcode scanner
+Nothing to install: `npm run build` copies the barcode reader and the product list into the app, so scanning works offline after the first visit. (Reading photos of paper lists was removed.)
 
-## Local model (optional, app works without it)
+## Offline voice packs (optional)
+Put the voice packs in `data\speech-packs\` (or set `TARAZU_SPEECH_PACKS`). On each phone: **More → Phones & backup → Voice → Install**. Building the packs: `docs/OFFLINE_VOICE_RELEASE_REPORT.md`. Phones refuse packs whose licence has not been reviewed (`docs/VOICE_MODEL_LICENCE_AUDIT.md`).
+
+## Local model (optional, app works without it; the phones' Tara never uses it)
 ```powershell
 powershell -ExecutionPolicy Bypass -File backend/scripts/setup-ollama.ps1
 ollama pull qwen3:1.7b      # ~1.4 GB

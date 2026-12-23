@@ -1,0 +1,80 @@
+{
+  "stage": "B3.1 development baseline",
+  "versions": {
+    "datasets": "5.0.1",
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.9.4",
+    "huggingface_hub": "1.33.0",
+    "jiwer": "4.0.0",
+    "soundfile": "0.14.0"
+  },
+  "models": {
+    "tiny": {
+      "repo": "Systran/faster-whisper-tiny",
+      "revision": "d90ca5fe260221311c53c58e660288d3deb8d356",
+      "folder": "/root/.cache/huggingface/hub/models--Systran--faster-whisper-tiny/snapshots/d90ca5fe260221311c53c58e660288d3deb8d356",
+      "snapshot_bytes": 78203619,
+      "load_seconds": 0.6232986420000088
+    },
+    "base": {
+      "repo": "Systran/faster-whisper-base",
+      "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+      "folder": "/root/.cache/huggingface/hub/models--Systran--faster-whisper-base/snapshots/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+      "snapshot_bytes": 147882941,
+      "load_seconds": 0.8405290020000393
+    }
+  },
+  "sources": [
+    {
+      "lang": "hi",
+      "repo": "ai4bharat/Kathbath",
+      "config": "hindi",
+      "split": "valid",
+      "audio": "audio_filepath",
+      "text": "text",
+      "license": "CC BY 4.0"
+    },
+    {
+      "lang": "bn",
+      "repo": "ai4bharat/Kathbath",
+      "config": "bengali",
+      "split": "valid",
+      "audio": "audio_filepath",
+      "text": "text",
+      "license": "CC BY 4.0"
+    },
+    {
+      "lang": "en-IN",
+      "repo": "VoiceArena/MonsoonASR-Open-ASR-leaderboard-en-IN",
+      "config": null,
+      "split": "test",
+      "audio": "audio",
+      "text": "text",
+      "license": "CC BY 4.0"
+    },
+    {
+      "lang": "hinglish",
+      "repo": "Trelis/CoSHE-500",
+      "config": null,
+      "split": "eval",
+      "audio": "audio",
+      "text": "transcription",
+      "license": "CC BY-NC 4.0; non-commercial evaluation only"
+    }
+  ],
+  "seed": 42,
+  "n_per_language": 20,
+  "device": "Colab CPU 2 inference threads INT8",
+  "normalization": "NFC lowercase punctuation to spaces; no script or number conversion",
+  "limitations": [
+    "Small seeded sample; not official benchmark scores or independent final test",
+    "Mono read speech/Indian conversational speech; not shop commands",
+    "Mixed-script spelling and numbers can cause WER/CER differences",
+    "Synthetic additive white noise, not live shop noise",
+    "RSS is whole-process sample, not isolated peak model RAM",
+    "Snapshot size is not quantized Android bundle size",
+    "Python socket blocking is not OS network audit",
+    "No actual Android integration or device measurements",
+    "No fine-tuning, no deployment approval"
+  ]
+}

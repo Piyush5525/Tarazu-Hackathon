@@ -123,14 +123,16 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 | `npm run test:https` | private CA and server certificate: verification stays on, private keys are not downloadable (needs `npm run cert`) |
 | `npm run test:api` | 33 HTTP checks of every endpoint in [docs/openapi.yaml](docs/openapi.yaml), real server and SQLite, no browser |
 | `npm run test:e2e` | Real Chrome, real offline mode: judge scenario (two phones, server restart), Hindi user journey, installability, barcode scan to cash sale offline, Report page, Excel import |
+| `npm run test:e2e:finance-sync` | Two phones, money and sync: double press, owner or helper offline, server down, backup and restore, price change, cancel, helper refused, removed phone; every figure checked against the test's own arithmetic |
+| `npm run test:e2e:desktop-keys` | Computer layout at 1366 px: Ctrl K search, Enter, Escape, Tab focus mark, Ctrl B |
 | `npm run test:e2e:tara` | Tara on the phone: preview, No writes nothing, Yes writes once, a missing payment mode is asked, a new sentence voids the old preview, unsafe requests are refused, no network call |
 | `npm run test:peer` · `npm run test:offline-assets` · `npm run test:harness` | No-computer mode (owner phone as server, zero server calls); decoder and product list offline after a restart; device-test page with two browsers |
 | `npm run test:system-a` and the two `check.mjs` files in `Tarazu_ML/System_A/A1_Demand_Forecasting/V*/extracted` | System A (247 tests); forecast parity with the training notebooks: V1 1,176 / 1,176, V2 720 / 720 |
-| `npm run audit:ui` | Every screen at 390 px in en/hi/bn: overflow, clipped text, tap targets, glitch strings |
+| `npm run audit:ui` | Every screen at 390 px in en/hi/bn: overflow, clipped text, tap targets, glitch strings. `AUDIT_WIDTHS=320,360,390,412,768,1366,1920` for more widths |
 
 ## Honest status
-Verified on 2026-12-23 on one Windows laptop, desktop Chrome at phone width: typecheck, build, 1,195 unit and backend tests, 33 API contract checks, HTTPS check, every browser end-to-end script above, A1 parity and the UI audit (390 px, en/hi/bn: no overflow, clipping or small targets; the only flags are shop, item and people names, which are not translated). Details: [docs/FINAL_INTEGRATION_REPORT.md](docs/FINAL_INTEGRATION_REPORT.md).
-**Before a phone test:** create the firewall rule (`backend/scripts/firewall.ps1`, Administrator) and use the laptop's Mobile Hotspot, not a Public or campus Wi-Fi: see [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
+Verified on 2026-12-23 on one Windows laptop, desktop Chrome at phone width: typecheck, build, 1,282 unit and backend tests (21 skipped by default, each explained), 33 API contract checks, HTTPS check, every browser end-to-end script (including money-and-sync and keyboard checks), A1 parity and the UI audit at seven widths from 320 to 1920 px in en/hi/bn. Details: [docs/FINAL_APPLICATION_AUDIT.md](docs/FINAL_APPLICATION_AUDIT.md), per feature: [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md).
+**Before a phone test:** create the firewall rule (`backend/scripts/firewall.ps1`, Administrator) and use the laptop's Mobile Hotspot, not a Public or campus Wi-Fi: see [docs/PHYSICAL_DEVICE_CHECKLIST.md](docs/PHYSICAL_DEVICE_CHECKLIST.md).
 **Not yet verified on physical Android phones**, nor the HTTPS certificate flow or the camera on a phone. Nearby (Bluetooth / Wi-Fi Direct) sync is simulated in tests only.
 **Forecasts** (System A) were trained on practice data, not on a real shop; they are suggestions and say so. **UPI** is what the person at the counter says; there is no bank check. **Voice:** no speech model is bundled; a voice pack (about 203 MB per language) is installed only when you press Install, and the packs in this repo's tools are not licence-reviewed, so the app refuses them until someone records a review. Speed and memory were measured on a laptop, not on an Android phone; accuracy on shop commands is unmeasured. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
 
@@ -147,7 +149,7 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Final integration report](docs/FINAL_INTEGRATION_REPORT.md) · [Demo guide](docs/DEMO_GUIDE.md) · [Handover (Systems A/B/C)](docs/TARAZU_FINAL_HANDOVER/README.md) · [Architecture](docs/ps3-architecture.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Final application audit](docs/FINAL_APPLICATION_AUDIT.md) · [Feature status](docs/FEATURE_STATUS.md) · [Demo guide](docs/FINAL_DEMO_GUIDE.md) · [Phone checklist](docs/PHYSICAL_DEVICE_CHECKLIST.md) · [Final integration report](docs/FINAL_INTEGRATION_REPORT.md) · [Handover (Systems A/B/C)](docs/TARAZU_FINAL_HANDOVER/README.md) · [Architecture](docs/ps3-architecture.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```

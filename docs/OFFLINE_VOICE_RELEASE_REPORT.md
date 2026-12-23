@@ -260,13 +260,31 @@ Every case checks the ledger event count is unchanged before Yes.
    - the person corrected the words, Tara previewed, nothing was saved before Yes, and Yes saved once.
 4. **Request check:** while offline, nothing failed except network-first page fetches answered from the cache, the pack index and sync. **No app or engine file failed, and the `ort-wasm` file was never requested.**
 5. **Persistence:** the browser was closed and opened again, still offline. The sale is in History, the pack is still installed, and voice works again.
-6. **Failure cases** (fresh phone; typing to Tara was checked after: server unreachable, damaged model, evicted storage, version mismatch; it was not separately checked after the cut download, the missing engine file, or delete and reinstall):
+6. **Failure cases** (fresh phone, fictional shop "Failure Kirana" with Maggi, stock 100). The **full typed fallback** (below) ran after each of the seven: server unreachable, cut download, damaged model, engine file missing, delete (and again after reinstall), evicted storage, version mismatch.
    - **Server unreachable:** a clear message.
    - **Connection cut mid-download:** a clear message, then **Continue download** resumed from byte 16,777,216 (not 0); files correct.
    - **Damaged model file:** found by Check files; Delete + Install works.
    - **Missing engine file:** shown as Damaged, no microphone offered.
    - **Evicted storage:** shown as not installed, Install offered.
    - **Pack built for another ONNX Runtime version:** refused at load; recording stopped; clear message.
+
+   **Full typed fallback** (`typedFallback` in `e2e/voice-coldstart.mjs`), measured on 2026-12-23. 7 checks in each state, all passed. The first four states below were added in the earlier pass (two consecutive runs); server unreachable, damaged model, evicted storage and version mismatch were changed from the quick check to this full check in the final validation pass, and passed on the final build:
+
+   | Voice state | Microphone offered | Typed read: "how many packets of maggi are left" | Typed sale: "sold 4 packets of Maggi for cash" | Sales saved while the preview waits / after No | Maggi stock before → after | Requests off this shop's server | Requests to a model or speech service | Browser (cloud) recogniser started |
+   |---|---|---|---|---|---|---|---|---|
+   | Shop computer unreachable | not measured | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Download cut (half downloaded) | no | "Maggi: 100 packet" | preview: 4 packets, ₹40, cash | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Engine file missing (pack Damaged) | no | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Pack deleted | no | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Pack reinstalled | yes | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Damaged model file (before Delete) | not measured | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Storage evicted | not measured (pack shown as not installed) | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+   | Pack for another runtime version | yes; recording stops at load | "Maggi: 100 packet" | same | 0 / 0 | 100 → 100 | 0 | 0 | 0 |
+
+   How the last three columns are measured:
+   - Every request the browser made during the check is recorded.
+   - The test wraps the browser's own speech recogniser (`SpeechRecognition` / `webkitSpeechRecognition`), which in Chrome sends audio to a cloud service and which this headless Chrome provides, and counts any use. It is off in Tarazu unless a developer builds with `NEXT_PUBLIC_TARAZU_BROWSER_SPEECH=1` (demo only); this build did not.
+   - The preview check reads the screen; the "saved" check counts sales in History; stock is read back through Tara from the ledger.
 
 ## Performance (desktop Chrome, NOT Android)
 
@@ -333,7 +351,7 @@ Possible later work, not part of this release:
 | Real weights: parity (`indic-frontend.real.test.ts`) | **STRICT failed (6/8, expected 8)**; features/decoder passed; reference-features stage passed |
 | Browser: judge, journey, install, scan, insights, import, tara, offline-assets, peer, harness, api-contract (33), https-check | all passed |
 | Browser: voice (with idle release) | passed; idle release 524 MB to 8 MB |
-| Browser: voice cold start + failure cases | passed |
+| Browser: voice cold start + failure cases (full typed fallback in all 7 failure cases, 8 states) | passed (final validation, 2026-12-23) |
 | UI audit (390 px, en/hi/bn) | 60 notes, all "untranslated" shop/customer/product names, typed examples, a device name or a masked email (data, not app text); no overflow or small targets |
 | Voice card and Voice check layout (390 px, en/hi/bn) | no overflow; every button and link at least 48 px |
 | Python front-end test, A1 parity (V1 1176, V2 720) | passed |
