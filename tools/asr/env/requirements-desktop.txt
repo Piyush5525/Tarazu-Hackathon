@@ -1,0 +1,7 @@
+# Tarazu local ASR worker: desktop / shop-machine smoke-test environment (Python 3.10-3.12, CPU only).
+# This installs RUNTIME PACKAGES only. No model, no weights and no audio are fetched by pip, and the worker itself never downloads anything.
+# Pins are exact on purpose. Status of each pin is recorded in tools/asr/env/README.md (which were actually exercised, and where).
+numpy==2.3.5
+onnxruntime==1.30.0
+faster-whisper==1.2.1
+ctranslate2==4.9.4

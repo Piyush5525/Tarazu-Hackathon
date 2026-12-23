@@ -1,0 +1,165 @@
+{
+  "LABEL": "Desktop measurement (Node on this laptop). Not a smartphone result. Invented catalogue and ledger.",
+  "machine": {
+    "cpu": "AMD Ryzen 7 7435HS",
+    "cores": 16,
+    "ramGB": 25.4,
+    "node": "v24.19.0"
+  },
+  "catalogue": {
+    "rows": 22008,
+    "gunzipParseValidateMs": 67,
+    "memoryLookupMicros": {
+      "median": 1.4,
+      "p95": 2.7
+    },
+    "note": "IndexedDB figures are fake-indexeddb running in Node (a JavaScript imitation), so they show the code path, not a phone's IndexedDB speed",
+    "fakeIdbInstallMs": 283,
+    "fakeIdbLookupMicros": {
+      "median": 78.9,
+      "p95": 182.1
+    }
+  },
+  "decoding": {
+    "coldFirstDecodeIncludingWasmInstantiateMs": 430,
+    "frames": {
+      "640x480": {
+        "stage1": {
+          "n": 15,
+          "medianMs": 2.4
+        },
+        "stage2": {
+          "n": 0,
+          "medianMs": null
+        },
+        "decoded": "15/15"
+      },
+      "1280x720": {
+        "stage1": {
+          "n": 0,
+          "medianMs": null
+        },
+        "stage2": {
+          "n": 15,
+          "medianMs": 22.8
+        },
+        "decoded": "15/15"
+      },
+      "1920x1080": {
+        "stage1": {
+          "n": 15,
+          "medianMs": 14.4
+        },
+        "stage2": {
+          "n": 0,
+          "medianMs": null
+        },
+        "decoded": "15/15"
+      },
+      "4000x3000 (12 MP, barcode small)": {
+        "stage1": {
+          "n": 0,
+          "medianMs": null
+        },
+        "stage2": {
+          "n": 15,
+          "medianMs": 186
+        },
+        "decoded": "15/15"
+      }
+    },
+    "note": "One generated EAN-13 on a plain background. Real packaging, glare and motion are slower and less reliable; no phone camera was used."
+  },
+  "ledgerAndAnalytics": {
+    "note": "Commit time includes the ledger's own full re-projection of every event (existing behaviour of the book); 'incremental refresh' recomputes exactly one product's forecasts but still passes over the event list a few times.",
+    "rows": [
+      {
+        "products": 100,
+        "events": 6200,
+        "projectLedgerMs": 31,
+        "projectBatchesMs": 8,
+        "liveColdRefreshMs": 171,
+        "recomputedCold": 100,
+        "liveRefreshNothingChangedMs": 2.1,
+        "analyticsBuildMs": 50,
+        "saleCommitIncludingBookRebuildMsMedian": 2.7,
+        "saleCommitP95Ms": 33.2,
+        "receiptCommitMsMedian": 4.8,
+        "incrementalRefreshAfterOneSaleMsMedian": 20.4,
+        "incrementalP95Ms": 38.2,
+        "heapMBAfterColdRefresh": 9.9
+      },
+      {
+        "products": 500,
+        "events": 31000,
+        "projectLedgerMs": 127,
+        "projectBatchesMs": 19,
+        "liveColdRefreshMs": 993,
+        "recomputedCold": 500,
+        "liveRefreshNothingChangedMs": 13.2,
+        "analyticsBuildMs": 178,
+        "saleCommitIncludingBookRebuildMsMedian": 18.9,
+        "saleCommitP95Ms": 148,
+        "receiptCommitMsMedian": 27.4,
+        "incrementalRefreshAfterOneSaleMsMedian": 93.2,
+        "incrementalP95Ms": 128.6,
+        "heapMBAfterColdRefresh": 22.3
+      },
+      {
+        "products": 1000,
+        "events": 62000,
+        "projectLedgerMs": 281,
+        "projectBatchesMs": 36,
+        "liveColdRefreshMs": 3253,
+        "recomputedCold": 1000,
+        "liveRefreshNothingChangedMs": 41.9,
+        "analyticsBuildMs": 501,
+        "saleCommitIncludingBookRebuildMsMedian": 59,
+        "saleCommitP95Ms": 398.5,
+        "receiptCommitMsMedian": 82.7,
+        "incrementalRefreshAfterOneSaleMsMedian": 208.5,
+        "incrementalP95Ms": 265.1,
+        "heapMBAfterColdRefresh": 4.9
+      }
+    ]
+  },
+  "assets": {
+    "items": [
+      {
+        "part": "shop logic (commands, batches, FEFO, GS1, GTIN, scanner, camera, catalogue store)",
+        "bytes": 153215,
+        "gzipBytes": 52899
+      },
+      {
+        "part": "System A live + worker + A1/A2/A3/A4 (A1 model weights embedded)",
+        "bytes": 352959,
+        "gzipBytes": 126964
+      },
+      {
+        "part": "zxing-wasm reader JS glue",
+        "bytes": 44902,
+        "gzipBytes": 14758
+      },
+      {
+        "part": "zxing reader WebAssembly",
+        "bytes": 958792,
+        "gzipBytes": 415646
+      },
+      {
+        "part": "public product catalogue (JSON.gz as shipped; 22,008 products)",
+        "bytes": 411130,
+        "gzipBytes": 411130
+      }
+    ],
+    "totalNew": {
+      "bytes": 1920998,
+      "gzipBytes": 1021397
+    },
+    "budgetBytes": 5242880,
+    "totalNewShareOfBudget": 0.366,
+    "catalogueInstalledRawJsonBytes": 2019438,
+    "zxingGlueRawBytes": 44894,
+    "existingAppShellStaticBytes": 2024200,
+    "note": "bytes = what is stored on the phone (the catalogue is already compressed as shipped); gzipBytes = what would travel if served with gzip. The existing Next.js shell (frontend/.next/static) was measured and is listed above. The OCR scanner downloads on request and is outside this total. The catalogue installed into IndexedDB occupies more than its download size."
+  }
+}

@@ -1,0 +1,2552 @@
+{
+  "schema": "tarazu.analytics.result/1",
+  "shopId": "shop-1",
+  "from": "2024-09-03",
+  "to": "2024-12-01",
+  "viewer": "helper",
+  "config": {
+    "abcA": 8000,
+    "abcB": 9500,
+    "provisionalShare": 0.5,
+    "xyzX": 5000,
+    "xyzY": 10000,
+    "xyzMinDays": 28,
+    "intermittentZeroShare": 0.5,
+    "xyzMinWeeks": 8,
+    "fsnMinListedDays": 28,
+    "fsnMinInStockDays": 10,
+    "fsnNonMovingInStockDays": 45,
+    "fsnFastPercentile": 0.75,
+    "fsnMinPeers": 5,
+    "genuineZeroMinInStock": 0.9,
+    "lowestMinExposure": 0.5,
+    "noActivityIsClosed": true,
+    "excessCoverDays": 45,
+    "understockCoverDays": 7,
+    "velocityWindowDays": 14,
+    "minCostCoverageBps": 9000,
+    "lowMarginBps": 1000,
+    "helperSeesRevenue": true,
+    "allowCurrentCostFallback": false,
+    "tzOffsetMin": 330
+  },
+  "reports": {
+    "today": {
+      "period": {
+        "label": "today",
+        "fromDate": "2024-12-01",
+        "toDate": "2024-12-01",
+        "days": 1,
+        "previous": "same weekday last week"
+      },
+      "totals": {
+        "grossUnits": 55,
+        "returnedUnits": 0,
+        "netUnits": 55,
+        "netRevenuePaise": 55000,
+        "discountPaise": 0,
+        "returnRateBps": 0,
+        "growth": {
+          "comparable": true,
+          "reasons": [],
+          "previousNetRevenuePaise": 45000,
+          "previousNetUnits": 45,
+          "revenueBps": 2222,
+          "unitsBps": 2222,
+          "ratePerInStockDayBps": null
+        },
+        "avgNetRevenuePerOpenDayPaise": 55000
+      },
+      "completeness": {
+        "complete": true,
+        "openDays": 1,
+        "missingDays": 0,
+        "noActivityDays": 0,
+        "closedDays": 0,
+        "partial": false,
+        "reasons": []
+      },
+      "products": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 13,
+            "returnedUnits": 0,
+            "netUnits": 13,
+            "grossRevenuePaise": 13000,
+            "discountPaise": 0,
+            "netRevenuePaise": 13000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 1,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 13,
+            "avgNetUnitsPerInStockDay": 13,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 11000,
+            "previousNetUnits": 11,
+            "revenueBps": 1818,
+            "unitsBps": 1818,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "incense",
+          "name": "incense",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 0,
+            "returnedUnits": 0,
+            "netUnits": 0,
+            "grossRevenuePaise": 0,
+            "discountPaise": 0,
+            "netRevenuePaise": 0,
+            "returnRateBps": null,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 0,
+              "zeroSale": 1,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 0,
+            "avgNetUnitsPerInStockDay": 0,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 10,
+            "returnedUnits": 0,
+            "netUnits": 10,
+            "grossRevenuePaise": 10000,
+            "discountPaise": 0,
+            "netRevenuePaise": 10000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 1,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 10,
+            "avgNetUnitsPerInStockDay": 10,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 8000,
+            "previousNetUnits": 8,
+            "revenueBps": 2500,
+            "unitsBps": 2500,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "rice",
+          "name": "rice",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 18,
+            "returnedUnits": 0,
+            "netUnits": 18,
+            "grossRevenuePaise": 18000,
+            "discountPaise": 0,
+            "netRevenuePaise": 18000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 1,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 18,
+            "avgNetUnitsPerInStockDay": 18,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 16000,
+            "previousNetUnits": 16,
+            "revenueBps": 1250,
+            "unitsBps": 1250,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 8,
+            "returnedUnits": 0,
+            "netUnits": 8,
+            "grossRevenuePaise": 8000,
+            "discountPaise": 0,
+            "netRevenuePaise": 8000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 1,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 8,
+            "avgNetUnitsPerInStockDay": 8,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 6000,
+            "previousNetUnits": 6,
+            "revenueBps": 3333,
+            "unitsBps": 3333,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 6,
+            "returnedUnits": 0,
+            "netUnits": 6,
+            "grossRevenuePaise": 6000,
+            "discountPaise": 0,
+            "netRevenuePaise": 6000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 1,
+              "open": 1,
+              "eligible": 1,
+              "sold": 1,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 6,
+            "avgNetUnitsPerInStockDay": 6,
+            "inStockDays": 1,
+            "volatilityCvBps": null,
+            "eligibleDays": 1
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": null,
+            "basis": []
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 4000,
+            "previousNetUnits": 4,
+            "revenueBps": 5000,
+            "unitsBps": 5000,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "top": [
+        "rice",
+        "biscuit",
+        "oil",
+        "soap",
+        "tea"
+      ],
+      "lowest": [
+        "incense",
+        "tea",
+        "soap",
+        "oil",
+        "biscuit"
+      ],
+      "lowestExcludedLowExposure": [],
+      "categories": [
+        {
+          "category": "Uncategorised",
+          "products": 6,
+          "netRevenuePaise": 55000,
+          "netUnits": 55,
+          "shareBps": 10000,
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 45000,
+            "previousNetUnits": 45,
+            "revenueBps": 2222,
+            "unitsBps": 2222,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "cash": {
+        "salesPaidPaise": 55000,
+        "creditExtendedPaise": 0,
+        "collectionsPaise": 0
+      }
+    },
+    "last_7_days": {
+      "period": {
+        "label": "last_7_days",
+        "fromDate": "2024-11-25",
+        "toDate": "2024-12-01",
+        "days": 7,
+        "previous": "the 7 days before"
+      },
+      "totals": {
+        "grossUnits": 325,
+        "returnedUnits": 0,
+        "netUnits": 325,
+        "netRevenuePaise": 325000,
+        "discountPaise": 0,
+        "returnRateBps": 0,
+        "growth": {
+          "comparable": true,
+          "reasons": [],
+          "previousNetRevenuePaise": 307000,
+          "previousNetUnits": 307,
+          "revenueBps": 586,
+          "unitsBps": 586,
+          "ratePerInStockDayBps": null
+        },
+        "avgNetRevenuePerOpenDayPaise": 46429
+      },
+      "completeness": {
+        "complete": true,
+        "openDays": 7,
+        "missingDays": 0,
+        "noActivityDays": 0,
+        "closedDays": 0,
+        "partial": false,
+        "reasons": []
+      },
+      "products": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 80,
+            "returnedUnits": 0,
+            "netUnits": 80,
+            "grossRevenuePaise": 80000,
+            "discountPaise": 0,
+            "netRevenuePaise": 80000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 7,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 11.429,
+            "avgNetUnitsPerInStockDay": 11.429,
+            "inStockDays": 7,
+            "volatilityCvBps": 1225,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 80,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 76000,
+            "previousNetUnits": 76,
+            "revenueBps": 526,
+            "unitsBps": 526,
+            "ratePerInStockDayBps": 526
+          }
+        },
+        {
+          "productId": "incense",
+          "name": "incense",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 0,
+            "returnedUnits": 0,
+            "netUnits": 0,
+            "grossRevenuePaise": 0,
+            "discountPaise": 0,
+            "netRevenuePaise": 0,
+            "returnRateBps": null,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 0,
+              "zeroSale": 7,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 0,
+            "avgNetUnitsPerInStockDay": 0,
+            "inStockDays": 7,
+            "volatilityCvBps": null,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 0,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 59,
+            "returnedUnits": 0,
+            "netUnits": 59,
+            "grossRevenuePaise": 59000,
+            "discountPaise": 0,
+            "netRevenuePaise": 59000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 7,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 8.429,
+            "avgNetUnitsPerInStockDay": 8.429,
+            "inStockDays": 7,
+            "volatilityCvBps": 1661,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 59,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 55000,
+            "previousNetUnits": 55,
+            "revenueBps": 727,
+            "unitsBps": 727,
+            "ratePerInStockDayBps": 727
+          }
+        },
+        {
+          "productId": "rice",
+          "name": "rice",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 115,
+            "returnedUnits": 0,
+            "netUnits": 115,
+            "grossRevenuePaise": 115000,
+            "discountPaise": 0,
+            "netRevenuePaise": 115000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 7,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 16.429,
+            "avgNetUnitsPerInStockDay": 16.429,
+            "inStockDays": 7,
+            "volatilityCvBps": 852,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 115,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 111000,
+            "previousNetUnits": 111,
+            "revenueBps": 360,
+            "unitsBps": 360,
+            "ratePerInStockDayBps": 360
+          }
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 45,
+            "returnedUnits": 0,
+            "netUnits": 45,
+            "grossRevenuePaise": 45000,
+            "discountPaise": 0,
+            "netRevenuePaise": 45000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 7,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 6.429,
+            "avgNetUnitsPerInStockDay": 6.429,
+            "inStockDays": 7,
+            "volatilityCvBps": 2177,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 45,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 41000,
+            "previousNetUnits": 41,
+            "revenueBps": 976,
+            "unitsBps": 976,
+            "ratePerInStockDayBps": 976
+          }
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 26,
+            "returnedUnits": 0,
+            "netUnits": 26,
+            "grossRevenuePaise": 26000,
+            "discountPaise": 0,
+            "netRevenuePaise": 26000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 7,
+              "open": 7,
+              "eligible": 7,
+              "sold": 6,
+              "zeroSale": 1,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 3.714,
+            "avgNetUnitsPerInStockDay": 3.714,
+            "inStockDays": 7,
+            "volatilityCvBps": 5520,
+            "eligibleDays": 7
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 26,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 24000,
+            "previousNetUnits": 24,
+            "revenueBps": 833,
+            "unitsBps": 833,
+            "ratePerInStockDayBps": 833
+          }
+        }
+      ],
+      "top": [
+        "rice",
+        "biscuit",
+        "oil",
+        "soap",
+        "tea"
+      ],
+      "lowest": [
+        "incense",
+        "tea",
+        "soap",
+        "oil",
+        "biscuit"
+      ],
+      "lowestExcludedLowExposure": [],
+      "categories": [
+        {
+          "category": "Uncategorised",
+          "products": 6,
+          "netRevenuePaise": 325000,
+          "netUnits": 325,
+          "shareBps": 10000,
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 307000,
+            "previousNetUnits": 307,
+            "revenueBps": 586,
+            "unitsBps": 586,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "cash": {
+        "salesPaidPaise": 325000,
+        "creditExtendedPaise": 0,
+        "collectionsPaise": 0
+      }
+    },
+    "last_15_days": {
+      "period": {
+        "label": "last_15_days",
+        "fromDate": "2024-11-17",
+        "toDate": "2024-12-01",
+        "days": 15,
+        "previous": "the 15 days before"
+      },
+      "totals": {
+        "grossUnits": 667,
+        "returnedUnits": 0,
+        "netUnits": 667,
+        "netRevenuePaise": 667000,
+        "discountPaise": 0,
+        "returnRateBps": 0,
+        "growth": {
+          "comparable": true,
+          "reasons": [],
+          "previousNetRevenuePaise": 665000,
+          "previousNetUnits": 665,
+          "revenueBps": 30,
+          "unitsBps": 30,
+          "ratePerInStockDayBps": null
+        },
+        "avgNetRevenuePerOpenDayPaise": 44467
+      },
+      "completeness": {
+        "complete": true,
+        "openDays": 15,
+        "missingDays": 0,
+        "noActivityDays": 0,
+        "closedDays": 0,
+        "partial": false,
+        "reasons": []
+      },
+      "products": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 165,
+            "returnedUnits": 0,
+            "netUnits": 165,
+            "grossRevenuePaise": 165000,
+            "discountPaise": 0,
+            "netRevenuePaise": 165000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 15,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 11,
+            "avgNetUnitsPerInStockDay": 11,
+            "inStockDays": 15,
+            "volatilityCvBps": 1286,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 165,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 165000,
+            "previousNetUnits": 165,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "incense",
+          "name": "incense",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 0,
+            "returnedUnits": 0,
+            "netUnits": 0,
+            "grossRevenuePaise": 0,
+            "discountPaise": 0,
+            "netRevenuePaise": 0,
+            "returnRateBps": null,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 0,
+              "zeroSale": 15,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 0,
+            "avgNetUnitsPerInStockDay": 0,
+            "inStockDays": 15,
+            "volatilityCvBps": null,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 0,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 120,
+            "returnedUnits": 0,
+            "netUnits": 120,
+            "grossRevenuePaise": 120000,
+            "discountPaise": 0,
+            "netRevenuePaise": 120000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 15,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 8,
+            "avgNetUnitsPerInStockDay": 8,
+            "inStockDays": 15,
+            "volatilityCvBps": 1768,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 120,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 120000,
+            "previousNetUnits": 120,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "rice",
+          "name": "rice",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 240,
+            "returnedUnits": 0,
+            "netUnits": 240,
+            "grossRevenuePaise": 240000,
+            "discountPaise": 0,
+            "netRevenuePaise": 240000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 15,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 16,
+            "avgNetUnitsPerInStockDay": 16,
+            "inStockDays": 15,
+            "volatilityCvBps": 884,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 240,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 240000,
+            "previousNetUnits": 240,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 90,
+            "returnedUnits": 0,
+            "netUnits": 90,
+            "grossRevenuePaise": 90000,
+            "discountPaise": 0,
+            "netRevenuePaise": 90000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 15,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 6,
+            "avgNetUnitsPerInStockDay": 6,
+            "inStockDays": 15,
+            "volatilityCvBps": 2357,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 90,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 90000,
+            "previousNetUnits": 90,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 52,
+            "returnedUnits": 0,
+            "netUnits": 52,
+            "grossRevenuePaise": 52000,
+            "discountPaise": 0,
+            "netRevenuePaise": 52000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 15,
+              "open": 15,
+              "eligible": 15,
+              "sold": 13,
+              "zeroSale": 2,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 3.467,
+            "avgNetUnitsPerInStockDay": 3.467,
+            "inStockDays": 15,
+            "volatilityCvBps": 5560,
+            "eligibleDays": 15
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 52,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 50000,
+            "previousNetUnits": 50,
+            "revenueBps": 400,
+            "unitsBps": 400,
+            "ratePerInStockDayBps": 400
+          }
+        }
+      ],
+      "top": [
+        "rice",
+        "biscuit",
+        "oil",
+        "soap",
+        "tea"
+      ],
+      "lowest": [
+        "incense",
+        "tea",
+        "soap",
+        "oil",
+        "biscuit"
+      ],
+      "lowestExcludedLowExposure": [],
+      "categories": [
+        {
+          "category": "Uncategorised",
+          "products": 6,
+          "netRevenuePaise": 667000,
+          "netUnits": 667,
+          "shareBps": 10000,
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 665000,
+            "previousNetUnits": 665,
+            "revenueBps": 30,
+            "unitsBps": 30,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "cash": {
+        "salesPaidPaise": 667000,
+        "creditExtendedPaise": 0,
+        "collectionsPaise": 0
+      }
+    },
+    "last_30_days": {
+      "period": {
+        "label": "last_30_days",
+        "fromDate": "2024-11-02",
+        "toDate": "2024-12-01",
+        "days": 30,
+        "previous": "the 30 days before"
+      },
+      "totals": {
+        "grossUnits": 1332,
+        "returnedUnits": 0,
+        "netUnits": 1332,
+        "netRevenuePaise": 1332000,
+        "discountPaise": 0,
+        "returnRateBps": 0,
+        "growth": {
+          "comparable": true,
+          "reasons": [],
+          "previousNetRevenuePaise": 1334000,
+          "previousNetUnits": 1334,
+          "revenueBps": -15,
+          "unitsBps": -15,
+          "ratePerInStockDayBps": null
+        },
+        "avgNetRevenuePerOpenDayPaise": 44400
+      },
+      "completeness": {
+        "complete": true,
+        "openDays": 30,
+        "missingDays": 0,
+        "noActivityDays": 0,
+        "closedDays": 0,
+        "partial": false,
+        "reasons": []
+      },
+      "products": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 330,
+            "returnedUnits": 0,
+            "netUnits": 330,
+            "grossRevenuePaise": 330000,
+            "discountPaise": 0,
+            "netRevenuePaise": 330000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 30,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 11,
+            "avgNetUnitsPerInStockDay": 11,
+            "inStockDays": 30,
+            "volatilityCvBps": 1286,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 330,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 330000,
+            "previousNetUnits": 330,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "incense",
+          "name": "incense",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 0,
+            "returnedUnits": 0,
+            "netUnits": 0,
+            "grossRevenuePaise": 0,
+            "discountPaise": 0,
+            "netRevenuePaise": 0,
+            "returnRateBps": null,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 0,
+              "zeroSale": 30,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 0,
+            "avgNetUnitsPerInStockDay": 0,
+            "inStockDays": 30,
+            "volatilityCvBps": null,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 0,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 240,
+            "returnedUnits": 0,
+            "netUnits": 240,
+            "grossRevenuePaise": 240000,
+            "discountPaise": 0,
+            "netRevenuePaise": 240000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 30,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 8,
+            "avgNetUnitsPerInStockDay": 8,
+            "inStockDays": 30,
+            "volatilityCvBps": 1768,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 240,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 240000,
+            "previousNetUnits": 240,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "rice",
+          "name": "rice",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 480,
+            "returnedUnits": 0,
+            "netUnits": 480,
+            "grossRevenuePaise": 480000,
+            "discountPaise": 0,
+            "netRevenuePaise": 480000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 30,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 16,
+            "avgNetUnitsPerInStockDay": 16,
+            "inStockDays": 30,
+            "volatilityCvBps": 884,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 480,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 480000,
+            "previousNetUnits": 480,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 180,
+            "returnedUnits": 0,
+            "netUnits": 180,
+            "grossRevenuePaise": 180000,
+            "discountPaise": 0,
+            "netRevenuePaise": 180000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 30,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 6,
+            "avgNetUnitsPerInStockDay": 6,
+            "inStockDays": 30,
+            "volatilityCvBps": 2357,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 180,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 180000,
+            "previousNetUnits": 180,
+            "revenueBps": 0,
+            "unitsBps": 0,
+            "ratePerInStockDayBps": 0
+          }
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 102,
+            "returnedUnits": 0,
+            "netUnits": 102,
+            "grossRevenuePaise": 102000,
+            "discountPaise": 0,
+            "netRevenuePaise": 102000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 30,
+              "open": 30,
+              "eligible": 30,
+              "sold": 26,
+              "zeroSale": 4,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 3.4,
+            "avgNetUnitsPerInStockDay": 3.4,
+            "inStockDays": 30,
+            "volatilityCvBps": 5560,
+            "eligibleDays": 30
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 102,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 104000,
+            "previousNetUnits": 104,
+            "revenueBps": -192,
+            "unitsBps": -192,
+            "ratePerInStockDayBps": -192
+          }
+        }
+      ],
+      "top": [
+        "rice",
+        "biscuit",
+        "oil",
+        "soap",
+        "tea"
+      ],
+      "lowest": [
+        "incense",
+        "tea",
+        "soap",
+        "oil",
+        "biscuit"
+      ],
+      "lowestExcludedLowExposure": [],
+      "categories": [
+        {
+          "category": "Uncategorised",
+          "products": 6,
+          "netRevenuePaise": 1332000,
+          "netUnits": 1332,
+          "shareBps": 10000,
+          "growth": {
+            "comparable": true,
+            "reasons": [],
+            "previousNetRevenuePaise": 1334000,
+            "previousNetUnits": 1334,
+            "revenueBps": -15,
+            "unitsBps": -15,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "cash": {
+        "salesPaidPaise": 1332000,
+        "creditExtendedPaise": 0,
+        "collectionsPaise": 0
+      }
+    },
+    "last_90_days": {
+      "period": {
+        "label": "last_90_days",
+        "fromDate": "2024-09-03",
+        "toDate": "2024-12-01",
+        "days": 90,
+        "previous": "the 90 days before"
+      },
+      "totals": {
+        "grossUnits": 4002,
+        "returnedUnits": 0,
+        "netUnits": 4002,
+        "netRevenuePaise": 4002000,
+        "discountPaise": 0,
+        "returnRateBps": 0,
+        "growth": {
+          "comparable": false,
+          "reasons": [
+            "PREVIOUS_PERIOD_INCOMPLETE",
+            "PREVIOUS_PERIOD_ZERO"
+          ],
+          "previousNetRevenuePaise": 0,
+          "previousNetUnits": 0,
+          "revenueBps": null,
+          "unitsBps": null,
+          "ratePerInStockDayBps": null
+        },
+        "avgNetRevenuePerOpenDayPaise": 44467
+      },
+      "completeness": {
+        "complete": false,
+        "openDays": 90,
+        "missingDays": 0,
+        "noActivityDays": 0,
+        "closedDays": 0,
+        "partial": false,
+        "reasons": [
+          "The comparison period starts before the first record."
+        ]
+      },
+      "products": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 990,
+            "returnedUnits": 0,
+            "netUnits": 990,
+            "grossRevenuePaise": 990000,
+            "discountPaise": 0,
+            "netRevenuePaise": 990000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 90,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 11,
+            "avgNetUnitsPerInStockDay": 11,
+            "inStockDays": 90,
+            "volatilityCvBps": 1286,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 990,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "incense",
+          "name": "incense",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 0,
+            "returnedUnits": 0,
+            "netUnits": 0,
+            "grossRevenuePaise": 0,
+            "discountPaise": 0,
+            "netRevenuePaise": 0,
+            "returnRateBps": null,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 0,
+              "zeroSale": 90,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 0,
+            "avgNetUnitsPerInStockDay": 0,
+            "inStockDays": 90,
+            "volatilityCvBps": null,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 0,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 720,
+            "returnedUnits": 0,
+            "netUnits": 720,
+            "grossRevenuePaise": 720000,
+            "discountPaise": 0,
+            "netRevenuePaise": 720000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 90,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 8,
+            "avgNetUnitsPerInStockDay": 8,
+            "inStockDays": 90,
+            "volatilityCvBps": 1768,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 720,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "rice",
+          "name": "rice",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 1440,
+            "returnedUnits": 0,
+            "netUnits": 1440,
+            "grossRevenuePaise": 1440000,
+            "discountPaise": 0,
+            "netRevenuePaise": 1440000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 90,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 16,
+            "avgNetUnitsPerInStockDay": 16,
+            "inStockDays": 90,
+            "volatilityCvBps": 884,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 1440,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 540,
+            "returnedUnits": 0,
+            "netUnits": 540,
+            "grossRevenuePaise": 540000,
+            "discountPaise": 0,
+            "netRevenuePaise": 540000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 90,
+              "zeroSale": 0,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 6,
+            "avgNetUnitsPerInStockDay": 6,
+            "inStockDays": 90,
+            "volatilityCvBps": 2357,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 540,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "category": "Uncategorised",
+          "observed": {
+            "grossUnits": 312,
+            "returnedUnits": 0,
+            "netUnits": 312,
+            "grossRevenuePaise": 312000,
+            "discountPaise": 0,
+            "netRevenuePaise": 312000,
+            "returnRateBps": 0,
+            "days": {
+              "total": 90,
+              "open": 90,
+              "eligible": 90,
+              "sold": 78,
+              "zeroSale": 12,
+              "stockout": 0,
+              "closed": 0,
+              "noActivity": 0,
+              "notListed": 0,
+              "missing": 0
+            },
+            "avgNetUnitsPerOpenDay": 3.467,
+            "avgNetUnitsPerInStockDay": 3.467,
+            "inStockDays": 90,
+            "volatilityCvBps": 5477,
+            "eligibleDays": 90
+          },
+          "estimated": {
+            "refundPaise": 0,
+            "demandUnitsIfAlwaysInStock": 312,
+            "basis": [
+              "Demand if the product had always been in stock: sales per in-stock day times open days."
+            ]
+          },
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "top": [
+        "rice",
+        "biscuit",
+        "oil",
+        "soap",
+        "tea"
+      ],
+      "lowest": [
+        "incense",
+        "tea",
+        "soap",
+        "oil",
+        "biscuit"
+      ],
+      "lowestExcludedLowExposure": [],
+      "categories": [
+        {
+          "category": "Uncategorised",
+          "products": 6,
+          "netRevenuePaise": 4002000,
+          "netUnits": 4002,
+          "shareBps": 10000,
+          "growth": {
+            "comparable": false,
+            "reasons": [
+              "PREVIOUS_PERIOD_INCOMPLETE",
+              "PREVIOUS_PERIOD_ZERO"
+            ],
+            "previousNetRevenuePaise": 0,
+            "previousNetUnits": 0,
+            "revenueBps": null,
+            "unitsBps": null,
+            "ratePerInStockDayBps": null
+          }
+        }
+      ],
+      "cash": {
+        "salesPaidPaise": 4002000,
+        "creditExtendedPaise": 0,
+        "collectionsPaise": 0
+      }
+    }
+  },
+  "classWindow": {
+    "days": 90,
+    "from": "2024-09-03",
+    "to": "2024-12-01"
+  },
+  "metricsWindow": {
+    "days": 30,
+    "from": "2024-11-02",
+    "to": "2024-12-01"
+  },
+  "products": [
+    {
+      "productId": "biscuit",
+      "name": "biscuit",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "biscuit",
+        "value": 990000,
+        "cls": "A",
+        "shareBps": 2473,
+        "cumulativeBeforeBps": 3598,
+        "provisional": false,
+        "flags": []
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "X",
+        "cvBps": 1286,
+        "basis": "daily",
+        "observations": 90,
+        "zeroShare": 0,
+        "reasons": []
+      },
+      "segment": "AX",
+      "segmentPolicy": "AUTO_REPLENISH_TIGHT",
+      "fsn": {
+        "cls": "F",
+        "reasons": [
+          "TOP_OF_PEER_GROUP_BY_VELOCITY"
+        ],
+        "velocityPerInStockDay": 11,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 0,
+        "peerRank": 0.75,
+        "peers": 5,
+        "peerGroup": "Uncategorised|pc",
+        "turnoverUnits": 2.88,
+        "avgStockUnits": 343.8
+      },
+      "inventory": {
+        "closingStock": 166,
+        "avgStockUnits": 265.8,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 11.143,
+        "turnoverUnits": 1.24,
+        "turnoverAnnualizedUnits": 15.11,
+        "daysOfInventoryRemaining": 14.9,
+        "daysBasis": "recent_velocity",
+        "sellThroughBps": 6653,
+        "excess": {
+          "units": 0,
+          "basis": "a2_plan"
+        },
+        "understock": {
+          "flag": false,
+          "shortfallUnits": 0,
+          "basis": "a2_plan"
+        },
+        "stockoutRisk": "low",
+        "stockoutBasis": "a2_plan",
+        "expiryAdjusted": {
+          "usableUnits": 263,
+          "likelyToExpireUnsold": 97,
+          "physicalUnits": 360,
+          "source": "a3_report",
+          "confidence": "low"
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "biscuit",
+        "primary": "PRIORITISE_EARLIER_EXPIRING_BATCHES",
+        "actions": [
+          {
+            "code": "PRIORITISE_EARLIER_EXPIRING_BATCHES",
+            "rank": 2,
+            "reasons": [
+              "SELL_FIRST_BATCH_AT_RISK"
+            ],
+            "support": {
+              "sellFirstBatchId": "biscuit-old",
+              "atRiskUnits": 97
+            },
+            "ownerOnly": false
+          },
+          {
+            "code": "REVIEW_EXPIRY_LOSS",
+            "rank": 3,
+            "reasons": [
+              "EXPECTED_TO_EXPIRE_UNSOLD"
+            ],
+            "support": {
+              "expiredUnits": 0,
+              "atRiskUnits": 97,
+              "confidence": "low",
+              "observedAndEstimatedKeptApart": true
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    },
+    {
+      "productId": "incense",
+      "name": "incense",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "incense",
+        "value": 0,
+        "cls": "C",
+        "shareBps": 0,
+        "cumulativeBeforeBps": 10000,
+        "provisional": false,
+        "flags": [
+          "NO_SALES_IN_PERIOD"
+        ]
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "unknown",
+        "cvBps": null,
+        "basis": "weekly",
+        "observations": 90,
+        "zeroShare": 1,
+        "reasons": [
+          "NO_DEMAND_TO_MEASURE"
+        ]
+      },
+      "segment": "C?",
+      "segmentPolicy": "COLLECT_MORE_DATA",
+      "fsn": {
+        "cls": "N",
+        "reasons": [
+          "NO_SALE_WHILE_IN_STOCK"
+        ],
+        "velocityPerInStockDay": 0,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 90,
+        "peerRank": null,
+        "peers": 0,
+        "peerGroup": "",
+        "turnoverUnits": 0,
+        "avgStockUnits": 400
+      },
+      "inventory": {
+        "closingStock": 400,
+        "avgStockUnits": 400,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 0,
+        "turnoverUnits": 0,
+        "turnoverAnnualizedUnits": 0,
+        "daysOfInventoryRemaining": null,
+        "daysBasis": "no_recent_sales",
+        "sellThroughBps": 0,
+        "excess": {
+          "units": 400,
+          "basis": "cover_days"
+        },
+        "understock": {
+          "flag": false,
+          "shortfallUnits": 0,
+          "basis": "cover_days"
+        },
+        "stockoutRisk": "none",
+        "stockoutBasis": "cover_days",
+        "expiryAdjusted": {
+          "usableUnits": null,
+          "likelyToExpireUnsold": null,
+          "physicalUnits": null,
+          "source": "unavailable",
+          "confidence": null
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "incense",
+        "primary": "REVIEW_DEAD_STOCK",
+        "actions": [
+          {
+            "code": "REVIEW_DEAD_STOCK",
+            "rank": 6,
+            "reasons": [
+              "NO_SALE_WHILE_IN_STOCK"
+            ],
+            "support": {
+              "closingStock": 400,
+              "inStockDaysSinceLastSale": 90,
+              "excessUnits": 400
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    },
+    {
+      "productId": "oil",
+      "name": "oil",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "oil",
+        "value": 720000,
+        "cls": "A",
+        "shareBps": 1799,
+        "cumulativeBeforeBps": 6071,
+        "provisional": false,
+        "flags": []
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "X",
+        "cvBps": 1768,
+        "basis": "daily",
+        "observations": 90,
+        "zeroShare": 0,
+        "reasons": []
+      },
+      "segment": "AX",
+      "segmentPolicy": "AUTO_REPLENISH_TIGHT",
+      "fsn": {
+        "cls": "S",
+        "reasons": [
+          "BELOW_FAST_THRESHOLD"
+        ],
+        "velocityPerInStockDay": 8,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 0,
+        "peerRank": 0.5,
+        "peers": 5,
+        "peerGroup": "Uncategorised|pc",
+        "turnoverUnits": 2.161,
+        "avgStockUnits": 333.2
+      },
+      "inventory": {
+        "closingStock": 184,
+        "avgStockUnits": 261.2,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 8.143,
+        "turnoverUnits": 0.92,
+        "turnoverAnnualizedUnits": 11.18,
+        "daysOfInventoryRemaining": 22.6,
+        "daysBasis": "recent_velocity",
+        "sellThroughBps": 5660,
+        "excess": {
+          "units": 0,
+          "basis": "a2_plan"
+        },
+        "understock": {
+          "flag": true,
+          "shortfallUnits": 71,
+          "basis": "a2_plan"
+        },
+        "stockoutRisk": "high",
+        "stockoutBasis": "a2_plan",
+        "expiryAdjusted": {
+          "usableUnits": 36,
+          "likelyToExpireUnsold": 0,
+          "physicalUnits": 36,
+          "source": "a3_report",
+          "confidence": "low"
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "oil",
+        "primary": "REORDER_URGENTLY",
+        "actions": [
+          {
+            "code": "REORDER_URGENTLY",
+            "rank": 1,
+            "reasons": [
+              "COVER_SHORTER_THAN_LEAD_TIME"
+            ],
+            "support": {
+              "closingStock": 184,
+              "daysRemaining": 22.6,
+              "leadTimeDays": 3,
+              "a2RecommendedQty": 108,
+              "usableAfterExpiry": 36,
+              "basis": "a2_plan"
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    },
+    {
+      "productId": "rice",
+      "name": "rice",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "rice",
+        "value": 1440000,
+        "cls": "A",
+        "shareBps": 3598,
+        "cumulativeBeforeBps": 0,
+        "provisional": false,
+        "flags": []
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "X",
+        "cvBps": 884,
+        "basis": "daily",
+        "observations": 90,
+        "zeroShare": 0,
+        "reasons": []
+      },
+      "segment": "AX",
+      "segmentPolicy": "AUTO_REPLENISH_TIGHT",
+      "fsn": {
+        "cls": "F",
+        "reasons": [
+          "TOP_OF_PEER_GROUP_BY_VELOCITY"
+        ],
+        "velocityPerInStockDay": 16,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 0,
+        "peerRank": 1,
+        "peers": 5,
+        "peerGroup": "Uncategorised|pc",
+        "turnoverUnits": 3.984,
+        "avgStockUnits": 361.47
+      },
+      "inventory": {
+        "closingStock": 136,
+        "avgStockUnits": 273.47,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 16.143,
+        "turnoverUnits": 1.76,
+        "turnoverAnnualizedUnits": 21.36,
+        "daysOfInventoryRemaining": 8.42,
+        "daysBasis": "recent_velocity",
+        "sellThroughBps": 7792,
+        "excess": {
+          "units": 0,
+          "basis": "a2_plan"
+        },
+        "understock": {
+          "flag": true,
+          "shortfallUnits": 78,
+          "basis": "a2_plan"
+        },
+        "stockoutRisk": "medium",
+        "stockoutBasis": "a2_plan",
+        "expiryAdjusted": {
+          "usableUnits": 84,
+          "likelyToExpireUnsold": 0,
+          "physicalUnits": 84,
+          "source": "a3_report",
+          "confidence": "low"
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "rice",
+        "primary": "INCREASE_STOCK",
+        "actions": [
+          {
+            "code": "INCREASE_STOCK",
+            "rank": 4,
+            "reasons": [
+              "FAST_MOVER_BELOW_TARGET"
+            ],
+            "support": {
+              "closingStock": 136,
+              "shortfallUnits": 78,
+              "basis": "a2_plan",
+              "a2RecommendedQty": 240
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    },
+    {
+      "productId": "soap",
+      "name": "soap",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "soap",
+        "value": 540000,
+        "cls": "A",
+        "shareBps": 1349,
+        "cumulativeBeforeBps": 7871,
+        "provisional": false,
+        "flags": []
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "X",
+        "cvBps": 2357,
+        "basis": "daily",
+        "observations": 90,
+        "zeroShare": 0,
+        "reasons": []
+      },
+      "segment": "AX",
+      "segmentPolicy": "AUTO_REPLENISH_TIGHT",
+      "fsn": {
+        "cls": "S",
+        "reasons": [
+          "BELOW_FAST_THRESHOLD"
+        ],
+        "velocityPerInStockDay": 6,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 0,
+        "peerRank": 0.25,
+        "peers": 5,
+        "peerGroup": "Uncategorised|pc",
+        "turnoverUnits": 1.656,
+        "avgStockUnits": 326.13
+      },
+      "inventory": {
+        "closingStock": 196,
+        "avgStockUnits": 258.13,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 6.143,
+        "turnoverUnits": 0.7,
+        "turnoverAnnualizedUnits": 8.48,
+        "daysOfInventoryRemaining": 31.91,
+        "daysBasis": "recent_velocity",
+        "sellThroughBps": 4787,
+        "excess": {
+          "units": 0,
+          "basis": "a2_plan"
+        },
+        "understock": {
+          "flag": true,
+          "shortfallUnits": 24,
+          "basis": "a2_plan"
+        },
+        "stockoutRisk": "medium",
+        "stockoutBasis": "a2_plan",
+        "expiryAdjusted": {
+          "usableUnits": 24,
+          "likelyToExpireUnsold": 0,
+          "physicalUnits": 24,
+          "source": "a3_report",
+          "confidence": "low"
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "soap",
+        "primary": "MAINTAIN_STOCK",
+        "actions": [
+          {
+            "code": "MAINTAIN_STOCK",
+            "rank": 9,
+            "reasons": [
+              "NO_ISSUE_FOUND"
+            ],
+            "support": {
+              "cls": "S",
+              "closingStock": 196,
+              "daysRemaining": 31.91
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    },
+    {
+      "productId": "tea",
+      "name": "tea",
+      "category": "Uncategorised",
+      "abc": {
+        "productId": "tea",
+        "value": 312000,
+        "cls": "B",
+        "shareBps": 779,
+        "cumulativeBeforeBps": 9220,
+        "provisional": false,
+        "flags": []
+      },
+      "abcByProfit": null,
+      "xyz": {
+        "cls": "Y",
+        "cvBps": 5477,
+        "basis": "daily",
+        "observations": 90,
+        "zeroShare": 0.13333333333333333,
+        "reasons": []
+      },
+      "segment": "BY",
+      "segmentPolicy": "PERIODIC_REVIEW",
+      "fsn": {
+        "cls": "S",
+        "reasons": [
+          "BELOW_FAST_THRESHOLD"
+        ],
+        "velocityPerInStockDay": 3.467,
+        "inStockDays": 90,
+        "listedDays": 90,
+        "inStockDaysSinceLastSale": 0,
+        "peerRank": 0,
+        "peers": 5,
+        "peerGroup": "Uncategorised|pc",
+        "turnoverUnits": 0.912,
+        "avgStockUnits": 342.21
+      },
+      "inventory": {
+        "closingStock": 256,
+        "avgStockUnits": 295.27,
+        "avgStockBasis": "daily_endpoint_average",
+        "recentVelocityPerInStockDay": 3.571,
+        "turnoverUnits": 0.35,
+        "turnoverAnnualizedUnits": 4.2,
+        "daysOfInventoryRemaining": 71.68,
+        "daysBasis": "recent_velocity",
+        "sellThroughBps": 2849,
+        "excess": {
+          "units": 0,
+          "basis": "a2_plan"
+        },
+        "understock": {
+          "flag": true,
+          "shortfallUnits": 27,
+          "basis": "a2_plan"
+        },
+        "stockoutRisk": "high",
+        "stockoutBasis": "a2_plan",
+        "expiryAdjusted": {
+          "usableUnits": 12,
+          "likelyToExpireUnsold": 0,
+          "physicalUnits": 12,
+          "source": "a3_report",
+          "confidence": "low"
+        }
+      },
+      "profit": {
+        "grossProfitPaise": null,
+        "grossMarginBps": null,
+        "cogsPaise": null,
+        "costedRevenuePaise": 0,
+        "costCoverageBps": null,
+        "reliable": false,
+        "reasons": [
+          "OWNER_ONLY"
+        ],
+        "avgInventoryCostPaise": null,
+        "gmroiX100": null,
+        "turnoverCost": null
+      },
+      "recommendation": {
+        "productId": "tea",
+        "primary": "REORDER_URGENTLY",
+        "actions": [
+          {
+            "code": "REORDER_URGENTLY",
+            "rank": 1,
+            "reasons": [
+              "COVER_SHORTER_THAN_LEAD_TIME"
+            ],
+            "support": {
+              "closingStock": 256,
+              "daysRemaining": 71.68,
+              "leadTimeDays": 3,
+              "a2RecommendedQty": 60,
+              "usableAfterExpiry": 12,
+              "basis": "a2_plan"
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      },
+      "flags": []
+    }
+  ],
+  "totals": {
+    "products": 6,
+    "abc": {
+      "A": 4,
+      "C": 1,
+      "B": 1
+    },
+    "xyz": {
+      "X": 4,
+      "unknown": 1,
+      "Y": 1
+    },
+    "fsn": {
+      "F": 2,
+      "N": 1,
+      "S": 3
+    },
+    "actions": {
+      "PRIORITISE_EARLIER_EXPIRING_BATCHES": 1,
+      "REVIEW_DEAD_STOCK": 1,
+      "REORDER_URGENTLY": 2,
+      "INCREASE_STOCK": 1,
+      "MAINTAIN_STOCK": 1
+    },
+    "grossProfitPaise": null
+  },
+  "warnings": []
+}

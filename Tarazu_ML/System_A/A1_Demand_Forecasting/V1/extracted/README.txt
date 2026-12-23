@@ -1,0 +1,2 @@
+Divyanshi Sen, SmartMart Indian Supermarket Dataset 2022-2024, Kaggle, MIT. https://www.kaggle.com/datasets/divyanshisen/smartmart-indian-supermarket-dataset-20222024 . Store 1, filtered to 196 complete series, reshaped and used to create test vectors.
+Run node check.mjs to check parity. Keep fixtures and CSV reports outside the phone app. Use systemA.mjs without a bundle for local averages. No automatic transactions.

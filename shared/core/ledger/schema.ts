@@ -11,30 +11,41 @@ const str = (n = 120) => z.string().trim().min(1).max(n);
 const opt = (n = 200) => z.string().max(n).optional();
 const id = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
 
-const line = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), ratePaise: nn, rateBase: int.min(1).max(1_000_000), linePaise: nn, qtyLabel: opt(40) }).strict();
+const bid = z.string().min(4).max(64).regex(/^[A-Za-z0-9_:.-]+$/);
+const dateRec = z.object({ kind: z.enum(["expiry", "use_by", "best_before", "manufacture"]), raw: str(32), source: z.enum(["manual", "scan", "barcode", "supplier", "migration"]), verified: z.boolean() }).strict();
+const batchMeta = z.object({ batchId: bid, lot: opt(40), expiry: dateRec.optional(), bestBefore: dateRec.optional(), manufactured: dateRec.optional(), noDate: z.boolean().optional(), receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict();
+const line = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), ratePaise: nn, rateBase: int.min(1).max(1_000_000), linePaise: nn, qtyLabel: opt(40),
+  alloc: z.array(z.object({ batchId: bid, qty: int.min(1).max(1_000_000_000) }).strict()).max(20).optional() }).strict()
+  .refine((l) => !l.alloc || (new Set(l.alloc.map((a) => a.batchId)).size === l.alloc.length && l.alloc.reduce((s, a) => s + a.qty, 0) <= l.qtyBase), "batch allocation cannot exceed the quantity sold, or repeat a batch");
 const product = z.object({
   k: z.literal("PRODUCT_SAVED"), productId: id, name: str(80), nameHi: opt(80), sku: opt(40), aliases: z.array(str(60)).max(30),
   baseUnit: z.enum(["pc", "g", "ml"]), unitLabel: str(20), ratePaise: nn, rateBase: int.min(1).max(1_000_000), lowStockBase: nn,
   costPaise: nn.optional(), isNew: z.boolean().optional(), openingBase: nn.optional(),
   categoryId: id.optional(), variantOf: id.optional(), variantLabel: opt(40),
+  category: opt(40), shelfLifeDays: int.min(1).max(3650).optional(), expiryTracked: z.boolean().optional(),
 }).strict();
-const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD"] as const;
+const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS", "POLICY_SET", "PAY_RECONCILE", "CUSTOMER_ALIAS"] as const;
 const pline = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), unit: opt(20), unitQty: int.min(1).max(1_000_000).optional(), lineCostPaise: nn.optional() }).strict();
+
+const payInfo = z.object({ method: z.enum(["cash", "upi", "udhaar"]), source: z.enum(["shopkeeper_attested", "customer_screen_seen", "app_notification_seen", "bank_statement"]).optional(), ref: opt(60) }).strict()
+  .refine((p) => p.method !== "upi" || !!p.source, "a UPI payment needs to say who confirmed it")
+  .refine((p) => p.method === "upi" || !p.source, "only UPI has a confirmation source");
 
 export const DataSchema = z.discriminatedUnion("k", [
   product,
   z.object({ k: z.literal("CUSTOMER_SAVED"), customerId: id, name: str(80), phone: opt(20), note: opt(120), isNew: z.boolean().optional(), openingDuePaise: nn.optional() }).strict(),
-  z.object({ k: z.literal("SALE"), customerId: id.optional(), lines: z.array(line).min(1).max(60), totalPaise: nn, paidPaise: nn }).strict()
+  z.object({ k: z.literal("SALE"), customerId: id.optional(), lines: z.array(line).min(1).max(60), totalPaise: nn, paidPaise: nn, pay: payInfo.optional() }).strict()
+    .refine((s) => !s.pay || (s.pay.method === "udhaar") === (s.paidPaise === 0), "udhaar means nothing was paid; cash or UPI means something was")
+    .refine((s) => s.pay?.method !== "udhaar" || !!s.customerId, "udhaar needs a customer")
     .refine((s) => s.lines.reduce((a, l) => a + l.linePaise, 0) === s.totalPaise, "total must equal the sum of lines")
     .refine((s) => s.paidPaise <= s.totalPaise, "paid cannot exceed total")
     .refine((s) => s.paidPaise === s.totalPaise || !!s.customerId, "credit needs a customer"),
-  z.object({ k: z.literal("STOCK_IN"), productId: id, qtyBase: int.min(1).max(1_000_000_000), costPaise: nn.optional(), supplier: opt(80) }).strict(),
-  z.object({ k: z.literal("STOCK_ADJUST"), productId: id, deltaBase: int.min(-1_000_000_000).max(1_000_000_000).refine((n) => n !== 0), why: z.enum(["return", "damaged", "other"]) }).strict(),
+  z.object({ k: z.literal("STOCK_IN"), productId: id, qtyBase: int.min(1).max(1_000_000_000), costPaise: nn.optional(), supplier: opt(80), batch: batchMeta.optional() }).strict(),
+  z.object({ k: z.literal("STOCK_ADJUST"), productId: id, deltaBase: int.min(-1_000_000_000).max(1_000_000_000).refine((n) => n !== 0), why: z.enum(["return", "damaged", "other", "write_off", "expired"]), batchId: bid.optional() }).strict(),
   z.object({ k: z.literal("CREDIT_GIVEN"), customerId: id, amountPaise: nn.refine((n) => n > 0), note: opt(80) }).strict(),
-  z.object({ k: z.literal("PAYMENT"), customerId: id, amountPaise: nn.refine((n) => n > 0), ref: opt(60) }).strict(),
+  z.object({ k: z.literal("PAYMENT"), customerId: id, amountPaise: nn.refine((n) => n > 0), ref: opt(60), pay: payInfo.refine((p) => p.method !== "udhaar", "a repayment is cash or UPI").optional() }).strict(),
   z.object({ k: z.literal("STOCK_COUNT"), productId: id, countedBase: nn }).strict(),
   z.object({ k: z.literal("BALANCE_SET"), customerId: id, duePaise: int.min(-1_000_000_000_000).max(1_000_000_000_000) }).strict(),
-  z.object({ k: z.literal("REVERSAL"), targetId: z.string().min(8).max(64) }).strict(),
   z.object({ k: z.literal("SUPPLIER_SAVED"), supplierId: id, name: str(80), phone: opt(20), note: opt(120), isNew: z.boolean().optional() }).strict(),
   z.object({ k: z.literal("PURCHASE"), supplierId: id, lines: z.array(pline).min(1).max(60), totalPaise: nn.optional(), paidPaise: nn.optional(), invoiceRef: opt(40) }).strict()
     .refine((p) => p.paidPaise === undefined || p.totalPaise === undefined || p.paidPaise <= p.totalPaise, "paid cannot exceed total")
@@ -44,7 +55,23 @@ export const DataSchema = z.discriminatedUnion("k", [
   z.object({ k: z.literal("UNIT_CONVERSION"), productId: id, unit: str(20), baseQty: int.min(1).max(1_000_000) }).strict(),
   z.object({ k: z.literal("BARCODE_SET"), productId: id, code: z.string().max(48).refine((c) => cleanBarcode(c) === c, "not a barcode"), off: z.boolean().optional() }).strict(),
   z.object({ k: z.literal("WITHHELD"), was: z.enum(kinds) }).strict(),
+  z.object({ k: z.literal("REVERSAL"), targetId: z.string().min(8).max(64), refund: z.object({
+    amountPaise: nn, method: z.enum(["cash", "none"]), dueChangePaise: int.min(-1_000_000_000_000).max(1_000_000_000_000),
+    originalTotalPaise: nn, originalPaidPaise: nn, keptTotalPaise: nn, keptPaidPaise: nn,
+    lines: z.array(z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000) }).strict()).min(1).max(60), keptSaleOpId: z.string().max(80).optional(),
+  }).strict()
+    .refine((r) => r.originalPaidPaise <= r.originalTotalPaise && r.keptPaidPaise <= r.keptTotalPaise, "paid cannot exceed total")
+    .refine((r) => r.amountPaise === r.originalPaidPaise - r.keptPaidPaise, "refund must equal what was paid minus what is still paid")
+    .refine((r) => (r.amountPaise > 0) === (r.method === "cash"), "method must match the amount").optional() }).strict(),
   z.object({ k: z.literal("RESOLUTION"), entity: z.string().min(3).max(80), decision: z.enum(["value", "keep_both", "ack"]), value: int.optional(), resolves: z.array(z.string().max(64)).max(40) }).strict(),
+  z.object({ k: z.literal("BARCODE_LINKED"), gtin14: z.string().regex(/^\d{14}$/), productId: id, symbology: opt(24), origin: z.enum(["catalogue", "manual", "scan"]), catalogueRef: opt(80) }).strict(),
+  z.object({ k: z.literal("BATCH_OPEN"), productId: id, batchId: bid, qtyBase: int.min(1).max(1_000_000_000), meta: batchMeta.omit({ batchId: true }).optional(), note: opt(120) }).strict(),
+  z.object({ k: z.literal("BATCH_DATE_SET"), productId: id, batchId: bid, which: z.enum(["expiry", "best_before", "manufacture"]), date: dateRec.nullable() }).strict(),
+  z.object({ k: z.literal("BATCH_RESERVE"), productId: id, batchId: bid, qty: int.min(-1_000_000_000).max(1_000_000_000).refine((n) => n !== 0), ref: opt(60) }).strict(),
+  z.object({ k: z.literal("POLICY_SET"), helperRefund: z.object({ enabled: z.boolean(), maxPaise: nn }).strict().refine((r) => r.enabled || r.maxPaise === 0, "a disabled policy has no limit") }).strict(),
+  z.object({ k: z.literal("CUSTOMER_ALIAS"), customerId: id, alias: str(40), op: z.enum(["add", "remove"]) }).strict(),
+  z.object({ k: z.literal("PAY_RECONCILE"), targetId: z.string().min(8).max(64), status: z.enum(["matched", "failed"]), ref: opt(60), note: opt(120) }).strict(),
+  z.object({ k: z.literal("BATCH_STATUS"), productId: id, batchId: bid, status: z.enum(["available", "quarantined", "damaged", "written_off"]) }).strict(),
 ]);
 
 export const EvSchema = z.object({
@@ -66,6 +93,10 @@ export function allowed(role: Role, ev: Ev, denied: readonly string[] = []): str
   if (d.k === "WITHHELD") return "a placeholder is never a writable entry";
   const p = permissionCheck(role, denied, d.k); if (p) return p;
   if (d.k === "RESOLUTION" && role !== "owner") return "only the owner can decide a dispute";
+  if (d.k === "POLICY_SET" && role !== "owner") return "only the owner can change shop rules";
+  if (d.k === "CUSTOMER_ALIAS" && role !== "owner") return "only the owner can add or remove a customer alias";
+  if (d.k === "PAY_RECONCILE" && role !== "owner") return "only the owner can reconcile payments";
+  if (d.k === "BATCH_OPEN" && role !== "owner") return "only the owner can open lots from existing stock";
   if (role === "helper") {
     if (d.k === "SUPPLIER_PAYMENT") return "only the owner can pay a supplier";
     if (d.k === "PRODUCT_SAVED" && d.costPaise !== undefined) return "cost price is owner-only";
@@ -93,8 +124,8 @@ export function redactFor(role: Role, ev: Ev): Ev {
 export function viewFor(role: Role, policy: Policy, ev: Ev): Ev | null {
   if (role === "owner") return ev;
   const k = ev.data.k;
-  if (!canSee(role, policy, "view_customers") && k === "CUSTOMER_SAVED") return null;
-  if (!canSee(role, policy, "view_balances") && (k === "CREDIT_GIVEN" || k === "PAYMENT" || k === "BALANCE_SET" || (k === "RESOLUTION" && ev.data.entity.startsWith("due:")))) return null;
-  if (!canSee(role, policy, "view_inventory") && (k === "STOCK_COUNT" || k === "STOCK_ADJUST" || k === "STOCK_IN" || k === "PURCHASE" || k === "SUPPLIER_SAVED" || k === "UNIT_CONVERSION" || (k === "RESOLUTION" && ev.data.entity.startsWith("stock:")))) return null;
+  if (!canSee(role, policy, "view_customers") && (k === "CUSTOMER_SAVED" || k === "CUSTOMER_ALIAS")) return null;
+  if (!canSee(role, policy, "view_balances") && (k === "CREDIT_GIVEN" || k === "PAYMENT" || k === "BALANCE_SET" || k === "PAY_RECONCILE" || (k === "RESOLUTION" && ev.data.entity.startsWith("due:")))) return null;
+  if (!canSee(role, policy, "view_inventory") && (k === "STOCK_COUNT" || k === "STOCK_ADJUST" || k === "STOCK_IN" || k === "PURCHASE" || k === "SUPPLIER_SAVED" || k === "UNIT_CONVERSION" || k === "BATCH_OPEN" || k === "BATCH_DATE_SET" || k === "BATCH_RESERVE" || k === "BATCH_STATUS" || (k === "RESOLUTION" && ev.data.entity.startsWith("stock:")))) return null;
   return canSee(role, policy, "view_costs") ? ev : redactFor(role, ev);
 }

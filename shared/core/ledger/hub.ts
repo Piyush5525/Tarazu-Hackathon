@@ -7,6 +7,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { allowed, parseEv, viewFor } from "./schema";
 import { isOptIn, isPermission, type Policy } from "./permissions";
 import { isPub, verifyEvent } from "../sync/crypto";
+import { refundProblem } from "../shop/policy";
 import type { Ack, PullPage } from "./syncer";
 import type { Ev, Role } from "./types";
 
@@ -171,6 +172,13 @@ export class Hub {
       if (ev.seq <= device.lastSeq) { quarantine(ev.id, "sequence already used by a different event"); acks.push({ id: ev.id, status: "quarantined", reason: "device sequence already used" }); continue; }
       if (ev.seq > device.lastSeq + 1) { acks.push({ id: ev.id, status: "gap", expectedSeq: device.lastSeq + 1 }); continue; }
       if (bad) { quarantine(ev.id, bad); if (!sigBad) device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: bad }); continue; }
+      // same refund rule as the shop computer (shared/core/shop/policy.ts): only a helper's cancellation of a paid bill is checked
+      if (ev.data.k === "REVERSAL" && ev.actorRole === "helper") {
+        const target = (await this.log.find(ev.data.targetId))?.ev, policies: Ev[] = [];
+        for (let at = 0; ; ) { const page = await this.log.range(at, 500); if (!page.length) break; for (const r of page) if (r.ev.data.k === "POLICY_SET") policies.push(r.ev); at = page[page.length - 1].cursor; }
+        const refundBad = refundProblem(ev, (id) => (id === target?.id ? target : undefined), policies);
+        if (refundBad) { quarantine(ev.id, refundBad); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "rejected", reason: refundBad }); continue; }
+      }
       if (await this.log.hasOp(ev.opId)) { quarantine(ev.id, "operation id reused"); device.lastSeq = ev.seq; acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
       const cursor = await this.log.append(ev);
       device.lastSeq = ev.seq;

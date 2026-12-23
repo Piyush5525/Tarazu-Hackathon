@@ -1,0 +1,203 @@
+{
+  "LABEL": "Desktop measurement (Node, this laptop). Not a smartphone result: no 2-4 GB Android device was available. Invented synthetic catalogue.",
+  "machine": {
+    "cpu": "AMD Ryzen 7 7435HS                             ",
+    "cores": 16,
+    "ramGB": 25.4,
+    "node": "v24.19.0"
+  },
+  "workload": "A3 catalogue of 1-4 batches per product with A2 plans and expiry advice; 120 days of history for 60% of products, 70 for 25%, 10 for 15%. 'before' = A2 and A3 with memoisation off. 'after' = shared engine cache plus the orchestration result cache.",
+  "timings": [
+    {
+      "products": 100,
+      "batches": 250,
+      "beforeColdMs": 356,
+      "afterColdMs": 268,
+      "coldSpeedup": 1.33,
+      "cachedMs": 3.1,
+      "cachedFingerprintOnlyMs": 2.6,
+      "beforeAfterOneSaleMs": 315,
+      "afterOneSaleMs": 5.6,
+      "oneSaleSpeedup": 56,
+      "oneSaleRecomputedProducts": 1,
+      "oneSaleForecastComputations": 7,
+      "duplicates": {
+        "before": {
+          "forecastQuestions": 637,
+          "distinctQuestions": 599,
+          "forecastsComputed": 637,
+          "duplicateForecastComputations": 38,
+          "backtests": 230,
+          "modelPredictions": 1411
+        },
+        "after": {
+          "forecastQuestions": 637,
+          "distinctQuestions": 599,
+          "forecastsComputed": 599,
+          "duplicateForecastComputations": 0,
+          "backtests": 127,
+          "modelPredictions": 629
+        }
+      },
+      "outputIdenticalCold": true,
+      "outputIdenticalAfterOneSale": true,
+      "heapGrowthMB": {
+        "before": 1,
+        "after": 1.7
+      },
+      "a4AnalyzeMs": 15,
+      "a4Products": 100
+    },
+    {
+      "products": 500,
+      "batches": 1250,
+      "beforeColdMs": 1715,
+      "afterColdMs": 1200,
+      "coldSpeedup": 1.43,
+      "cachedMs": 12.4,
+      "cachedFingerprintOnlyMs": 10.2,
+      "beforeAfterOneSaleMs": 1790,
+      "afterOneSaleMs": 5.7,
+      "oneSaleSpeedup": 316,
+      "oneSaleRecomputedProducts": 1,
+      "oneSaleForecastComputations": 7,
+      "duplicates": {
+        "before": {
+          "forecastQuestions": 3238,
+          "distinctQuestions": 2990,
+          "forecastsComputed": 3238,
+          "duplicateForecastComputations": 248,
+          "backtests": 1214,
+          "modelPredictions": 7424
+        },
+        "after": {
+          "forecastQuestions": 3238,
+          "distinctQuestions": 2990,
+          "forecastsComputed": 2990,
+          "duplicateForecastComputations": 0,
+          "backtests": 638,
+          "modelPredictions": 3187
+        }
+      },
+      "outputIdenticalCold": true,
+      "outputIdenticalAfterOneSale": true,
+      "heapGrowthMB": {
+        "before": 1.7,
+        "after": 7.9
+      },
+      "a4AnalyzeMs": 59,
+      "a4Products": 500
+    },
+    {
+      "products": 1000,
+      "batches": 2500,
+      "beforeColdMs": 4657,
+      "afterColdMs": 4458,
+      "coldSpeedup": 1.04,
+      "cachedMs": 29.3,
+      "cachedFingerprintOnlyMs": 35,
+      "beforeAfterOneSaleMs": 4833,
+      "afterOneSaleMs": 16.9,
+      "oneSaleSpeedup": 286,
+      "oneSaleRecomputedProducts": 1,
+      "oneSaleForecastComputations": 7,
+      "duplicates": {
+        "before": {
+          "forecastQuestions": 6489,
+          "distinctQuestions": 5976,
+          "forecastsComputed": 6489,
+          "duplicateForecastComputations": 513,
+          "backtests": 2418,
+          "modelPredictions": 14781
+        },
+        "after": {
+          "forecastQuestions": 6489,
+          "distinctQuestions": 5976,
+          "forecastsComputed": 5976,
+          "duplicateForecastComputations": 0,
+          "backtests": 1276,
+          "modelPredictions": 6371
+        }
+      },
+      "outputIdenticalCold": true,
+      "outputIdenticalAfterOneSale": true,
+      "heapGrowthMB": {
+        "before": -3.1,
+        "after": 15.7
+      },
+      "a4AnalyzeMs": 234,
+      "a4Products": 1000
+    },
+    {
+      "products": 5000,
+      "batches": 12500,
+      "beforeColdMs": 32525,
+      "afterColdMs": 21009,
+      "coldSpeedup": 1.55,
+      "cachedMs": 131.6,
+      "cachedFingerprintOnlyMs": 116.4,
+      "beforeAfterOneSaleMs": 31200,
+      "afterOneSaleMs": 44.9,
+      "oneSaleSpeedup": 695,
+      "oneSaleRecomputedProducts": 1,
+      "oneSaleForecastComputations": 7,
+      "duplicates": {
+        "before": {
+          "forecastQuestions": 32347,
+          "distinctQuestions": 29606,
+          "forecastsComputed": 32347,
+          "duplicateForecastComputations": 2741,
+          "backtests": 12080,
+          "modelPredictions": 73792
+        },
+        "after": {
+          "forecastQuestions": 32347,
+          "distinctQuestions": 29606,
+          "forecastsComputed": 29625,
+          "duplicateForecastComputations": 19,
+          "backtests": 6387,
+          "modelPredictions": 31965
+        }
+      },
+      "outputIdenticalCold": true,
+      "outputIdenticalAfterOneSale": true,
+      "heapGrowthMB": {
+        "before": 15.4,
+        "after": 50.7
+      },
+      "a4AnalyzeMs": 2408,
+      "a4Products": 5000
+    }
+  ],
+  "size": {
+    "a2Minified": {
+      "bytes": 40204,
+      "gzipBytes": 15268
+    },
+    "a3Minified": {
+      "bytes": 56876,
+      "gzipBytes": 20448
+    },
+    "a4Minified": {
+      "bytes": 35654,
+      "gzipBytes": 12874
+    },
+    "orchestrationMinified": {
+      "bytes": 69083,
+      "gzipBytes": 24643
+    },
+    "systemAWithEmbeddedA1Assets": {
+      "bytes": 343405,
+      "gzipBytes": 124063
+    },
+    "a1AssetsOnDisk": {
+      "V2/bundle.json": 203464,
+      "V2/forecast.mjs": 1448,
+      "V1/experiment.json": 23047,
+      "V1/systemA.mjs": 2519
+    },
+    "budgetBytes": 5242880,
+    "withinBudget": true,
+    "shareOfBudget": 0.0655
+  }
+}

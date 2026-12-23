@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node frontend/scripts/prep-ocr.mjs && next dev frontend",
-    "build": "node frontend/scripts/prep-ocr.mjs && next build frontend && node frontend/scripts/gen-sw.mjs",
+    "dev": "node frontend/scripts/prep-barcode.mjs && next dev frontend",
+    "build": "node frontend/scripts/prep-barcode.mjs && next build frontend && node frontend/scripts/gen-sw.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "serve": "node backend/server.mjs",
@@ -24,19 +24,31 @@
     "audit:ui": "node e2e/audit.mjs",
     "icons": "node frontend/scripts/make-icons.mjs",
     "start:shop": "powershell -ExecutionPolicy Bypass -File backend/scripts/start-shop.ps1",
-    "prep:ocr": "node frontend/scripts/prep-ocr.mjs",
-    "scan:calibrate": "node e2e/scan-calibrate.mjs",
     "eval:tara": "tsx ml/tara/tools/eval-tara.ts",
     "test:mass": "tsx ml/tara/tools/mass-test.ts",
-    "bench:ledger": "tsx tests/bench/bench-ledger.ts"
+    "bench:ledger": "tsx tests/bench/bench-ledger.ts",
+    "test:a2": "vitest run Tarazu_ML",
+    "sim:a2": "tsx Tarazu_ML/System_A/A2_Inventory_Optimization/sim/simulate.ts",
+    "bench:a2": "node --expose-gc --import tsx Tarazu_ML/System_A/A2_Inventory_Optimization/bench/bench.mts",
+    "example:a2": "tsx Tarazu_ML/System_A/A2_Inventory_Optimization/examples/make-examples.ts",
+    "eval:asr": "tsx tools/asr/eval.ts",
+    "test:a3": "vitest run Tarazu_ML/System_A/A3_Expiry_Risk",
+    "sim:a3": "tsx Tarazu_ML/System_A/A3_Expiry_Risk/sim/simulate.ts",
+    "bench:a3": "node --expose-gc --import tsx Tarazu_ML/System_A/A3_Expiry_Risk/bench/bench.mts",
+    "example:a3": "tsx Tarazu_ML/System_A/A3_Expiry_Risk/examples/make-examples.ts",
+    "test:a4": "vitest run Tarazu_ML/System_A/A4_Product_Performance Tarazu_ML/System_A/orchestration",
+    "example:a4": "tsx Tarazu_ML/System_A/A4_Product_Performance/examples/make-examples.ts",
+    "bench:system-a": "node --expose-gc --import tsx Tarazu_ML/System_A/orchestration/bench/bench.mts",
+    "test:system-a": "vitest run Tarazu_ML",
+    "prep:barcode": "node frontend/scripts/prep-barcode.mjs",
+    "test:shop": "vitest run tests/shop",
+    "test:offline-assets": "node e2e/offline-assets.mjs",
+    "bench:shop": "node --expose-gc --import tsx tests/shop/bench/bench-shop.mts"
   },
   "dependencies": {
     "@noble/ciphers": "1.3",
     "@noble/curves": "1.9",
     "@noble/hashes": "^1.7.1",
-    "@tesseract.js-data/ben": "^1.0.0",
-    "@tesseract.js-data/eng": "^1.0.0",
-    "@tesseract.js-data/hin": "^1.0.0",
     "dexie": "^4.4.7",
     "fflate": "^0.8.4",
     "framer-motion": "^12.43.0",
@@ -46,7 +58,6 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tesseract.js": "^7.0.0",
     "three": "^0.170.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
@@ -66,7 +77,8 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "5.9",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "zxing-wasm": "^3.1.9"
   },
   "description": "Tarazu: an offline-first shop book (sales, stock, udhaar, payments) for two phones, with a local on-device-style assistant."
 }

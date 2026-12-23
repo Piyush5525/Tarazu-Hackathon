@@ -1,0 +1,17 @@
+{
+  "08901234567890": {
+    "product_id": "demo_1",
+    "name": "Demo pack 1",
+    "price_paise": 2500
+  },
+  "00012345678905": {
+    "product_id": "demo_2",
+    "name": "Demo pack 2",
+    "price_paise": 3000
+  },
+  "00000012345670": {
+    "product_id": "demo_3",
+    "name": "Demo pack 3",
+    "price_paise": 3500
+  }
+}

@@ -3,7 +3,7 @@ import path from "node:path";
 
 const r = (p: string) => path.resolve(import.meta.dirname, p);
 export default defineConfig({
-  test: { include: ["tests/**/*.test.ts"] },
+  test: { include: ["tests/**/*.test.ts", "Tarazu_ML/**/tests/**/*.test.ts"] },
   // specific aliases first: the shared and backend code does not live under frontend/src
   resolve: { alias: [
     { find: /^@\/core\//, replacement: r("shared/core") + "/" },

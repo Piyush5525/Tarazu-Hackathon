@@ -1,0 +1,145 @@
+{
+  "LABEL": "Desktop measurement (Node, this laptop). Not a smartphone result: no 2-4 GB Android device was available.",
+  "machine": {
+    "cpu": "AMD Ryzen 7 7435HS                             ",
+    "cores": 16,
+    "ramGB": 25.4,
+    "node": "v24.19.0"
+  },
+  "workload": "1 to 4 batches per product; about 6% month-only dates, 4% unknown, 3% already expired, 3% damaged, 10% with reservations; 120 days of history for 60% of products, 70 for 25%, 10 for 15%.",
+  "timings": [
+    {
+      "products": 100,
+      "batches": 250,
+      "mode": "A3 only",
+      "medianMs": 192.9,
+      "minMs": 186.5,
+      "maxMs": 264.1,
+      "msPerProduct": 1.9291,
+      "heapGrowthDuringRunMB": 3.5,
+      "heapRetainedAfterGcMB": 0.7,
+      "alerts": 261,
+      "recommendations": 218,
+      "productsWithBatchesAtRisk": 13
+    },
+    {
+      "products": 100,
+      "batches": 250,
+      "mode": "A3 + A2 plans and order advice",
+      "medianMs": 375.1,
+      "minMs": 364.3,
+      "maxMs": 405.2,
+      "msPerProduct": 3.7509,
+      "heapGrowthDuringRunMB": 15.7,
+      "heapRetainedAfterGcMB": 0.4,
+      "alerts": 261,
+      "recommendations": 218,
+      "productsWithBatchesAtRisk": 13
+    },
+    {
+      "products": 500,
+      "batches": 1250,
+      "mode": "A3 only",
+      "medianMs": 896.2,
+      "minMs": 824.1,
+      "maxMs": 941.3,
+      "msPerProduct": 1.7924,
+      "heapGrowthDuringRunMB": 34.4,
+      "heapRetainedAfterGcMB": 1.3,
+      "alerts": 1295,
+      "recommendations": 1068,
+      "productsWithBatchesAtRisk": 50
+    },
+    {
+      "products": 500,
+      "batches": 1250,
+      "mode": "A3 + A2 plans and order advice",
+      "medianMs": 1732.6,
+      "minMs": 1711,
+      "maxMs": 1763.2,
+      "msPerProduct": 3.4652,
+      "heapGrowthDuringRunMB": 55.7,
+      "heapRetainedAfterGcMB": 1,
+      "alerts": 1295,
+      "recommendations": 1068,
+      "productsWithBatchesAtRisk": 50
+    },
+    {
+      "products": 1000,
+      "batches": 2500,
+      "mode": "A3 only",
+      "medianMs": 1647.4,
+      "minMs": 1575.1,
+      "maxMs": 1683.6,
+      "msPerProduct": 1.6474,
+      "heapGrowthDuringRunMB": 57.9,
+      "heapRetainedAfterGcMB": 0.8,
+      "alerts": 2586,
+      "recommendations": 2135,
+      "productsWithBatchesAtRisk": 100
+    },
+    {
+      "products": 1000,
+      "batches": 2500,
+      "mode": "A3 + A2 plans and order advice",
+      "medianMs": 3436.4,
+      "minMs": 3298.8,
+      "maxMs": 3506.9,
+      "msPerProduct": 3.4364,
+      "heapGrowthDuringRunMB": 68.3,
+      "heapRetainedAfterGcMB": 1.9,
+      "alerts": 2586,
+      "recommendations": 2135,
+      "productsWithBatchesAtRisk": 100
+    },
+    {
+      "products": 5000,
+      "batches": 12500,
+      "mode": "A3 only",
+      "medianMs": 8089.4,
+      "minMs": 7798.7,
+      "maxMs": 8832.6,
+      "msPerProduct": 1.6179,
+      "heapGrowthDuringRunMB": 125.6,
+      "heapRetainedAfterGcMB": 11.7,
+      "alerts": 12885,
+      "recommendations": 10841,
+      "productsWithBatchesAtRisk": 534
+    },
+    {
+      "products": 5000,
+      "batches": 12500,
+      "mode": "A3 + A2 plans and order advice",
+      "medianMs": 17307.9,
+      "minMs": 15790.4,
+      "maxMs": 18301.4,
+      "msPerProduct": 3.4616,
+      "heapGrowthDuringRunMB": 153,
+      "heapRetainedAfterGcMB": 9.4,
+      "alerts": 12885,
+      "recommendations": 10841,
+      "productsWithBatchesAtRisk": 534
+    }
+  ],
+  "size": {
+    "a3SourceMinified": {
+      "bytes": 56536,
+      "gzipBytes": 20349
+    },
+    "a2SourceMinified": {
+      "bytes": 38519,
+      "gzipBytes": 14639
+    },
+    "a1Plus_a2Plus_a3WithEmbeddedA1Assets": {
+      "bytes": 298320,
+      "gzipBytes": 108126
+    },
+    "budgetBytes": 5242880,
+    "withinBudget": true,
+    "shareOfBudget": 0.0569
+  },
+  "dependencies": {
+    "runtimeNpmPackages": [],
+    "note": "A3 imports its own files, A2's files, the shared projection and shared/core/ledger/money.ts. esbuild, fast-check and vitest are dev-only."
+  }
+}

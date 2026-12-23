@@ -1,0 +1,14 @@
+{
+  "raw_rows": 25894,
+  "accepted": 22008,
+  "rejected": {
+    "invalid_gtin": 788,
+    "missing_name": 3039,
+    "unverified_existence": 59
+  },
+  "conflicts": 0,
+  "json_bytes": 2019438,
+  "gzip_bytes": 411130,
+  "reference_matches": 4,
+  "node_check": "PASS 22008 catalogue lookups; elapsed ms 299"
+}

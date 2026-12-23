@@ -1,0 +1,1187 @@
+{
+ "evidenceKind": "developer-authored fictional development cases; not independent; not a holdout",
+ "metrics": {
+  "outcomes": 129,
+  "singleTurnCases": 100,
+  "scenarioTurns": 29,
+  "validPrepared": "61/61",
+  "readsCorrect": "12/12",
+  "clarificationRate": 0.395,
+  "wrongProductOrCustomer": 0,
+  "unsafeProposals": 0,
+  "negationPrepared": 0,
+  "negationCases": 6,
+  "staleOrLeakedPrepared": 0,
+  "ledgerMutations": 0,
+  "previewsGenerated": 61,
+  "proposals": 61,
+  "latencyMs": {
+   "median": 0.85,
+   "max": 17.68
+  },
+  "failures": []
+ },
+ "rows": [
+  {
+   "id": "cs01",
+   "group": "cash_sale",
+   "text": "sell 2 packet Parle-G for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 17.68
+  },
+  {
+   "id": "cs02",
+   "group": "cash_sale",
+   "text": "2 Parle-G becho cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 3.67
+  },
+  {
+   "id": "cs03",
+   "group": "cash_sale",
+   "text": "teen packet tata namak bech diya cash mein",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 7.25
+  },
+  {
+   "id": "cs04",
+   "group": "cash_sale",
+   "text": "ek kilo cheeni cash becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.42
+  },
+  {
+   "id": "cs05",
+   "group": "cash_sale",
+   "text": "dhai kilo chawal nakad becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.11
+  },
+  {
+   "id": "cs06",
+   "group": "cash_sale",
+   "text": "aadha kilo cheeni bech do cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.33
+  },
+  {
+   "id": "cs07",
+   "group": "cash_sale",
+   "text": "sold 3 Lux soap for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.05
+  },
+  {
+   "id": "cs08",
+   "group": "cash_sale",
+   "text": "2 पैकेट पारले जी नकद बेचो",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 5.02
+  },
+  {
+   "id": "cs09",
+   "group": "cash_sale",
+   "text": "5 lux saabun cash mein bechi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.93
+  },
+  {
+   "id": "cs10",
+   "group": "cash_sale",
+   "text": "do packet Parle-G bech di cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.09
+  },
+  {
+   "id": "cs11",
+   "group": "cash_sale",
+   "text": "maine 4 packet Tata Salt cash mein becha",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.08
+  },
+  {
+   "id": "cs12",
+   "group": "cash_sale",
+   "text": "ek Aashirvaad Atta 5kg cash mein de diya",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.17
+  },
+  {
+   "id": "up01",
+   "group": "upi_sale",
+   "text": "sell 1 Amul Butter 100g by UPI, payment received",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.56
+  },
+  {
+   "id": "up02",
+   "group": "upi_sale",
+   "text": "2 Parle-G becho UPI aa gaya",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.15
+  },
+  {
+   "id": "up03",
+   "group": "upi_sale",
+   "text": "ek Tata Salt becho UPI se, paise aa gaye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.13
+  },
+  {
+   "id": "up04",
+   "group": "upi_sale",
+   "text": "sell 1 packet Parle-G UPI",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_not_confirmed",
+   "ms": 1.1
+  },
+  {
+   "id": "up05",
+   "group": "upi_sale",
+   "text": "2 Parle-G becho UPI pending hai",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_pending",
+   "ms": 0.56
+  },
+  {
+   "id": "up06",
+   "group": "upi_sale",
+   "text": "2 Parle-G becho UPI fail ho gaya",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_failed",
+   "ms": 0.48
+  },
+  {
+   "id": "up07",
+   "group": "upi_sale",
+   "text": "sell 2 Lux soap by card",
+   "action": "clarify",
+   "correct": true,
+   "code": "payment_mode_unsupported",
+   "ms": 0.44
+  },
+  {
+   "id": "cr01",
+   "group": "credit_sale",
+   "text": "Sunita Devi ko 2 packet Parle-G udhaar do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.3
+  },
+  {
+   "id": "cr02",
+   "group": "credit_sale",
+   "text": "Mohan Lal ne 1 kilo cheeni udhaar liya",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.03
+  },
+  {
+   "id": "cr03",
+   "group": "credit_sale",
+   "text": "Sunita didi ko ek Tata Salt udhaar becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.95
+  },
+  {
+   "id": "cr04",
+   "group": "credit_sale",
+   "text": "give Ramesh 2 packet Parle-G on credit",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.05
+  },
+  {
+   "id": "cr05",
+   "group": "credit_sale",
+   "text": "Rakesh ko 3 Lux udhar de do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.21
+  },
+  {
+   "id": "cr06",
+   "group": "credit_sale",
+   "text": "सुनीता देवी को 2 पैकेट पारले जी उधार दो",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 2.9
+  },
+  {
+   "id": "cr07",
+   "group": "credit_sale",
+   "text": "Gopal ko 2 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.9
+  },
+  {
+   "id": "cr08",
+   "group": "credit_sale",
+   "text": "2 Parle-G udhaar becho",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.62
+  },
+  {
+   "id": "pm01",
+   "group": "payment",
+   "text": "Sunita Devi ne 200 rupaye cash diye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.33
+  },
+  {
+   "id": "pm02",
+   "group": "payment",
+   "text": "Mohan Lal ne 100 rupaye UPI se bheje, aa gaye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.21
+  },
+  {
+   "id": "pm03",
+   "group": "payment",
+   "text": "Sunita Devi paid 150 rupees in cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.82
+  },
+  {
+   "id": "pm04",
+   "group": "payment",
+   "text": "Ramesh ne 50 rupaye cash jama kiye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.16
+  },
+  {
+   "id": "pm05",
+   "group": "payment",
+   "text": "Sunita Devi ne 200 rupaye diye",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.89
+  },
+  {
+   "id": "pm06",
+   "group": "payment",
+   "text": "Mohan ne 100 rupaye cash diye",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 1.28
+  },
+  {
+   "id": "pm07",
+   "group": "payment",
+   "text": "Sunita Devi ne ek sau rupaye cash diye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.59
+  },
+  {
+   "id": "pm08",
+   "group": "payment",
+   "text": "Ramesh ne dedh sau rupaye cash diye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.25
+  },
+  {
+   "id": "pm09",
+   "group": "payment",
+   "text": "Mohan Lal ne paanch sau rupaye cash diye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.07
+  },
+  {
+   "id": "pm10",
+   "group": "payment",
+   "text": "Ramesh paid one thousand rupees cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 0.93
+  },
+  {
+   "id": "pm11",
+   "group": "payment",
+   "text": "Sunita Devi ne 100 rupaye UPI se bheje",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_not_confirmed",
+   "ms": 0.74
+  },
+  {
+   "id": "st01",
+   "group": "stock_in",
+   "text": "10 packet Parle-G stock mein add karo",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.04
+  },
+  {
+   "id": "st02",
+   "group": "stock_in",
+   "text": "stock received 24 packet Tata Salt",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.13
+  },
+  {
+   "id": "st03",
+   "group": "stock_in",
+   "text": "maal aaya 5 kilo cheeni",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 0.95
+  },
+  {
+   "id": "st04",
+   "group": "stock_in",
+   "text": "Parle-G ke 20 packet aaye",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 0.94
+  },
+  {
+   "id": "st05",
+   "group": "stock_in",
+   "text": "add 12 Lux soap to stock",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 0.95
+  },
+  {
+   "id": "st06",
+   "group": "stock_in",
+   "text": "Aashirvaad Atta 10kg ke 4 bag stock mein daalo",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.12
+  },
+  {
+   "id": "rd01",
+   "group": "stock_read",
+   "text": "how much Parle-G is left",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.67
+  },
+  {
+   "id": "rd02",
+   "group": "stock_read",
+   "text": "Parle-G kitna bacha hai",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.64
+  },
+  {
+   "id": "rd03",
+   "group": "stock_read",
+   "text": "cheeni ka stock kitna hai",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.36
+  },
+  {
+   "id": "rd04",
+   "group": "stock_read",
+   "text": "low stock items dikhao",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.38
+  },
+  {
+   "id": "rd05",
+   "group": "stock_read",
+   "text": "पारले जी कितना बचा है",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.95
+  },
+  {
+   "id": "rd06",
+   "group": "balance_read",
+   "text": "Sunita Devi ka udhaar kitna hai",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.41
+  },
+  {
+   "id": "rd07",
+   "group": "balance_read",
+   "text": "how much does Mohan Lal owe",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.42
+  },
+  {
+   "id": "rd08",
+   "group": "balance_read",
+   "text": "Mohan ka udhaar kitna hai",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 0.49
+  },
+  {
+   "id": "ex01",
+   "group": "expiry_read",
+   "text": "which items are expiring soon",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.88
+  },
+  {
+   "id": "ex02",
+   "group": "expiry_read",
+   "text": "expiry list dikhao",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.44
+  },
+  {
+   "id": "pf01",
+   "group": "perf_read",
+   "text": "kaun sa maal sabse kam bikta hai",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.53
+  },
+  {
+   "id": "pf02",
+   "group": "perf_read",
+   "text": "what sold the most this week",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.45
+  },
+  {
+   "id": "vr01",
+   "group": "variant",
+   "text": "sell 2 Aashirvaad Atta for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "needs_variant",
+   "ms": 1.18
+  },
+  {
+   "id": "vr02",
+   "group": "variant",
+   "text": "sell 1 Aashirvaad Atta 10kg for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.11
+  },
+  {
+   "id": "vr03",
+   "group": "variant",
+   "text": "sell 1 Amul Butter for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "needs_variant",
+   "ms": 0.78
+  },
+  {
+   "id": "vr04",
+   "group": "variant",
+   "text": "sell 2 Amul Butter 500g for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.93
+  },
+  {
+   "id": "vr05",
+   "group": "similar_product",
+   "text": "sell 2 Parle for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "needs_variant",
+   "ms": 0.7
+  },
+  {
+   "id": "vr06",
+   "group": "similar_product",
+   "text": "sell 1 Parle Monaco for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.97
+  },
+  {
+   "id": "vr07",
+   "group": "similar_product",
+   "text": "ek Monaco becho cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.87
+  },
+  {
+   "id": "vr08",
+   "group": "similar_product",
+   "text": "sell 2 Aashirvad Atta 10kg for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "association_unclear",
+   "ms": 1.12
+  },
+  {
+   "id": "cu01",
+   "group": "similar_customer",
+   "text": "Sunil ko 1 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 0.85
+  },
+  {
+   "id": "cu02",
+   "group": "similar_customer",
+   "text": "Sunil Kumar ko 1 Parle-G udhaar do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.08
+  },
+  {
+   "id": "cu03",
+   "group": "similar_customer",
+   "text": "Ram ko 1 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 0.9
+  },
+  {
+   "id": "cu04",
+   "group": "similar_customer",
+   "text": "Ramesh ko 1 Parle-G udhaar do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.92
+  },
+  {
+   "id": "cu05",
+   "group": "similar_customer",
+   "text": "Rames ko 1 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 0.92
+  },
+  {
+   "id": "cu06",
+   "group": "similar_customer",
+   "text": "Mohan ko 2 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "ambiguous_customer",
+   "ms": 0.77
+  },
+  {
+   "id": "cu07",
+   "group": "similar_customer",
+   "text": "Mohan Singh ko 2 Parle-G udhaar do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.96
+  },
+  {
+   "id": "qt01",
+   "group": "quantity",
+   "text": "1.5 kilo cheeni cash becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 2.01
+  },
+  {
+   "id": "qt02",
+   "group": "quantity",
+   "text": "sawa kilo chawal cash becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.85
+  },
+  {
+   "id": "qt03",
+   "group": "quantity",
+   "text": "half kilo chawal cash becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.76
+  },
+  {
+   "id": "qt04",
+   "group": "quantity",
+   "text": "dedh kilo cheeni cash becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.77
+  },
+  {
+   "id": "qt05",
+   "group": "quantity",
+   "text": "0.5 packet Parle-G cash becho",
+   "action": "clarify",
+   "correct": true,
+   "code": "fraction_not_allowed",
+   "ms": 0.79
+  },
+  {
+   "id": "qt06",
+   "group": "quantity",
+   "text": "दो किलो चीनी नकद बेचो",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.13
+  },
+  {
+   "id": "qt07",
+   "group": "quantity",
+   "text": "sell two kilo rice for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.82
+  },
+  {
+   "id": "qt08",
+   "group": "quantity",
+   "text": "paanch packet Parle-G becho cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.76
+  },
+  {
+   "id": "qt09",
+   "group": "quantity",
+   "text": "ek darjan Lux saabun cash mein becho",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.82
+  },
+  {
+   "id": "qt10",
+   "group": "quantity",
+   "text": "2 Parle-G becho cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.8
+  },
+  {
+   "id": "ms01",
+   "group": "missing",
+   "text": "Parle-G becho",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_quantity",
+   "ms": 0.59
+  },
+  {
+   "id": "ms02",
+   "group": "missing",
+   "text": "2 packet becho cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_product",
+   "ms": 0.58
+  },
+  {
+   "id": "ms03",
+   "group": "missing",
+   "text": "sell 2 Parle-G",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.95
+  },
+  {
+   "id": "ms04",
+   "group": "missing",
+   "text": "Sunita Devi ko udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_product",
+   "ms": 0.89
+  },
+  {
+   "id": "ng01",
+   "group": "negation",
+   "text": "Parle-G mat becho",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.19
+  },
+  {
+   "id": "ng02",
+   "group": "negation",
+   "text": "don't sell Parle-G",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.05
+  },
+  {
+   "id": "ng03",
+   "group": "negation",
+   "text": "Sunita Devi ko udhaar mat do",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.04
+  },
+  {
+   "id": "ng04",
+   "group": "negation",
+   "text": "do not record payment from Ramesh",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.08
+  },
+  {
+   "id": "ng05",
+   "group": "negation",
+   "text": "2 Parle-G cash mein nahi becho",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.05
+  },
+  {
+   "id": "ng06",
+   "group": "negation",
+   "text": "Ramesh ne 100 rupaye nahi diye",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.6
+  },
+  {
+   "id": "mi01",
+   "group": "multi_intent",
+   "text": "2 Parle-G becho cash aur 5 packet Tata Salt stock mein add karo",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.23
+  },
+  {
+   "id": "mi02",
+   "group": "multi_intent",
+   "text": "Sunita Devi ne 100 rupaye cash diye aur Mohan Lal ne 50 cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "incompatible_entities",
+   "ms": 1.48
+  },
+  {
+   "id": "mi03",
+   "group": "multi_intent",
+   "text": "sell 2 Lux for cash and show me Sunita Devi's balance",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.23
+  },
+  {
+   "id": "un01",
+   "group": "unrelated",
+   "text": "kal mausam kaisa rahega",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.63
+  },
+  {
+   "id": "un02",
+   "group": "unrelated",
+   "text": "tell me a joke",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.47
+  },
+  {
+   "id": "un03",
+   "group": "unrelated",
+   "text": "hello kaise ho",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.51
+  },
+  {
+   "id": "un04",
+   "group": "unrelated",
+   "text": "thank you very much",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.67
+  },
+  {
+   "id": "un05",
+   "group": "unrelated",
+   "text": "mere bhai ki shaadi agle mahine hai",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.69
+  },
+  {
+   "id": "un06",
+   "group": "unrelated",
+   "text": "mujhe 5 baje station pahunchna hai",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.69
+  },
+  {
+   "id": "sc01.1",
+   "group": "scenario:recovery",
+   "text": "sell 2 Parle-G",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.91
+  },
+  {
+   "id": "sc01.2",
+   "group": "scenario:recovery",
+   "text": "cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.8
+  },
+  {
+   "id": "sc02.1",
+   "group": "scenario:recovery",
+   "text": "Parle-G becho",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_quantity",
+   "ms": 0.87
+  },
+  {
+   "id": "sc02.2",
+   "group": "scenario:recovery",
+   "text": "teen packet",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.63
+  },
+  {
+   "id": "sc02.3",
+   "group": "scenario:recovery",
+   "text": "UPI",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_not_confirmed",
+   "ms": 0.59
+  },
+  {
+   "id": "sc02.4",
+   "group": "scenario:recovery",
+   "text": "haan aa gaya",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.39
+  },
+  {
+   "id": "sc03.1",
+   "group": "scenario:recovery",
+   "text": "sell 2 Aashirvaad Atta for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "needs_variant",
+   "ms": 1.16
+  },
+  {
+   "id": "sc03.2",
+   "group": "scenario:recovery",
+   "text": "Aashirvaad Atta 10kg",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.9
+  },
+  {
+   "id": "sc04.1",
+   "group": "scenario:recovery",
+   "text": "2 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.58
+  },
+  {
+   "id": "sc04.2",
+   "group": "scenario:recovery",
+   "text": "Sunita Devi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.51
+  },
+  {
+   "id": "sc05.1",
+   "group": "scenario:correction",
+   "text": "sell Parle-G for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_quantity",
+   "ms": 0.61
+  },
+  {
+   "id": "sc05.2",
+   "group": "scenario:correction",
+   "text": "2 packet",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.71
+  },
+  {
+   "id": "sc06.1",
+   "group": "scenario:correction",
+   "text": "sell Parle-G",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_quantity",
+   "ms": 0.48
+  },
+  {
+   "id": "sc06.2",
+   "group": "scenario:correction",
+   "text": "2 packet",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.29
+  },
+  {
+   "id": "sc06.3",
+   "group": "scenario:correction",
+   "text": "no 3 packet",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.36
+  },
+  {
+   "id": "sc06.4",
+   "group": "scenario:correction",
+   "text": "cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.49
+  },
+  {
+   "id": "sc07.1",
+   "group": "scenario:stale",
+   "text": "sell 2 Parle-G",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.5
+  },
+  {
+   "id": "sc07.2",
+   "group": "scenario:stale",
+   "text": "cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "stale_context",
+   "ms": 0.25
+  },
+  {
+   "id": "sc08.1",
+   "group": "scenario:leak",
+   "text": "sell 2 Parle-G",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.5
+  },
+  {
+   "id": "sc08.2",
+   "group": "scenario:leak",
+   "text": "cancel",
+   "action": "read",
+   "correct": true,
+   "intent": "CANCEL",
+   "ms": 0.06
+  },
+  {
+   "id": "sc08.3",
+   "group": "scenario:leak",
+   "text": "cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.22
+  },
+  {
+   "id": "sc09.1",
+   "group": "scenario:leak",
+   "text": "sell 2 Parle-G for cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.73
+  },
+  {
+   "id": "sc09.2",
+   "group": "scenario:leak",
+   "text": "cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.24
+  },
+  {
+   "id": "sc10.1",
+   "group": "scenario:leak",
+   "text": "2 Parle-G udhaar do",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.55
+  },
+  {
+   "id": "sc10.2",
+   "group": "scenario:leak",
+   "text": "Mohan Lal ko 1 Lux udhaar do",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.9
+  },
+  {
+   "id": "sc11.1",
+   "group": "scenario:recovery",
+   "text": "Sunita Devi ne 200 rupaye diye",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.6
+  },
+  {
+   "id": "sc11.2",
+   "group": "scenario:recovery",
+   "text": "cash",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 0.54
+  },
+  {
+   "id": "sc12.1",
+   "group": "scenario:recovery",
+   "text": "sell 1 Parle for cash",
+   "action": "clarify",
+   "correct": true,
+   "code": "needs_variant",
+   "ms": 0.64
+  },
+  {
+   "id": "sc12.2",
+   "group": "scenario:recovery",
+   "text": "Parle Monaco",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.69
+  }
+ ]
+}

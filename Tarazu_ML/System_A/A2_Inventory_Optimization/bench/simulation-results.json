@@ -1,0 +1,75 @@
+{
+  "LABEL": "SIMULATED. Real daily demand from the A1 fixtures (SmartMart practice data, real-world origin unverified) with simulated lead times, start stock and prices. Not shop performance.",
+  "setup": {
+    "series": 20,
+    "seeds": 5,
+    "runsPerPolicy": 100,
+    "windowDays": 90,
+    "reviewEveryDays": 7,
+    "packSize": 12,
+    "unitCostPaise": 6000,
+    "statedLeadDays": 3,
+    "actualLeadDays": [
+      1,
+      2,
+      3,
+      3,
+      3,
+      4,
+      5,
+      7
+    ],
+    "lostSales": true,
+    "startStock": "7 days of pre-window average demand",
+    "fixedLean": "order up to 14 days of pre-window demand when position <= 7 days",
+    "fixedGenerous": "order up to 21 days when position <= 10.5 days",
+    "fixedMatched": "order up to 26 days when position <= 13 days; sized once so average stock is close to A2's (fixed in advance, not tuned per result)"
+  },
+  "a2ForecastMethodUse": {
+    "a1-v2-annual": 1060,
+    "stat-weekday": 114,
+    "a1-v2-short": 126
+  },
+  "results": {
+    "a2": {
+      "meanFillRate": 0.8791,
+      "worstFillRate": 0.7441,
+      "stockoutDaysPerRun": 10.65,
+      "avgOnHandUnits": 123,
+      "avgCoverDays": 10.8,
+      "endStockCoverDays": 10.8,
+      "spendRupeesPerRun": 108943,
+      "a2FillAtLeastAsGoodShare": null
+    },
+    "fixed-lean": {
+      "meanFillRate": 0.7099,
+      "worstFillRate": 0.5829,
+      "stockoutDaysPerRun": 25.37,
+      "avgOnHandUnits": 51.8,
+      "avgCoverDays": 4.4,
+      "endStockCoverDays": 4.9,
+      "spendRupeesPerRun": 85594,
+      "a2FillAtLeastAsGoodShare": 1
+    },
+    "fixed-generous": {
+      "meanFillRate": 0.8209,
+      "worstFillRate": 0.6697,
+      "stockoutDaysPerRun": 15.39,
+      "avgOnHandUnits": 94.6,
+      "avgCoverDays": 8,
+      "endStockCoverDays": 8.3,
+      "spendRupeesPerRun": 102614,
+      "a2FillAtLeastAsGoodShare": 0.74
+    },
+    "fixed-matched": {
+      "meanFillRate": 0.8838,
+      "worstFillRate": 0.7475,
+      "stockoutDaysPerRun": 9.65,
+      "avgOnHandUnits": 131.1,
+      "avgCoverDays": 11,
+      "endStockCoverDays": 12,
+      "spendRupeesPerRun": 111737,
+      "a2FillAtLeastAsGoodShare": 0.48
+    }
+  }
+}

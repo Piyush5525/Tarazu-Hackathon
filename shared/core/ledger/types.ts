@@ -14,7 +14,46 @@ export type EventKind =
   | "REVERSAL" | "RESOLUTION"
   | "SUPPLIER_SAVED" | "PURCHASE" | "SUPPLIER_PAYMENT" | "CATEGORY_SAVED" | "UNIT_CONVERSION" | "BARCODE_SET"
   /** placeholder for an owner-only entry in a helper's view (same id, seq and clock, no content) */
-  | "WITHHELD";
+  | "WITHHELD"
+  // product / batch layer (tarazu.batch/1). None of these changes a stock figure by itself; stock still moves only through
+  // STOCK_IN, STOCK_ADJUST, SALE and STOCK_COUNT, so every existing total is unchanged.
+  | "BARCODE_LINKED" | "BATCH_OPEN" | "BATCH_DATE_SET" | "BATCH_RESERVE" | "BATCH_STATUS"
+  // owner settings that every device and the server must agree on
+  | "POLICY_SET"
+  // how a sale or payment was settled, and the owner's later check of a UPI payment against the bank. Neither moves stock or a balance.
+  | "PAY_RECONCILE" | "CUSTOMER_ALIAS";
+
+/** A date the way a person gave it: what was typed or read, how exact it is, where it came from, whether somebody checked it against the pack. Never an invented exact date. */
+/** Structured record of a return. Audit data, not free text: what was handed back, what the bill was before and after, and what happened to the customer's due. */
+export type RefundRec = {
+  /** cash handed back to the customer now (original paid - paid on the kept bill). 0 when the return only reduced what the customer owes */
+  amountPaise: number; method: "cash" | "none";
+  /** signed change in the customer's due caused by this return (negative = they owe less). 0 without a customer */
+  dueChangePaise: number;
+  originalTotalPaise: number; originalPaidPaise: number; keptTotalPaise: number; keptPaidPaise: number;
+  lines: { productId: string; qtyBase: number }[];
+  /** opId of the replacement bill for the lines that were kept, when there are any */
+  keptSaleOpId?: string;
+};
+export type DateRec = {
+  kind: "expiry" | "use_by" | "best_before" | "manufacture";
+  /** exactly as typed / read ("12/2025", "2025-12-31", "251231"). Parsed again on every projection. */
+  raw: string;
+  source: "manual" | "scan" | "barcode" | "supplier" | "migration";
+  verified: boolean;
+};
+/** Attached to the receipt that creates or tops up a batch: one event, so stock and batch can never disagree. */
+export type BatchMeta = {
+  batchId: string;
+  /** the manufacturer's lot / batch number, if the pack shows one (GS1 AI 10) */
+  lot?: string;
+  expiry?: DateRec; bestBefore?: DateRec; manufactured?: DateRec;
+  /** true when the person said "no date on this pack" (so the batch is tracked, but with no expiry) */
+  noDate?: boolean;
+  /** local receipt day, YYYY-MM-DD. Optional; falls back to the event's own day. */
+  receivedOn?: string;
+};
+export type BatchAlloc = { batchId: string; qty: number };
 
 export type SaleLine = {
   productId: string;
@@ -25,7 +64,14 @@ export type SaleLine = {
   linePaise: number;
   /** how the person said it, for read-back ("2 packet") */
   qtyLabel?: string;
+  /** physical batches the packs were taken from, as CONFIRMED at the counter. Sum may be below qtyBase (the rest is unbatched stock). */
+  alloc?: BatchAlloc[];
 };
+
+/** The three shopkeeper-facing payment modes. UPI covers Google Pay, PhonePe, Paytm and BHIM. Cards, bank transfers and wallets are not modes. */
+export type PayMode = "cash" | "upi" | "udhaar";
+/** How the money for this event arrived. `source` says who vouches for a UPI payment; a QR code or link shown to a customer is never a source. */
+export type PayInfo = { method: PayMode; source?: "shopkeeper_attested" | "customer_screen_seen" | "app_notification_seen" | "bank_statement"; ref?: string };
 
 export type ProductData = {
   productId: string; name: string; nameHi?: string; sku?: string; aliases: string[];
@@ -35,26 +81,32 @@ export type ProductData = {
   isNew?: boolean; openingBase?: number;
   /** catalogue structure: a category, and "this product is a variant (size, flavour) of that product". Each variant is its own product with its own stock. */
   categoryId?: string; variantOf?: string; variantLabel?: string;
+  /** shop's own category. Public catalogue categories are NOT copied here; a person chooses. */
+  category?: string;
+  /** typical shelf life in days, only if the owner stated it. Never filled from a catalogue. */
+  shelfLifeDays?: number;
+  /** does this item normally carry a date the shop must track? */
+  expiryTracked?: boolean;
 };
 export type SupplierData = { supplierId: string; name: string; phone?: string; note?: string; isNew?: boolean };
 export type CategoryData = { categoryId: string; name: string; parentId?: string };
 /** one purchase line; the cost fields are owner-only unless the owner grants "view_costs" */
 export type PurchaseLine = { productId: string; qtyBase: number; /** how it was bought, for read-back ("2 carton") */ unit?: string; unitQty?: number; lineCostPaise?: number };
 
-export type CustomerData = { customerId: string; name: string; phone?: string; note?: string; isNew?: boolean; openingDuePaise?: number };
+export type CustomerData = { customerId: string; name: string; /** owner-verified alternative names (English / Hindi / Roman Hindi), folded from CUSTOMER_ALIAS events; never written by CUSTOMER_SAVED */ aliases?: string[]; phone?: string; note?: string; isNew?: boolean; openingDuePaise?: number };
 
 export type EventData =
   | ({ k: "PRODUCT_SAVED" } & ProductData)
   | ({ k: "CUSTOMER_SAVED" } & CustomerData)
-  | { k: "SALE"; customerId?: string; lines: SaleLine[]; totalPaise: number; paidPaise: number }
-  | { k: "STOCK_IN"; productId: string; qtyBase: number; costPaise?: number; supplier?: string }
-  | { k: "STOCK_ADJUST"; productId: string; deltaBase: number; why: "return" | "damaged" | "other" }
+  /** `pay` describes how `paidPaise` was settled (cash or upi); a sale with paidPaise 0 on credit is `udhaar`. Old events have no `pay`. */
+  | { k: "SALE"; customerId?: string; lines: SaleLine[]; totalPaise: number; paidPaise: number; pay?: PayInfo }
+  | { k: "STOCK_IN"; productId: string; qtyBase: number; costPaise?: number; supplier?: string; batch?: BatchMeta }
+  | { k: "STOCK_ADJUST"; productId: string; deltaBase: number; why: "return" | "damaged" | "other" | "write_off" | "expired"; batchId?: string }
   | { k: "CREDIT_GIVEN"; customerId: string; amountPaise: number; note?: string }
-  | { k: "PAYMENT"; customerId: string; amountPaise: number; ref?: string }
+  /** a repayment of old udhaar through cash or UPI. It is not a sale and moves no stock. */
+  | { k: "PAYMENT"; customerId: string; amountPaise: number; ref?: string; pay?: PayInfo }
   | { k: "STOCK_COUNT"; productId: string; countedBase: number }
   | { k: "BALANCE_SET"; customerId: string; duePaise: number }
-  | { k: "REVERSAL"; targetId: string }
-  | { k: "RESOLUTION"; entity: string; decision: "value" | "keep_both" | "ack"; value?: number; resolves: string[] }
   | ({ k: "SUPPLIER_SAVED" } & SupplierData)
   | { k: "PURCHASE"; supplierId: string; lines: PurchaseLine[]; /** owner-only */ totalPaise?: number; paidPaise?: number; invoiceRef?: string }
   | { k: "SUPPLIER_PAYMENT"; supplierId: string; amountPaise: number; ref?: string }
@@ -63,7 +115,22 @@ export type EventData =
   | { k: "UNIT_CONVERSION"; productId: string; unit: string; baseQty: number }
   /** this barcode means this product. `off` takes the code away again. */
   | { k: "BARCODE_SET"; productId: string; code: string; off?: boolean }
-  | { k: "WITHHELD"; was: EventKind };
+  | { k: "WITHHELD"; was: EventKind }
+  | { k: "REVERSAL"; targetId: string; refund?: RefundRec }
+  | { k: "RESOLUTION"; entity: string; decision: "value" | "keep_both" | "ack"; value?: number; resolves: string[] }
+  /** this barcode (GTIN-14) is this product, in this shop. Confirmed by a person. */
+  | { k: "BARCODE_LINKED"; gtin14: string; productId: string; symbology?: string; origin: "catalogue" | "manual" | "scan"; /** public catalogue snapshot id it was suggested from, if any */ catalogueRef?: string }
+  /** migration: claim part of the stock already on the shelf as one lot. Moves no stock. */
+  | { k: "BATCH_OPEN"; productId: string; batchId: string; qtyBase: number; meta?: Omit<BatchMeta, "batchId">; note?: string }
+  /** correct or set one date of a batch. Concurrent corrections are kept side by side until the owner decides. */
+  | { k: "BATCH_DATE_SET"; productId: string; batchId: string; which: "expiry" | "best_before" | "manufacture"; date: DateRec | null }
+  /** hold units for a customer (positive) or release them (negative). Moves no stock. */
+  | { k: "BATCH_RESERVE"; productId: string; batchId: string; qty: number; ref?: string }
+  | { k: "POLICY_SET"; helperRefund: { enabled: boolean; maxPaise: number } }
+  /** the owner checked a recorded UPI payment against the bank: it arrived (matched) or it did not (failed). A failed one is then corrected with a REVERSAL. */
+  | { k: "CUSTOMER_ALIAS"; customerId: string; alias: string; op: "add" | "remove" }
+  | { k: "PAY_RECONCILE"; targetId: string; status: "matched" | "failed"; ref?: string; note?: string }
+  | { k: "BATCH_STATUS"; productId: string; batchId: string; status: "available" | "quarantined" | "damaged" | "written_off" };
 
 export type Ev = {
   v: 1;

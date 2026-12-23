@@ -1,8 +1,12 @@
 "use client";
 import type { Lang } from "@/lib/store";
 
-// Free, built-in browser speech. No key, no server. Chrome/Edge/Android support both directions;
-// where a voice or the recogniser is missing we fall back to text silently.
+// Built-in browser speech. FINAL HANDOVER (offline-only rule): the browser recogniser (SpeechRecognition / webkitSpeechRecognition) is
+// a CLOUD service in Chrome and Edge, so it is OFF unless a developer sets NEXT_PUBLIC_TARAZU_BROWSER_SPEECH=1 for a demo; the offline
+// path is the local worker (shared/ai/speech, SpeechCommandFlow with transcript review). Read-aloud uses ONLY voices that run on the
+// device (localService === true); a remote voice would send shop text to a server. Where neither exists we fall back to text silently.
+/** developer opt-in for the cloud browser recogniser (demo only, never an offline release) */
+export const browserSpeechOptIn = () => process.env.NEXT_PUBLIC_TARAZU_BROWSER_SPEECH === "1";
 
 export const BCP47: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", bn: "bn-IN" };
 
@@ -19,8 +23,9 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
 function pickVoice(lang: Lang) {
   if (!voices.length) loadVoices();
   const want = lang === "bn" ? ["bn-IN", "bn-BD", "bn"] : lang === "hi" ? ["hi-IN", "hi"] : ["en-IN", "en-GB", "en"];
+  const pool = browserSpeechOptIn() ? voices : voices.filter((x) => x.localService === true);
   for (const w of want) {
-    const v = voices.find((x) => x.lang.replace("_", "-").toLowerCase().startsWith(w.toLowerCase()));
+    const v = pool.find((x) => x.lang.replace("_", "-").toLowerCase().startsWith(w.toLowerCase()));
     if (v) return v;
   }
   return null;
@@ -48,6 +53,7 @@ export function speak(text: string, lang: Lang, onEnd?: () => void) {
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[*_#]/g, ""));
   const v = pickVoice(lang);
+  if (!v && !browserSpeechOptIn()) { onEnd?.(); return; } // no on-device voice: never let the browser pick a remote one
   if (v) u.voice = v;
   u.lang = v?.lang ?? BCP47[lang];
   u.rate = speechRate;
@@ -61,7 +67,7 @@ export type Rec = { start: () => void; stop: () => void; abort: () => void; lang
   onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
 export const recCtor = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !browserSpeechOptIn()) return null;
   const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };

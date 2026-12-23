@@ -1,0 +1,257 @@
+{
+ "LABEL": "SYNTHETIC TECHNICAL MODEL - NOT SPEECH RECOGNITION. Proves the runtime path only. No Whisper or IndicConformer weights were available or executed.",
+ "executedOn": "developer desktop (Windows 11, AMD Ryzen 7 7435HS, CPU only), real tools/asr/worker.py + real onnxruntime 1.30.0 + real TaraGateway on a fictional ledger",
+ "baseCommit": "2cacb14 plus the uncommitted B3.6.1 working tree at the time of the run",
+ "phone": "NOT MEASURED",
+ "realTestRun": {
+  "label": "SYNTHETIC TECHNICAL MODEL, NOT ASR",
+  "worker": {
+   "python": "3.12.10",
+   "platform": "Windows-11-10.0.22631-SP0",
+   "onnxruntime": "1.30.0",
+   "faster_whisper": {
+    "available": false,
+    "version": null,
+    "ctranslate2": null
+   }
+  },
+  "firstRun": {
+   "text": "ab",
+   "loadMs": 9.36820000060834,
+   "inferMs": 0.46740000834688544,
+   "preprocessMs": 0.364800012903288,
+   "decodeMs": 0.18999999156221747,
+   "audioMs": 1400,
+   "rtf": 0.0003338571488192039,
+   "rssBytes": 61968384
+  },
+  "persistentRoundTripMs": [
+   2.5,
+   2.1,
+   1.4,
+   1.4,
+   1.4
+  ],
+  "fasterWhisperInstalled": false
+ },
+ "evaluationBridgeRun": {
+  "summary": {
+   "overall": {
+    "items": 3,
+    "rejectedOrFailed": 1,
+    "errorCodes": {
+     "audio_silent": 1
+    },
+    "gateway": {
+     "reached": 2,
+     "proposal": 0,
+     "read": 0,
+     "clarify": 2,
+     "refused": 0,
+     "not_ready": 0,
+     "clarifyRate": 1,
+     "refusalRate": 0
+    },
+    "labelled": 1,
+    "intent": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "status": {
+     "n": 1,
+     "correct": 0,
+     "rate": 0
+    },
+    "product": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "customer": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "quantity": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "amount": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "payMethod": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "negationRespected": {
+     "n": 0,
+     "correct": 0,
+     "rate": null
+    },
+    "wrongAcceptedProposals": 0,
+    "inferMs": {
+     "p50": 0.37650001468136907,
+     "p95": 0.37650001468136907
+    },
+    "realtimeFactor": {
+     "median": 0.0002689285819152636,
+     "p95": 0.0002689285819152636
+    }
+   },
+   "byLanguage": {
+    "hi": {
+     "items": 3,
+     "rejectedOrFailed": 1,
+     "errorCodes": {
+      "audio_silent": 1
+     },
+     "gateway": {
+      "reached": 2,
+      "proposal": 0,
+      "read": 0,
+      "clarify": 2,
+      "refused": 0,
+      "not_ready": 0,
+      "clarifyRate": 1,
+      "refusalRate": 0
+     },
+     "labelled": 1,
+     "intent": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "status": {
+      "n": 1,
+      "correct": 0,
+      "rate": 0
+     },
+     "product": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "customer": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "quantity": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "amount": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "payMethod": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "negationRespected": {
+      "n": 0,
+      "correct": 0,
+      "rate": null
+     },
+     "wrongAcceptedProposals": 0,
+     "inferMs": {
+      "p50": 0.37650001468136907,
+      "p95": 0.37650001468136907
+     },
+     "realtimeFactor": {
+      "median": 0.0002689285819152636,
+      "p95": 0.0002689285819152636
+     }
+    }
+   },
+   "totalItems": 3,
+   "rejected": 1
+  },
+  "meta": {
+   "software": {
+    "version": "b3.6.1",
+    "commit": "2cacb14100a77fe6796923c92d6458949b0d97b6",
+    "dirty": true,
+    "node": "v24.19.0",
+    "python": "3.12.10",
+    "engines": {
+     "faster_whisper": {
+      "available": false,
+      "version": null,
+      "ctranslate2": null
+     },
+     "ort_ctc": {
+      "available": true,
+      "version": "1.30.0",
+      "numpy": "2.3.5"
+     }
+    }
+   },
+   "runtimeConfig": {
+    "engines": {
+     "en": "faster_whisper",
+     "hinglish": "faster_whisper",
+     "hi": "ort_ctc",
+     "bn": "ort_ctc"
+    },
+    "computeType": "int8",
+    "cpuThreads": 2,
+    "platform": "win32",
+    "cpus": "AMD Ryzen 7 7435HS",
+    "cores": 16,
+    "offline": true,
+    "ledger": "isolated fictional dev shop; handle() only, never run()"
+   }
+  },
+  "records": [
+   {
+    "audioId": "tone-ab",
+    "audioSha256": "738402d5514852ba18dc62332c6684cb44dfd127a4d00decf893e4d1aa8b02e9",
+    "modelSha256": "4f4b1a67d32e128dd7bcd997a79840492e968d56aa56c3c78a49d6fca736ec29",
+    "transcriptRaw": "ab",
+    "error": null,
+    "taraStatus": "clarify",
+    "clarifyCode": "multiple_interpretations",
+    "inferMs": 0.37650001468136907,
+    "realtimeFactor": 0.0002689285819152636,
+    "rssBytes": 61956096
+   },
+   {
+    "audioId": "tone-b",
+    "audioSha256": "87a8317d60a0d4e060fbdbb744800bfcc98cd0cf012a086cb1121ebe96ef981b",
+    "modelSha256": "4f4b1a67d32e128dd7bcd997a79840492e968d56aa56c3c78a49d6fca736ec29",
+    "transcriptRaw": "b",
+    "error": null,
+    "taraStatus": "clarify",
+    "clarifyCode": "unsupported_command",
+    "inferMs": 0.13649999164044857,
+    "realtimeFactor": 0.0001516666573782762,
+    "rssBytes": 61964288
+   },
+   {
+    "audioId": "silent",
+    "audioSha256": "958bc5824b92f93afb02253c7359f99fa870a25e2033e10dbafa76dd1541e18c",
+    "modelSha256": "4f4b1a67d32e128dd7bcd997a79840492e968d56aa56c3c78a49d6fca736ec29",
+    "transcriptRaw": null,
+    "error": {
+     "stage": "audio",
+     "code": "audio_silent",
+     "detail": "audio_silent: no speech level found"
+    },
+    "taraStatus": null,
+    "clarifyCode": null,
+    "inferMs": null,
+    "realtimeFactor": null,
+    "rssBytes": null
+   }
+  ]
+ }
+}

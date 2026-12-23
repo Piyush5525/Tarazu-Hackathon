@@ -1,0 +1,262 @@
+{
+ "asOf": "2024-12-02",
+ "plans": [
+  {
+   "productId": "demo-maggi",
+   "name": "Maggi (DEMO)",
+   "forecastDate": "2024-12-02",
+   "horizonDays": 10,
+   "horizonMethod": "interpolated",
+   "expectedDemand": 225.84332899464587,
+   "dailyRate": 22.584332899464588,
+   "forecastMethod": "a1-v2-short",
+   "modelHorizons": [
+    7,
+    15
+   ],
+   "currentStock": 40,
+   "usableStock": 40,
+   "confirmedIncoming": 48,
+   "leadTimeDays": 3,
+   "leadTimeBasis": "supplier_stated",
+   "reviewDays": 7,
+   "leadTimeDemand": 73,
+   "safetyStock": 110,
+   "safetyStockBasis": "forecast_error",
+   "reorderPoint": 183,
+   "targetInventory": 336,
+   "inventoryPosition": 88,
+   "recommendedQty": 264,
+   "rawShortfall": 248,
+   "packSize": 24,
+   "packs": 11,
+   "moqBase": 48,
+   "estimatedCostPaise": null,
+   "packCostPaise": null,
+   "daysOfStockRemaining": 1.8,
+   "stockStatus": "low",
+   "stockoutRisk": "medium",
+   "priority": "high",
+   "priorityScore": 60,
+   "excessQty": 0,
+   "expiryAtRiskQty": 0,
+   "position": {
+    "physicalOnHand": 40,
+    "usable": 40,
+    "heldQty": 0,
+    "expiredQty": 0,
+    "sellable": 40,
+    "expiryAtRisk": 0,
+    "reserved": 0,
+    "reservedInPosition": 0,
+    "incomingCounted": 48,
+    "incomingLate": 0,
+    "incomingByArrival": 48,
+    "inventoryPosition": 88,
+    "availableByArrival": 88
+   },
+   "reasons": [
+    {
+     "code": "BELOW_REORDER_POINT",
+     "params": {
+      "stock": 88,
+      "rop": 183
+     }
+    }
+   ],
+   "explanation": "Maggi (DEMO) is getting low. You have 40 packet usable, 48 packet on the way. Suggested order: 264 packet (11 packs of 24 packet). About 226 packet should sell in the next 10 days. Based on a trained forecast that was tested on practice data; please check it against what you know.",
+   "warnings": [
+    {
+     "code": "HORIZON_NOT_TRAINED",
+     "severity": "info",
+     "message": "A1 was trained for 7, 15 and 30 days; 10 days was interpolated from the 7 and 15-day forecasts."
+    },
+    {
+     "code": "PRICE_HISTORY_MISSING",
+     "severity": "info",
+     "message": "No selling-price history; the model was given a flat price (no price change)."
+    },
+    {
+     "code": "ANNUAL_NOT_USED",
+     "severity": "info",
+     "message": "Annual model not used: less than a year of history for the annual model."
+    },
+    {
+     "code": "BENCHMARK_ONLY",
+     "severity": "info",
+     "message": "A1 was tested on a practice dataset whose real-world origin is unverified; treat this as an estimate."
+    }
+   ],
+   "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1/a1-v2-short",
+   "redacted": true
+  },
+  {
+   "productId": "demo-milk",
+   "name": "Milk pouch (DEMO)",
+   "forecastDate": "2024-12-02",
+   "horizonDays": 2,
+   "horizonMethod": "statistical",
+   "expectedDemand": 99.82871194774458,
+   "dailyRate": 49.91435597387229,
+   "forecastMethod": "stat-weekday",
+   "modelHorizons": [],
+   "currentStock": 50,
+   "usableStock": 50,
+   "confirmedIncoming": 0,
+   "leadTimeDays": 1,
+   "leadTimeBasis": "supplier_stated",
+   "reviewDays": 1,
+   "leadTimeDemand": 50,
+   "safetyStock": 61,
+   "safetyStockBasis": "forecast_error",
+   "reorderPoint": 111,
+   "targetInventory": 161,
+   "inventoryPosition": 50,
+   "recommendedQty": 100,
+   "rawShortfall": 111,
+   "packSize": 20,
+   "packs": 5,
+   "moqBase": 0,
+   "estimatedCostPaise": null,
+   "packCostPaise": null,
+   "daysOfStockRemaining": 1,
+   "stockStatus": "low",
+   "stockoutRisk": "medium",
+   "priority": "high",
+   "priorityScore": 55,
+   "excessQty": 0,
+   "expiryAtRiskQty": 0,
+   "position": {
+    "physicalOnHand": 50,
+    "usable": 50,
+    "heldQty": 0,
+    "expiredQty": 0,
+    "sellable": 50,
+    "expiryAtRisk": 0,
+    "reserved": 0,
+    "reservedInPosition": 0,
+    "incomingCounted": 0,
+    "incomingLate": 0,
+    "incomingByArrival": 0,
+    "inventoryPosition": 50,
+    "availableByArrival": 50
+   },
+   "reasons": [
+    {
+     "code": "BELOW_REORDER_POINT",
+     "params": {
+      "stock": 50,
+      "rop": 111
+     }
+    },
+    {
+     "code": "CAPPED_BY_SHELF_LIFE",
+     "params": {
+      "wanted": 120,
+      "allowed": 100
+     }
+    }
+   ],
+   "explanation": "Milk pouch (DEMO) is getting low. You have 50 pouch usable. Suggested order: 100 pouch (5 packs of 20 pouch). About 100 pouch should sell in the next 2 days. The amount is kept small so it sells before it expires.",
+   "warnings": [
+    {
+     "code": "LEAD_TIME_SPREAD_ESTIMATED",
+     "severity": "info",
+     "message": "Supplier lead-time variability is not known; an assumed spread was used."
+    },
+    {
+     "code": "STATISTICAL_FALLBACK",
+     "severity": "info",
+     "message": "Trained model not used (selling rate 49.6/day is outside the range the model was trained on; selling rate 49.6/day is outside the range the model was trained on). Estimate is from this shop's recent sales."
+    },
+    {
+     "code": "EXPIRY_UNKNOWN",
+     "severity": "warn",
+     "message": "This product has a shelf life but some stock has no expiry date, so it is assumed sellable."
+    }
+   ],
+   "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1/stat-weekday",
+   "redacted": true
+  },
+  {
+   "productId": "demo-agarbatti",
+   "name": "Agarbatti (DEMO)",
+   "forecastDate": "2024-12-02",
+   "horizonDays": 10,
+   "horizonMethod": "statistical",
+   "expectedDemand": 2.071428571428571,
+   "dailyRate": 0.20714285714285713,
+   "forecastMethod": "stat-recent-mean",
+   "modelHorizons": [],
+   "currentStock": 14,
+   "usableStock": 14,
+   "confirmedIncoming": 0,
+   "leadTimeDays": 3,
+   "leadTimeBasis": "assumed_default",
+   "reviewDays": 7,
+   "leadTimeDemand": 1,
+   "safetyStock": 3,
+   "safetyStockBasis": "history_variability",
+   "reorderPoint": 4,
+   "targetInventory": 6,
+   "inventoryPosition": 14,
+   "recommendedQty": 0,
+   "rawShortfall": 0,
+   "packSize": 6,
+   "packs": 0,
+   "moqBase": 0,
+   "estimatedCostPaise": null,
+   "packCostPaise": null,
+   "daysOfStockRemaining": 67.6,
+   "stockStatus": "overstock",
+   "stockoutRisk": "low",
+   "priority": "low",
+   "priorityScore": 0,
+   "excessQty": 4,
+   "expiryAtRiskQty": 0,
+   "position": {
+    "physicalOnHand": 14,
+    "usable": 14,
+    "heldQty": 0,
+    "expiredQty": 0,
+    "sellable": 14,
+    "expiryAtRisk": 0,
+    "reserved": 0,
+    "reservedInPosition": 0,
+    "incomingCounted": 0,
+    "incomingLate": 0,
+    "incomingByArrival": 0,
+    "inventoryPosition": 14,
+    "availableByArrival": 14
+   },
+   "reasons": [
+    {
+     "code": "OVERSTOCK",
+     "params": {
+      "excess": 4
+     }
+    }
+   ],
+   "explanation": "Agarbatti (DEMO): you have more than needed (about 4 box extra). Do not buy more now.",
+   "warnings": [
+    {
+     "code": "LEAD_TIME_ASSUMED",
+     "severity": "warn",
+     "message": "No supplier lead time; 3 days is assumed."
+    },
+    {
+     "code": "STATISTICAL_FALLBACK",
+     "severity": "info",
+     "message": "Trained model not used (no product category; no product category). Estimate is from this shop's recent sales."
+    }
+   ],
+   "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1/stat-recent-mean",
+   "redacted": true
+  }
+ ],
+ "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1",
+ "engineStatus": {
+  "v2": "ready",
+  "v1": "ready"
+ }
+}

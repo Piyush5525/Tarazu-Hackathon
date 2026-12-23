@@ -19,6 +19,9 @@ const NEEDS: Record<EventKind, Permission | null> = {
   SALE: "sell", STOCK_IN: "stock_in", STOCK_ADJUST: "stock_adjust", STOCK_COUNT: "stock_count", CREDIT_GIVEN: "give_credit", PAYMENT: "receive_payment",
   BALANCE_SET: "set_balance", REVERSAL: "reverse", PRODUCT_SAVED: "edit_product", CUSTOMER_SAVED: "edit_customer", RESOLUTION: null,
   SUPPLIER_SAVED: "edit_supplier", PURCHASE: "record_purchase", SUPPLIER_PAYMENT: null, CATEGORY_SAVED: "edit_product", UNIT_CONVERSION: "edit_product", BARCODE_SET: "edit_product", WITHHELD: null,
+  // System C product / batch layer and System B payment settings
+  BARCODE_LINKED: "edit_product", BATCH_DATE_SET: "stock_in", BATCH_RESERVE: "sell", BATCH_STATUS: "stock_adjust",
+  BATCH_OPEN: null, POLICY_SET: null, PAY_RECONCILE: null, CUSTOMER_ALIAS: null, // owner-only, enforced in allowed()
 };
 export const permissionFor = (k: EventKind): Permission | null => NEEDS[k];
 export const isPermission = (s: unknown): s is Permission => typeof s === "string" && (PERMISSIONS as readonly string[]).includes(s);

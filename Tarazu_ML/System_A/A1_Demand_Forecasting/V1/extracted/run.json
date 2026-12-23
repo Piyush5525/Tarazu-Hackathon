@@ -1,0 +1,13 @@
+{
+  "dataset": "Divyanshi Sen, SmartMart Indian Supermarket Dataset 2022-2024, Kaggle, MIT. https://www.kaggle.com/datasets/divyanshisen/smartmart-indian-supermarket-dataset-20222024 . Store 1, filtered to 196 complete series, reshaped and used to create test vectors.",
+  "sha256": "db9f850c7bb22957ae1ed7faf8cec02c5430441fefd2e1569ec3ab7995c9268d",
+  "selected": {
+    "7": "avg28",
+    "15": "avg28",
+    "30": "forest"
+  },
+  "parity": "PASS 1176 forecast comparisons plus shop rule checks",
+  "sklearn": "1.6.1",
+  "test_start": "2024-12-02",
+  "scope": "India practice benchmark only. No shop deployment approval."
+}

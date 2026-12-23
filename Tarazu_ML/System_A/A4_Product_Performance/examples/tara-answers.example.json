@@ -1,0 +1,346 @@
+{
+  "owner": [
+    {
+      "answerCode": "TOP_SELLERS",
+      "params": {
+        "period": "last_30_days",
+        "from": "2024-11-02",
+        "to": "2024-12-01",
+        "complete": 1
+      },
+      "items": [
+        {
+          "productId": "rice",
+          "name": "rice",
+          "netUnits": 480,
+          "netRevenuePaise": 480000,
+          "abc": "A"
+        },
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "netUnits": 330,
+          "netRevenuePaise": 330000,
+          "abc": "A"
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "netUnits": 240,
+          "netRevenuePaise": 240000,
+          "abc": "A"
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "netUnits": 180,
+          "netRevenuePaise": 180000,
+          "abc": "A"
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "netUnits": 102,
+          "netRevenuePaise": 102000,
+          "abc": "B"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [],
+      "notes": []
+    },
+    {
+      "answerCode": "SALES_GROWTH",
+      "params": {
+        "period": "last_30_days",
+        "previous": "the 30 days before",
+        "netRevenuePaise": 1332000,
+        "previousNetRevenuePaise": 1334000,
+        "revenueGrowthBps": -15,
+        "unitsGrowthBps": -15
+      },
+      "items": [],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [],
+      "notes": []
+    },
+    {
+      "answerCode": "GROWING_CATEGORIES",
+      "params": {
+        "period": "last_30_days",
+        "comparable": 2,
+        "skipped": 1
+      },
+      "items": [],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [],
+      "notes": []
+    },
+    {
+      "answerCode": "PURCHASE_LESS",
+      "params": {
+        "count": 1
+      },
+      "items": [
+        {
+          "productId": "incense",
+          "name": "incense",
+          "action": "REVIEW_DEAD_STOCK",
+          "fsn": "N",
+          "excessUnits": 400,
+          "closingStock": 400,
+          "confidence": "low"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [],
+      "notes": []
+    },
+    {
+      "answerCode": "RUNNING_OUT",
+      "params": {
+        "count": 3,
+        "heldBackByExpiry": 0
+      },
+      "items": [
+        {
+          "productId": "rice",
+          "name": "rice",
+          "action": "INCREASE_STOCK",
+          "closingStock": 136,
+          "daysRemaining": 8.42,
+          "stockoutRisk": "medium"
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "action": "REORDER_URGENTLY",
+          "closingStock": 184,
+          "daysRemaining": 22.6,
+          "stockoutRisk": "high"
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "action": "REORDER_URGENTLY",
+          "closingStock": 256,
+          "daysRemaining": 71.68,
+          "stockoutRisk": "high"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [],
+      "notes": []
+    },
+    {
+      "answerCode": "MIGHT_EXPIRE_UNSOLD",
+      "params": {
+        "count": 1
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "expiredUnits": 0,
+          "likelyToExpireUnsold": 97,
+          "confidence": "low"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": [],
+      "notes": [
+        "Expected losses are estimates; units already expired are facts."
+      ]
+    }
+  ],
+  "helper": [
+    {
+      "answerCode": "TOP_SELLERS",
+      "params": {
+        "period": "last_30_days",
+        "from": "2024-11-02",
+        "to": "2024-12-01",
+        "complete": 1
+      },
+      "items": [
+        {
+          "productId": "rice",
+          "name": "rice",
+          "netUnits": 480,
+          "netRevenuePaise": 480000,
+          "abc": "A"
+        },
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "netUnits": 330,
+          "netRevenuePaise": 330000,
+          "abc": "A"
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "netUnits": 240,
+          "netRevenuePaise": 240000,
+          "abc": "A"
+        },
+        {
+          "productId": "soap",
+          "name": "soap",
+          "netUnits": 180,
+          "netRevenuePaise": 180000,
+          "abc": "A"
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "netUnits": 102,
+          "netRevenuePaise": 102000,
+          "abc": "B"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": []
+    },
+    {
+      "answerCode": "SALES_GROWTH",
+      "params": {
+        "period": "last_30_days",
+        "previous": "the 30 days before",
+        "netRevenuePaise": 1332000,
+        "previousNetRevenuePaise": 1334000,
+        "revenueGrowthBps": -15,
+        "unitsGrowthBps": -15
+      },
+      "items": [],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": []
+    },
+    {
+      "answerCode": "GROWING_CATEGORIES",
+      "params": {
+        "period": "last_30_days",
+        "comparable": 1,
+        "skipped": 0
+      },
+      "items": [],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": []
+    },
+    {
+      "answerCode": "PURCHASE_LESS",
+      "params": {
+        "count": 1
+      },
+      "items": [
+        {
+          "productId": "incense",
+          "name": "incense",
+          "action": "REVIEW_DEAD_STOCK",
+          "fsn": "N",
+          "excessUnits": 400,
+          "closingStock": 400,
+          "confidence": "low"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": []
+    },
+    {
+      "answerCode": "RUNNING_OUT",
+      "params": {
+        "count": 3,
+        "heldBackByExpiry": 0
+      },
+      "items": [
+        {
+          "productId": "rice",
+          "name": "rice",
+          "action": "INCREASE_STOCK",
+          "closingStock": 136,
+          "daysRemaining": 8.42,
+          "stockoutRisk": "medium"
+        },
+        {
+          "productId": "oil",
+          "name": "oil",
+          "action": "REORDER_URGENTLY",
+          "closingStock": 184,
+          "daysRemaining": 22.6,
+          "stockoutRisk": "high"
+        },
+        {
+          "productId": "tea",
+          "name": "tea",
+          "action": "REORDER_URGENTLY",
+          "closingStock": 256,
+          "daysRemaining": 71.68,
+          "stockoutRisk": "high"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "normal",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": []
+    },
+    {
+      "answerCode": "MIGHT_EXPIRE_UNSOLD",
+      "params": {
+        "count": 1
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "biscuit",
+          "expiredUnits": 0,
+          "likelyToExpireUnsold": 97,
+          "confidence": "low"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": [
+        "costs",
+        "profit",
+        "margins"
+      ],
+      "notes": [
+        "Expected losses are estimates; units already expired are facts."
+      ]
+    }
+  ]
+}

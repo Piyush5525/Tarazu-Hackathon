@@ -1,6 +1,8 @@
 // Barcodes. A code belongs to one item: linking is its own small entry (BARCODE_SET), so two phones working offline can each link
 // codes without touching an item's price or name. If both link the same code to different items, the later entry wins on every phone.
 import type { Projection } from "./project";
+import { barcodeIndex } from "../shop/batches";
+import { normaliseGtin } from "../shop/gtin";
 
 /** What may be stored: the digits printed on a packet, or a shop's own letters-and-digits label. */
 export const BARCODE_RE = /^[0-9A-Za-z][0-9A-Za-z._/+$%-]{3,47}$/;
@@ -19,6 +21,13 @@ export function findByBarcode(book: Projection, raw: string): string | undefined
   const hit = book.barcodes.get(c);
   if (hit && book.products.has(hit)) return hit;
   if (hit === null) return undefined; // taken off on purpose: do not fall back to the Excel code
+  // a GS1 link made through System C (BARCODE_LINKED, e.g. from Tara or a catalogue match). Two phones linking one code to different
+  // items is an open conflict: nothing is guessed, the owner decides.
+  if (book.events.some((e) => e.data.k === "BARCODE_LINKED")) {
+    const g = normaliseGtin(c);
+    const link = g.ok ? barcodeIndex(book).byGtin.get(g.gtin14) : undefined;
+    if (link) return link.conflict || !book.products.has(link.productId) ? undefined : link.productId;
+  }
   const same = [...book.products.values()].filter((p) => p.sku && cleanBarcode(p.sku)?.toLowerCase() === c.toLowerCase());
   return same.length === 1 ? same[0].productId : undefined;
 }

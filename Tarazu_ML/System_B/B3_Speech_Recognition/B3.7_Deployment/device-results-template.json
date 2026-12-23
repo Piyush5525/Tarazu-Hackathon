@@ -1,0 +1,24 @@
+{
+  "schema": "tarazu.device-results-template/1",
+  "status": "TEMPLATE: no device has been measured",
+  "build": { "gitSha": null, "runtime": null, "runtimeVersion": null, "converterVersions": {}, "internetPermissionPresent": null },
+  "model": { "id": null, "sourceRepo": null, "sourceRevision": null, "licenceReviewSignedBy": null, "licenceReviewDate": null, "files": [{ "path": null, "bytes": null, "sha256": null }] },
+  "device": { "make": null, "model": null, "androidVersion": null, "soc": null, "abi": null, "ramMiB": null, "freeStorageMiB": null, "ambientC": null },
+  "limitsFixedBeforeRun": { "peakRamMiB": null, "p95Latency5sClipMs": null, "installMiB": null, "batteryPer100Commands": null, "thermalDriftPct": null },
+  "measured": {
+    "installSizeMiB": { "apk": null, "modelFiles": null, "appData": null },
+    "airplaneMode": { "passed": null, "evidence": null },
+    "loadMs": { "coldMedian": null, "coldP95": null, "warmMedian": null, "warmP95": null },
+    "latencyMs": { "3s": { "median": null, "p95": null, "rtf": null }, "10s": { "median": null, "p95": null, "rtf": null }, "30s": { "median": null, "p95": null, "rtf": null } },
+    "ramMiB": { "peakPssLoad": null, "peakPssInference": null, "lowestSystemFree": null },
+    "cpu": { "avgPct": null, "peakPct": null },
+    "lowMemory": { "kills": null, "failedLoads": null, "recovered": null },
+    "battery": { "per100CommandsPct": null, "idleBaselinePct": null },
+    "thermal": { "startC": null, "endC": null, "throttlingSeen": null, "latencyDriftPct": null },
+    "correctness": { "transcriptsEqualToReference": null, "total": null, "werDeltaPct": null, "digitsOrNegationOrPaymentWordMismatches": null },
+    "pathology": { "flagged": null, "legitimateFlagged": null },
+    "cancelTimeoutRecovery": null,
+    "repeatability": { "identicalOf20": null }
+  },
+  "notMeasured": []
+}

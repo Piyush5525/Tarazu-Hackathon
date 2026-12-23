@@ -1,7 +1,7 @@
 // Deterministic projection of an event SET into the shop's book. The result depends only on which events exist,
 // never on the order they arrived in, so two phones holding the same events always show the same book.
 //
-// Rules (see docs/ps3-architecture.md):
+// Rules (see docs/design/ps3-architecture.md):
 //  - movements (sale, stock in, payment, ...) are signed deltas and merge by addition, once each
 //  - an absolute edit (stock count, balance set) is concurrent with another event unless its author had SEEN it (vector clock)
 //  - concurrent absolutes, or an absolute concurrent with a movement, are kept side by side as a conflict; the book shows the
@@ -16,6 +16,12 @@ export const concurrent = (a: Ev, b: Ev) => a.id !== b.id && !covers(a, b) && !c
 const lc = (e: Ev) => { let s = 0; for (const k in e.vv) s += e.vv[k]; return s; };
 /** Linear extension of causality: if A was seen by B then A sorts first. Ties broken by id, so every phone sorts alike. */
 export const byOrder = (a: Ev, b: Ev) => lc(a) - lc(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Same total order as `byOrder`, but each event's clock sum is computed once instead of at every comparison. */
+function sortedEvents(list: Ev[]): Ev[] {
+  const key = new Map<Ev, number>();
+  for (const e of list) key.set(e, lc(e));
+  return list.sort((a, b) => key.get(a)! - key.get(b)! || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
 const hid = (s: string) => "c_" + bytesToHex(sha256(utf8ToBytes(s))).slice(0, 14);
 
 const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "PURCHASE", "SUPPLIER_PAYMENT"]);
@@ -85,7 +91,7 @@ const who = (e: Ev) => e.actorName;
 export function project(input: Iterable<Ev>): Projection {
   const byId = new Map<string, Ev>();
   for (const e of input) if (!byId.has(e.id)) byId.set(e.id, e);
-  const events = [...byId.values()].sort(byOrder);
+  const events = sortedEvents([...byId.values()]);
 
   const products = new Map<string, ProductData & { savedBy: string }>();
   const customers = new Map<string, CustomerData & { savedBy: string }>();
@@ -110,6 +116,13 @@ export function project(input: Iterable<Ev>): Projection {
       if (!x.off) barcodes.set(x.code, x.productId);
       else if (barcodes.get(x.code) === x.productId || !barcodes.has(x.code)) barcodes.set(x.code, null); // taking a code off one item never takes it off another
     }
+  }
+
+  // owner-verified customer aliases: the latest add / remove of each name wins (total order); an alias of an unknown customer is ignored
+  {
+    const live = new Map<string, Map<string, string>>();
+    for (const e of events) if (e.data.k === "CUSTOMER_ALIAS") { const x = e.data, key = aliasKey(x.alias); if (!key || !customers.has(x.customerId)) continue; let m = live.get(x.customerId); if (!m) live.set(x.customerId, (m = new Map())); if (x.op === "add") m.set(key, x.alias.trim()); else m.delete(key); }
+    for (const [cid, m] of live) if (m.size) customers.set(cid, { ...customers.get(cid)!, aliases: [...m.values()] });
   }
 
   // reversals: at most one effective per original (first in total order). Others are preserved and flagged.
@@ -142,6 +155,8 @@ export function project(input: Iterable<Ev>): Projection {
 
   const stock = new Map<string, EntityState>();
   const due = new Map<string, EntityState>();
+  const entityOrder = new Map<string, number>();
+  for (const k of contribs.keys()) entityOrder.set(k, entityOrder.size);
 
   for (const [entity, list] of contribs) {
     const r = walk(entity, list, byId, status, effects, conflicts);
@@ -185,7 +200,48 @@ export function project(input: Iterable<Ev>): Projection {
 
   conflicts.sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const e of events) if (!status.has(e.id)) status.set(e.id, "applied");
-  return { events, byId, products, customers, barcodes, stock, due, conflicts, status, effects, reversedBy };
+  const out: Projection = { events, byId, products, customers, barcodes, stock, due, conflicts, status, effects, reversedBy };
+  orders.set(out, entityOrder);
+  return out;
+}
+
+// ---------- incremental append ----------
+// Replaying every event after each local save is O(all events). A freshly created local event has seen everything this phone holds, so it sorts
+// LAST (its clock sum is larger than any known event's) and is concurrent with nothing. For plain movements on entities that have no conflict
+// and stay non-negative, the replay result is therefore the previous book plus that one movement. Anything else returns null and the caller
+// does the full replay. tests/ledger-incremental.test.ts proves the two paths give identical books, event by event.
+const orders = new WeakMap<Projection, Map<string, number>>();
+const FAST_KINDS = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS"]);
+
+export function extendProjection(prev: Projection, e: Ev): Projection | null {
+  const order = orders.get(prev);
+  if (!order || !FAST_KINDS.has(e.data.k) || prev.byId.has(e.id)) return null;
+  const last = prev.events[prev.events.length - 1];
+  if (last && (!(lc(e) > lc(last)) || !covers(e, last))) return null;
+  const ds = deltasOf(e), plan: { entity: string; d: number; cur: number; idx: number }[] = [];
+  let next = order.size;
+  for (const { entity, d } of ds) {
+    const st = (entity.startsWith("stock:") ? prev.stock : prev.due).get(entity.slice(entity.indexOf(":") + 1));
+    if (st && (st.disputed || st.conflictIds.length)) return null;
+    if (prev.conflicts.some((c) => c.entity === entity)) return null;
+    const cur = st?.value ?? 0;
+    if (cur + d < 0) return null; // oversold / advance rules live in the full walk
+    plan.push({ entity, d, cur, idx: order.get(entity) ?? next++ });
+  }
+  const stock = new Map(prev.stock), due = new Map(prev.due), effects = new Map(prev.effects), status = new Map(prev.status), byId = new Map(prev.byId);
+  const nextOrder = new Map(order);
+  plan.sort((a, b) => a.idx - b.idx);
+  const fx: Effect[] = [];
+  for (const p of plan) {
+    if (!nextOrder.has(p.entity)) nextOrder.set(p.entity, p.idx);
+    (p.entity.startsWith("stock:") ? stock : due).set(p.entity.slice(p.entity.indexOf(":") + 1), { value: p.cur + p.d, disputed: false, conflictIds: [] });
+    fx.push({ entity: p.entity, before: p.cur, after: p.cur + p.d });
+  }
+  if (fx.length) effects.set(e.id, fx);
+  status.set(e.id, "applied"); byId.set(e.id, e);
+  const out: Projection = { ...prev, events: [...prev.events, e], byId, stock, due, effects, status };
+  orders.set(out, nextOrder);
+  return out;
 }
 
 function walk(entity: string, list: Contrib[], byId: Map<string, Ev>, status: Map<string, EvStatus>, effects: Map<string, Effect[]>, conflicts: Conflict[]): EntityState {
@@ -353,4 +409,10 @@ export function fingerprint(p: Projection): string {
   const du = [...p.due].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v.value}${v.disputed ? "!" : ""}`);
   const cf = p.conflicts.map((c) => `${c.id}:${c.open ? "open" : "done"}:${c.baseValue}`);
   return JSON.stringify({ st, du, cf, ev: p.events.map((e) => e.id) });
+}
+
+/** the comparison form of an alias: NFC, lower case, single spaces, no punctuation. Empty when the text has no letter. */
+export function aliasKey(a: string): string {
+  const k = a.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  return /\p{L}/u.test(k) && [...k].length <= 40 ? k : "";
 }

@@ -1,0 +1,219 @@
+{
+  "NOTE": "Advice only. Nothing here is applied automatically.",
+  "owner": [
+    {
+      "productId": "biscuit",
+      "recommendation": {
+        "productId": "biscuit",
+        "primary": "PRIORITISE_EARLIER_EXPIRING_BATCHES",
+        "actions": [
+          {
+            "code": "PRIORITISE_EARLIER_EXPIRING_BATCHES",
+            "rank": 2,
+            "reasons": [
+              "SELL_FIRST_BATCH_AT_RISK"
+            ],
+            "support": {
+              "sellFirstBatchId": "biscuit-old",
+              "atRiskUnits": 97
+            },
+            "ownerOnly": false
+          },
+          {
+            "code": "REVIEW_EXPIRY_LOSS",
+            "rank": 3,
+            "reasons": [
+              "EXPECTED_TO_EXPIRE_UNSOLD"
+            ],
+            "support": {
+              "expiredUnits": 0,
+              "atRiskUnits": 97,
+              "confidence": "low",
+              "observedAndEstimatedKeptApart": true
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    },
+    {
+      "productId": "incense",
+      "recommendation": {
+        "productId": "incense",
+        "primary": "REVIEW_DEAD_STOCK",
+        "actions": [
+          {
+            "code": "REVIEW_DEAD_STOCK",
+            "rank": 6,
+            "reasons": [
+              "NO_SALE_WHILE_IN_STOCK"
+            ],
+            "support": {
+              "closingStock": 400,
+              "inStockDaysSinceLastSale": 90,
+              "excessUnits": 400
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    },
+    {
+      "productId": "oil",
+      "recommendation": {
+        "productId": "oil",
+        "primary": "REORDER_URGENTLY",
+        "actions": [
+          {
+            "code": "REORDER_URGENTLY",
+            "rank": 1,
+            "reasons": [
+              "COVER_SHORTER_THAN_LEAD_TIME"
+            ],
+            "support": {
+              "closingStock": 184,
+              "daysRemaining": 22.6,
+              "leadTimeDays": 3,
+              "a2RecommendedQty": 108,
+              "usableAfterExpiry": 36,
+              "basis": "a2_plan"
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    },
+    {
+      "productId": "rice",
+      "recommendation": {
+        "productId": "rice",
+        "primary": "INCREASE_STOCK",
+        "actions": [
+          {
+            "code": "INCREASE_STOCK",
+            "rank": 4,
+            "reasons": [
+              "FAST_MOVER_BELOW_TARGET"
+            ],
+            "support": {
+              "closingStock": 136,
+              "shortfallUnits": 78,
+              "basis": "a2_plan",
+              "a2RecommendedQty": 240
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    },
+    {
+      "productId": "soap",
+      "recommendation": {
+        "productId": "soap",
+        "primary": "MAINTAIN_STOCK",
+        "actions": [
+          {
+            "code": "MAINTAIN_STOCK",
+            "rank": 9,
+            "reasons": [
+              "NO_ISSUE_FOUND"
+            ],
+            "support": {
+              "cls": "S",
+              "closingStock": 196,
+              "daysRemaining": 31.91
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    },
+    {
+      "productId": "tea",
+      "recommendation": {
+        "productId": "tea",
+        "primary": "REORDER_URGENTLY",
+        "actions": [
+          {
+            "code": "REORDER_URGENTLY",
+            "rank": 1,
+            "reasons": [
+              "COVER_SHORTER_THAN_LEAD_TIME"
+            ],
+            "support": {
+              "closingStock": 256,
+              "daysRemaining": 71.68,
+              "leadTimeDays": 3,
+              "a2RecommendedQty": 60,
+              "usableAfterExpiry": 12,
+              "basis": "a2_plan"
+            },
+            "ownerOnly": false
+          }
+        ],
+        "suppressed": [],
+        "confidence": "low",
+        "warnings": [],
+        "autoApply": false
+      }
+    }
+  ],
+  "withoutForecastOrExpiryInputs": [
+    {
+      "productId": "biscuit",
+      "actions": [
+        "MAINTAIN_STOCK"
+      ]
+    },
+    {
+      "productId": "incense",
+      "actions": [
+        "REVIEW_DEAD_STOCK"
+      ]
+    },
+    {
+      "productId": "oil",
+      "actions": [
+        "MAINTAIN_STOCK"
+      ]
+    },
+    {
+      "productId": "rice",
+      "actions": [
+        "MAINTAIN_STOCK"
+      ]
+    },
+    {
+      "productId": "soap",
+      "actions": [
+        "MAINTAIN_STOCK"
+      ]
+    },
+    {
+      "productId": "tea",
+      "actions": [
+        "REDUCE_STOCK"
+      ]
+    }
+  ]
+}

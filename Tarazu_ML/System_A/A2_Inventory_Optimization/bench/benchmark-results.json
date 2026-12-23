@@ -1,0 +1,89 @@
+{
+  "LABEL": "Desktop measurement (Node, this laptop). Not a smartphone result: no 2-4 GB Android device was available.",
+  "machine": {
+    "cpu": "AMD Ryzen 7 7435HS                             ",
+    "cores": 16,
+    "ramGB": 25.4,
+    "node": "v24.19.0"
+  },
+  "timings": [
+    {
+      "products": 100,
+      "medianMs": 113.6,
+      "minMs": 107.5,
+      "maxMs": 115.9,
+      "msPerProduct": 1.1357,
+      "heapGrowthDuringRunMB": 3.8,
+      "heapRetainedAfterGcMB": 0.4,
+      "forecastMix": {
+        "a1-v2-short": 21,
+        "stat-weekday": 64,
+        "stat-recent-mean": 15
+      }
+    },
+    {
+      "products": 500,
+      "medianMs": 547.1,
+      "minMs": 511.7,
+      "maxMs": 595.9,
+      "msPerProduct": 1.0943,
+      "heapGrowthDuringRunMB": 18.9,
+      "heapRetainedAfterGcMB": 0.9,
+      "forecastMix": {
+        "a1-v2-short": 107,
+        "stat-weekday": 318,
+        "stat-recent-mean": 75
+      }
+    },
+    {
+      "products": 1000,
+      "medianMs": 1076,
+      "minMs": 1014,
+      "maxMs": 1135.5,
+      "msPerProduct": 1.076,
+      "heapGrowthDuringRunMB": 16.4,
+      "heapRetainedAfterGcMB": 1,
+      "forecastMix": {
+        "a1-v2-short": 220,
+        "stat-weekday": 630,
+        "stat-recent-mean": 150
+      }
+    },
+    {
+      "products": 5000,
+      "medianMs": 5326.8,
+      "minMs": 5106.5,
+      "maxMs": 5383.8,
+      "msPerProduct": 1.0654,
+      "heapGrowthDuringRunMB": 116,
+      "heapRetainedAfterGcMB": 7.9,
+      "forecastMix": {
+        "a1-v2-short": 1094,
+        "stat-weekday": 3156,
+        "stat-recent-mean": 750
+      }
+    }
+  ],
+  "size": {
+    "a2SourceMinified": {
+      "bytes": 38519,
+      "gzipBytes": 14639
+    },
+    "a2PlusEmbeddedA1Assets": {
+      "bytes": 243066,
+      "gzipBytes": 89046
+    },
+    "a1AssetsOnDisk": {
+      "V2/bundle.json": 203464,
+      "V2/forecast.mjs": 1448,
+      "V1/experiment.json": 23047,
+      "V1/systemA.mjs": 2519
+    },
+    "note": "V2 bundle + forecast module = 204,912 bytes reported by A1; fixtures/CSV reports are NOT shipped to the phone.",
+    "budgetBytes": 5242880
+  },
+  "dependencies": {
+    "runtimeNpmPackages": [],
+    "note": "A2 imports only its own files plus shared/core/ledger/money.ts and types (integer half-up mulDiv, inr, qty). Zero new npm packages; esbuild/fast-check/vitest are dev-only."
+  }
+}

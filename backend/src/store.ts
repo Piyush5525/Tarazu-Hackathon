@@ -13,6 +13,7 @@ import { buildReport } from "@/core/ledger/reports";
 import { project } from "@/core/ledger/project";
 import { ackText, isPub, newIdentity, open as openSealed, seal, sealedText, signText, verifyEvent, type Identity, type Sealed } from "@/core/sync/crypto";
 import type { Ev, Role } from "@/core/ledger/types";
+import { refundProblem } from "@/core/shop/policy";
 
 type Db = import("node:sqlite").DatabaseSync;
 const sqlite = (process as unknown as { getBuiltinModule(n: string): typeof import("node:sqlite") }).getBuiltinModule("node:sqlite");
@@ -377,6 +378,13 @@ export class Store {
   }
 
   // ---------- sync ----------
+  private byEventId(shopId: string, id: string): Ev | undefined {
+    const r = this.db.prepare("SELECT body FROM events WHERE shop_id=? AND event_id=?").get(shopId, id) as { body: string } | undefined;
+    return r ? (JSON.parse(r.body) as Ev) : undefined;
+  }
+  private policyEvents(shopId: string): Ev[] {
+    return (this.db.prepare("SELECT body FROM events WHERE shop_id=? AND kind='POLICY_SET'").all(shopId) as { body: string }[]).map((r) => JSON.parse(r.body) as Ev);
+  }
   /** Validate and store. Each event is acknowledged on its own; the batch is one transaction so cursors are assigned atomically. */
   push(a: Auth, raw: unknown[]): { acks: Ack[]; cursor: number } {
     if (!Array.isArray(raw) || raw.length > 500) throw new ApiError(400, "bad_batch");
@@ -437,6 +445,9 @@ export class Store {
       // A rejected entry normally consumes its sequence number so the phone's later entries are not blocked. NOT when the signature failed:
       // then the entry is not provably from that phone, and a relay must not be able to burn the real entry's number with a tampered copy.
       if (bad) { quarantine(a.deviceId, ev, bad, ev.seq); if (!sigBad) setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "rejected", reason: bad }); continue; }
+      // returns and refunds: arithmetic, original reference, no second refund of the same sale, helper refund policy (shared with every phone)
+      const refundBad = refundProblem(ev, (id) => this.byEventId(shopId, id), this.policyEvents(shopId));
+      if (refundBad) { quarantine(a.deviceId, ev, refundBad, ev.seq); setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "rejected", reason: refundBad }); continue; }
       const dupOp = this.db.prepare("SELECT 1 FROM events WHERE shop_id=? AND op_id=?").get(shopId, ev.opId);
       if (dupOp) { quarantine(a.deviceId, ev, "operation id reused", ev.seq); setSeq(a.deviceId, ev.seq); acks.push({ id: ev.id, status: "quarantined", reason: "operation already recorded" }); continue; }
       const r = this.db.prepare("INSERT INTO events (shop_id,event_id,op_id,device_id,device_seq,actor_id,kind,body,body_hash,received_at,via) VALUES (?,?,?,?,?,?,?,?,?,?,?)")

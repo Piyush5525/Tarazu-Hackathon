@@ -1,0 +1,117 @@
+{
+  "LABEL": "SIMULATED. Real daily demand from the A1 fixtures (SmartMart practice data, real-world origin unverified) with simulated lead times, simulated shelf life of every delivery and simulated prices. Not shop performance. FEFO reduces expiry but does not prevent all of it.",
+  "setup": {
+    "series": 20,
+    "seeds": 8,
+    "runsPerPolicy": 160,
+    "windowDays": 90,
+    "reviewEveryDays": 7,
+    "packSize": 12,
+    "unitCostPaise": 6000,
+    "statedLeadDays": 3,
+    "actualLeadDays": [
+      1,
+      2,
+      3,
+      3,
+      3,
+      4,
+      5,
+      7
+    ],
+    "sellingDaysLeftOnArrival": [
+      10,
+      14,
+      14,
+      21
+    ],
+    "plannerKnowsMinimumLifeDays": 10,
+    "lostSales": true,
+    "expiredStockRemovedAtEndOfLastSellingDay": true,
+    "startStock": "7 days of pre-window average demand, 6-10 selling days left",
+    "ordering": "A2 in all four. The last one gives A2 the batch list (expired and held stock is not counted as usable, expected expiry loss is subtracted from the position) and then applies the A3 order advice (never raises an order). The two effects are reported separately. Sampled in the same state, in the same run.",
+    "unordered": "random batch order each day (seeded)",
+    "sameDemandSameSeedsAcrossPolicies": true
+  },
+  "results": {
+    "unordered": {
+      "meanFillRate": 0.8438,
+      "fillRateAcrossSeedsSd": 0.0122,
+      "expiredUnitsPerRun": 125,
+      "expiredShareOfOrdered": 0.0713,
+      "expiredUnitsAcrossSeedsSd": 25.73,
+      "expiredValueRupeesPerRun": 7499,
+      "avgInventoryUnits": 120.4,
+      "shortageUnitsPerRun": 328.6,
+      "stockoutDaysPerRun": 14.06,
+      "spendRupeesPerRun": 112302,
+      "orderedUnitsPerRun": 1871.7,
+      "unitsCutByA3AdviceStepPerRun": 0,
+      "unitsCutByBatchAwareA2PositionPerRun": 0
+    },
+    "fifo": {
+      "meanFillRate": 0.8437,
+      "fillRateAcrossSeedsSd": 0.0078,
+      "expiredUnitsPerRun": 107,
+      "expiredShareOfOrdered": 0.0618,
+      "expiredUnitsAcrossSeedsSd": 25.88,
+      "expiredValueRupeesPerRun": 6419,
+      "avgInventoryUnits": 120.6,
+      "shortageUnitsPerRun": 327.6,
+      "stockoutDaysPerRun": 13.73,
+      "spendRupeesPerRun": 111321,
+      "orderedUnitsPerRun": 1855.3,
+      "unitsCutByA3AdviceStepPerRun": 0,
+      "unitsCutByBatchAwareA2PositionPerRun": 0
+    },
+    "fefo": {
+      "meanFillRate": 0.844,
+      "fillRateAcrossSeedsSd": 0.0082,
+      "expiredUnitsPerRun": 103.1,
+      "expiredShareOfOrdered": 0.0598,
+      "expiredUnitsAcrossSeedsSd": 24.2,
+      "expiredValueRupeesPerRun": 6183,
+      "avgInventoryUnits": 120.4,
+      "shortageUnitsPerRun": 326.4,
+      "stockoutDaysPerRun": 13.6,
+      "spendRupeesPerRun": 111029,
+      "orderedUnitsPerRun": 1850.5,
+      "unitsCutByA3AdviceStepPerRun": 0,
+      "unitsCutByBatchAwareA2PositionPerRun": 0
+    },
+    "fefo+aware": {
+      "meanFillRate": 0.8165,
+      "fillRateAcrossSeedsSd": 0.0186,
+      "expiredUnitsPerRun": 5.8,
+      "expiredShareOfOrdered": 0.0037,
+      "expiredUnitsAcrossSeedsSd": 2.46,
+      "expiredValueRupeesPerRun": 349,
+      "avgInventoryUnits": 69.7,
+      "shortageUnitsPerRun": 366,
+      "stockoutDaysPerRun": 17.71,
+      "spendRupeesPerRun": 99990,
+      "orderedUnitsPerRun": 1666.5,
+      "unitsCutByA3AdviceStepPerRun": 3.5,
+      "unitsCutByBatchAwareA2PositionPerRun": 1184
+    }
+  },
+  "expiredComparedRunByRun": {
+    "fefo vs unordered": {
+      "fewerExpiredRuns": 91,
+      "equalRuns": 59,
+      "moreExpiredRuns": 10
+    },
+    "fefo vs fifo": {
+      "fewerExpiredRuns": 14,
+      "equalRuns": 146,
+      "moreExpiredRuns": 0
+    },
+    "fefo+aware vs fefo": {
+      "fewerExpiredRuns": 148,
+      "equalRuns": 11,
+      "moreExpiredRuns": 1
+    }
+  },
+  "HOW_TO_READ": "fefo+aware holds much less stock (see avgInventoryUnits), so far fewer units expire and fill rate falls. Nearly all of that comes from A2's own CAPPED_BY_SHELF_LIFE ceiling (stock limited to about 8 days of demand when the supplier minimum is 10 days), not from the A3 advice step (unitsCutByA3AdviceStepPerRun is small). It is a trade of fill rate for less waste, not a free gain. Part of it is conservative because the planner is told 10 days while deliveries really carry 10 to 21. fefo vs unordered and fifo is a like-for-like comparison: same orders, only the picking differs.",
+  "runtimeSeconds": 56.6
+}

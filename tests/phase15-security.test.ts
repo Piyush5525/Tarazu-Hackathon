@@ -46,6 +46,8 @@ beforeEach(() => {
   owner.sync();
 });
 const pulled = (p: Phone) => store.pull(p.a, 0, 500).events.map((x) => x.ev);
+/** true when `n` appears as a JSON number value or as a whole quoted string. A bare substring test is flaky: random ids and signatures contain digits. */
+const holds = (x: unknown, n: string) => new RegExp(`(^|[:,\\[])${n}($|[,\\]}])|"${n}"`).test(JSON.stringify(x));
 
 describe("closed gap: a phone that registered a key can no longer post unsigned entries", () => {
   it("refuses an unsigned entry, and does not burn the sequence number", () => {
@@ -69,13 +71,14 @@ describe("closed gap: a relay cannot burn an origin phone's next sequence number
 describe("view permissions: the server pull path", () => {
   it("by default a helper gets no cost data and no placeholder leaks content", () => {
     expect(JSON.stringify(pulled(helper))).not.toContain("costPaise");
-    expect(JSON.stringify(pulled(helper))).not.toContain("650");
+    expect(holds(pulled(helper), "650")).toBe(false);
+    expect(holds(pulled(owner), "650")).toBe(true); // the detector itself works
   });
   it("view_customers off: customer entries are not sent and the customer list is refused", () => {
     store.setPermissions(owner.a, memberId, ["view_customers"], []);
     const kinds = pulled(helper).map((e) => e.data.k);
     expect(kinds).not.toContain("CUSTOMER_SAVED");
-    expect(JSON.stringify(pulled(helper))).not.toContain("9999999999");
+    expect(holds(pulled(helper), "9999999999")).toBe(false);
     expect(codeOf(() => store.customers(helper.a))).toBe("not_allowed");
     expect(store.customers(owner.a).customers[0].name).toBe("Ramesh");
   });
@@ -230,7 +233,8 @@ describe("business modules: suppliers, purchases, categories, variants, units", 
     const ok = helper.make({ k: "PURCHASE", supplierId: "sup-nestle", lines: [{ productId: "prod-maggi", qtyBase: 5 }] });
     expect(store.push(helper.a, [wire(ok)]).acks[0].status).toBe("accepted");
     owner.make({ k: "PURCHASE", supplierId: "sup-nestle", lines: [{ productId: "prod-maggi", qtyBase: 1, lineCostPaise: 777 }], totalPaise: 777 }); owner.sync();
-    expect(JSON.stringify(pulled(helper))).not.toContain("777");
+    expect(holds(pulled(helper), "777")).toBe(false);
+    expect(holds(pulled(owner), "777")).toBe(true);
     const hv = store.catalog(helper.a);
     expect(hv.suppliers[0].owedPaise).toBeNull();
     expect(hv.purchases.every((p) => p.totalPaise === null)).toBe(true);
@@ -242,7 +246,7 @@ describe("business modules: suppliers, purchases, categories, variants, units", 
     expect(verifyEvent(p, pubOf(owner.id.seed))).toBe(true);
     const { redactFor } = await import("@/core/ledger/schema");
     const view = redactFor("helper", p);
-    expect(JSON.stringify(view)).not.toContain("777");
+    expect(holds(view, "777")).toBe(false);
     expect(verifyEvent(view, owner.id.pub)).toBe(true);
   });
   it("same events in any order give the same suppliers and stock (deterministic)", () => {

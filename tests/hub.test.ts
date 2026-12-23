@@ -65,6 +65,29 @@ beforeEach(async () => {
 });
 
 describe("owner phone as the shop server", () => {
+  it("the hub applies the owner's refund rule: a helper's cash refund is rejected by default and accepted within the owner's limit", async () => {
+    const paid = helper.make(sale("prod-maggi", 2, "all"));
+    await helper.sync();
+    const bare = helper.make({ k: "REVERSAL", targetId: paid.id });
+    await helper.sync();
+    expect(helper.state.get(bare.id)).toBe("rejected");
+    owner.absorb();
+    expect(owner.core.book.reversedBy.has(paid.id)).toBe(false); // the money did not go back on the owner's book
+    // the owner allows helper refunds up to Rs 50; the helper sees that rule, then refunds again
+    await owner.make({ k: "POLICY_SET", helperRefund: { enabled: true, maxPaise: 5000 } });
+    await helper.sync();
+    const again = helper.make({ k: "REVERSAL", targetId: paid.id });
+    await helper.sync();
+    expect(helper.state.get(again.id)).toBe("synced");
+    owner.absorb();
+    expect(owner.core.book.reversedBy.has(paid.id)).toBe(true);
+  });
+  it("a helper cancelling an unpaid (udhaar) sale is not a cash refund and is accepted", async () => {
+    const credit = helper.make(sale("prod-maggi", 1, 0, "cust-ramesh"));
+    const rv = helper.make({ k: "REVERSAL", targetId: credit.id });
+    await helper.sync();
+    expect(helper.state.get(rv.id)).toBe("synced");
+  });
   it("helper joins with a single-use code and receives the owner's book", () => {
     expect(helper.core.events.size).toBe(2);
     expect(helper.core.book.products.get("prod-maggi")?.name).toBe("Maggi");

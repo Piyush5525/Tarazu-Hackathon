@@ -1,0 +1,91 @@
+{
+  "LABEL": "Rolling-origin backtest on real fixture series (practice data). ratio = sum(forecast)/sum(actual); 1.0 is unbiased.",
+  "by": {
+    "inSample_early_origins_may_be_in_training": {
+      "n": 2074,
+      "mlRatio": 1.02,
+      "statRatio": 1.053,
+      "mlWAPE": 10.7,
+      "statWAPE": 21
+    },
+    "mlOverRecentRateRatio_outOfSample": {
+      "p01": 0.76,
+      "p05": 0.831,
+      "p50": 1.117,
+      "p95": 1.679,
+      "p99": 1.921
+    },
+    "outOfSampleFrom": "2024-07-01",
+    "all": {
+      "n": 1180,
+      "mlRatio": 0.997,
+      "statRatio": 0.878,
+      "mlWAPE": 11.5,
+      "statWAPE": 24
+    },
+    "h7": {
+      "n": 420,
+      "mlRatio": 0.961,
+      "statRatio": 0.936,
+      "mlWAPE": 21.4,
+      "statWAPE": 24.6
+    },
+    "h15": {
+      "n": 400,
+      "mlRatio": 1,
+      "statRatio": 0.911,
+      "mlWAPE": 11.7,
+      "statWAPE": 23.1
+    },
+    "h30": {
+      "n": 360,
+      "mlRatio": 1.004,
+      "statRatio": 0.843,
+      "mlWAPE": 8.6,
+      "statWAPE": 24.4
+    },
+    "mean28_0_14": {
+      "n": 546,
+      "mlRatio": 0.988,
+      "statRatio": 0.829,
+      "mlWAPE": 12.1,
+      "statWAPE": 24.2
+    },
+    "mean28_14_25": {
+      "n": 479,
+      "mlRatio": 0.999,
+      "statRatio": 0.855,
+      "mlWAPE": 10.6,
+      "statWAPE": 23.6
+    },
+    "mean28_25_36": {
+      "n": 73,
+      "mlRatio": 0.948,
+      "statRatio": 0.795,
+      "mlWAPE": 11.5,
+      "statWAPE": 25.1
+    },
+    "mean28_36_100": {
+      "n": 82,
+      "mlRatio": 1.069,
+      "statRatio": 1.202,
+      "mlWAPE": 14.2,
+      "statWAPE": 23.8
+    },
+    "methodsUsed": {
+      "a1-v2-short": 2277,
+      "a1-v2-annual": 976,
+      "stat-weekday": 2,
+      "a1-v1-forest": 1
+    },
+    "mlUnder30pct": {
+      "n": 43,
+      "ofTotal": 1180,
+      "share": 0.036
+    },
+    "statUnder30pct": {
+      "n": 219,
+      "share": 0.186
+    }
+  }
+}

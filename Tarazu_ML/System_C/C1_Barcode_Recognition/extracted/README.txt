@@ -1,0 +1,1 @@
+Generated sample labels and limited parser fixtures. Not a real product catalogue or production accuracy benchmark. Use actual device camera tests and verify complete GS1 handling before release.

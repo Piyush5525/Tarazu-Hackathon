@@ -1,0 +1,564 @@
+{
+  "asOf": "2024-12-02",
+  "reports": [
+    {
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "asOf": "2024-12-02",
+      "unit": "packet",
+      "forecast": {
+        "method": "a1-v1-forest",
+        "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1",
+        "confidence": "low",
+        "lowReasons": [
+          "LIMITED_FORECAST_CONFIDENCE",
+          "EXTRAPOLATED_BEYOND_30_DAYS"
+        ],
+        "days": 81,
+        "selection": {
+          "basis": "limited_evidence",
+          "confidence": "limited",
+          "choice": "statistics",
+          "origins": 0,
+          "wapeModel": null,
+          "wapeStat": null,
+          "ratioModel": null,
+          "ratioStat": null,
+          "note": "Only 0 past forecast(s) could be checked on this product (need 4) and the trained model (133) is far from recent sales (45), so statistics are used. Confidence is limited."
+        },
+        "monotoneFixed": false
+      },
+      "batches": [
+        {
+          "batchId": "B-OLD",
+          "state": "available",
+          "physical": 80,
+          "reserved": 0,
+          "sellableQty": 80,
+          "heldQty": 0,
+          "cutoff": "2024-12-10",
+          "cutoffKind": "expiry",
+          "cutoffBasis": "exact",
+          "sellableDays": 9,
+          "daysToCutoff": 8,
+          "demandBeforeCutoff": 57.80359126249539,
+          "servedByEarlierBatches": 0,
+          "expectedSold": 57,
+          "expectedUnsold": 23,
+          "costAtRiskPaise": 18400,
+          "urgency": "high",
+          "shelfAction": "SELL_FIRST",
+          "assessment": "assessed",
+          "confidence": "low",
+          "needsReview": false,
+          "reviewReasons": [],
+          "warnings": []
+        },
+        {
+          "batchId": "B-MONTH",
+          "state": "available",
+          "physical": 40,
+          "reserved": 0,
+          "sellableQty": 40,
+          "heldQty": 0,
+          "cutoff": "2025-01-01",
+          "cutoffKind": "expiry",
+          "cutoffBasis": "earliest_possible",
+          "sellableDays": 31,
+          "daysToCutoff": 30,
+          "demandBeforeCutoff": 217.45043162781107,
+          "servedByEarlierBatches": 57.80359126249539,
+          "expectedSold": 40,
+          "expectedUnsold": 0,
+          "costAtRiskPaise": 0,
+          "urgency": "medium",
+          "shelfAction": "MOVE_BEHIND",
+          "assessment": "assessed",
+          "confidence": "low",
+          "needsReview": true,
+          "reviewReasons": [
+            "EXPIRY_DATE_NOT_EXACT"
+          ],
+          "warnings": [
+            {
+              "code": "CUTOFF_EARLIEST_POSSIBLE",
+              "severity": "info",
+              "message": "Only a month is known, so the first day of that month is used for planning. The real date may be later."
+            }
+          ]
+        },
+        {
+          "batchId": "B-NEW",
+          "state": "available",
+          "physical": 200,
+          "reserved": 0,
+          "sellableQty": 200,
+          "heldQty": 0,
+          "cutoff": "2025-02-20",
+          "cutoffKind": "expiry",
+          "cutoffBasis": "exact",
+          "sellableDays": 81,
+          "daysToCutoff": 80,
+          "demandBeforeCutoff": 519.8574601999263,
+          "servedByEarlierBatches": 97.80359126249539,
+          "expectedSold": 200,
+          "expectedUnsold": 0,
+          "costAtRiskPaise": 0,
+          "urgency": "none",
+          "shelfAction": "MOVE_BEHIND",
+          "assessment": "assessed",
+          "confidence": "low",
+          "needsReview": false,
+          "reviewReasons": [],
+          "warnings": []
+        },
+        {
+          "batchId": "B-NODATE",
+          "state": "available",
+          "physical": 30,
+          "reserved": 0,
+          "sellableQty": 30,
+          "heldQty": 0,
+          "cutoffBasis": "none",
+          "demandBeforeCutoff": null,
+          "servedByEarlierBatches": null,
+          "expectedSold": null,
+          "expectedUnsold": null,
+          "costAtRiskPaise": null,
+          "urgency": "medium",
+          "shelfAction": "REVIEW_DATE",
+          "assessment": "no_date",
+          "confidence": "low",
+          "needsReview": true,
+          "reviewReasons": [
+            "NO_EXPIRY_DATE"
+          ],
+          "warnings": [
+            {
+              "code": "EXPIRY_UNKNOWN",
+              "severity": "warn",
+              "message": "No expiry date is recorded for this batch. Ask the shopkeeper to read it off the pack."
+            }
+          ]
+        },
+        {
+          "batchId": "B-GONE",
+          "state": "expired",
+          "physical": 25,
+          "reserved": 0,
+          "sellableQty": 0,
+          "heldQty": 25,
+          "cutoff": "2024-11-28",
+          "cutoffKind": "expiry",
+          "cutoffBasis": "exact",
+          "sellableDays": 0,
+          "daysToCutoff": -4,
+          "demandBeforeCutoff": null,
+          "servedByEarlierBatches": null,
+          "expectedSold": null,
+          "expectedUnsold": null,
+          "costAtRiskPaise": null,
+          "urgency": "expired",
+          "shelfAction": "REMOVE_FROM_SHELF",
+          "assessment": "unsellable",
+          "confidence": "low",
+          "needsReview": false,
+          "reviewReasons": [],
+          "warnings": [
+            {
+              "code": "EXPIRED_ON_SHELF",
+              "severity": "error",
+              "message": "25 unit(s) are past their expiry date. Take them off the shelf; they are not counted as sellable."
+            }
+          ]
+        }
+      ],
+      "fefoOrder": [
+        "B-OLD",
+        "B-MONTH",
+        "B-NEW",
+        "B-NODATE"
+      ],
+      "sellFirstBatchId": "B-OLD",
+      "breakdown": {
+        "physical": 375,
+        "sellable": 350,
+        "reserved": 0,
+        "expired": 25,
+        "damaged": 0,
+        "quarantined": 0,
+        "pastBestBefore": 0,
+        "dateUncertain": 0,
+        "conflictBatches": 0,
+        "consumedBatches": 0
+      },
+      "observed": {
+        "expiredQty": 25,
+        "expiredValuePaise": 20000,
+        "heldQty": 0
+      },
+      "estimated": {
+        "atRiskQty": 23,
+        "atRiskValuePaise": 18400,
+        "confidence": "low",
+        "unassessedQty": 0
+      },
+      "usable": {
+        "physical": 375,
+        "sellableNow": 350,
+        "reservedOnSellable": 0,
+        "expiredOrHeld": 25,
+        "likelyToExpireUnsold": 23,
+        "expectedUsable": 327,
+        "highPhysicalLowUsable": false,
+        "reasons": [
+          "EXPIRED_STOCK",
+          "LIKELY_TO_EXPIRE_UNSOLD"
+        ]
+      },
+      "conflicts": [],
+      "warnings": [
+        {
+          "code": "MODEL_NOT_SELECTED",
+          "severity": "warn",
+          "message": "Only 0 past forecast(s) could be checked on this product (need 4) and the trained model (133) is far from recent sales (45), so statistics are used. Confidence is limited."
+        },
+        {
+          "code": "BENCHMARK_ONLY",
+          "severity": "info",
+          "message": "A1 V1 was tested on a practice dataset whose real-world origin is unverified; treat this as an estimate."
+        },
+        {
+          "code": "HORIZON_BEYOND_TESTED",
+          "severity": "warn",
+          "message": "Planning window of 81 days is longer than the 30 days A1 was tested on; demand beyond day 30 is extrapolated."
+        }
+      ],
+      "incomingChecked": 0
+    }
+  ],
+  "alerts": [
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-NODATE",
+      "qty": 30,
+      "id": "al_01puyom",
+      "kind": "review",
+      "threshold": "review",
+      "severity": "review",
+      "reasonCode": "NO_EXPIRY_DATE",
+      "needsReview": true,
+      "exactDate": false
+    },
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-MONTH",
+      "qty": 40,
+      "id": "al_0gsa43w",
+      "kind": "expiry",
+      "threshold": "30d",
+      "severity": "warning",
+      "cutoff": "2025-01-01",
+      "daysLeft": 30,
+      "reasonCode": "EXPIRY_30D",
+      "needsReview": true,
+      "exactDate": false
+    },
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-GONE",
+      "qty": 25,
+      "id": "al_0smdz3e",
+      "kind": "expiry",
+      "threshold": "expired",
+      "severity": "expired",
+      "cutoff": "2024-11-28",
+      "daysLeft": -4,
+      "reasonCode": "EXPIRY_PASSED",
+      "needsReview": false,
+      "exactDate": true
+    },
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-MONTH",
+      "qty": 40,
+      "id": "al_1ho2tjl",
+      "kind": "review",
+      "threshold": "review",
+      "severity": "review",
+      "reasonCode": "EXPIRY_DATE_NOT_EXACT",
+      "needsReview": true,
+      "exactDate": false
+    },
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-OLD",
+      "qty": 80,
+      "id": "al_1kgwcdz",
+      "kind": "expiry",
+      "threshold": "15d",
+      "severity": "warning",
+      "cutoff": "2024-12-10",
+      "daysLeft": 8,
+      "reasonCode": "EXPIRY_15D",
+      "needsReview": false,
+      "exactDate": true
+    },
+    {
+      "shopId": "shop-1",
+      "productId": "biscuit",
+      "batchId": "B-NEW",
+      "qty": 200,
+      "id": "al_1xddjap",
+      "kind": "expiry",
+      "threshold": "3m",
+      "severity": "notice",
+      "cutoff": "2025-02-20",
+      "daysLeft": 80,
+      "reasonCode": "EXPIRY_3M",
+      "needsReview": false,
+      "exactDate": true
+    }
+  ],
+  "recommendations": [
+    {
+      "code": "MOVE_EARLIEST_FORWARD",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-OLD"
+      ],
+      "priority": "high",
+      "ownerDecision": false,
+      "params": {
+        "cutoff": "2024-12-10",
+        "daysLeft": 9,
+        "qty": 80
+      },
+      "id": "MOVE_EARLIEST_FORWARD|biscuit|B-OLD",
+      "autoApply": false
+    },
+    {
+      "code": "PRIORITISE_SALE",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-OLD"
+      ],
+      "priority": "high",
+      "ownerDecision": false,
+      "params": {
+        "atRiskQty": 23,
+        "daysLeft": 9,
+        "confidence": "low"
+      },
+      "id": "PRIORITISE_SALE|biscuit|B-OLD",
+      "autoApply": false
+    },
+    {
+      "code": "REVIEW_PROMOTION",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-OLD"
+      ],
+      "priority": "high",
+      "ownerDecision": true,
+      "params": {
+        "expectedUnsold": 23,
+        "daysLeft": 9
+      },
+      "id": "REVIEW_PROMOTION|biscuit|B-OLD",
+      "autoApply": false
+    },
+    {
+      "code": "SEPARATE_UNSELLABLE",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-GONE"
+      ],
+      "priority": "high",
+      "ownerDecision": false,
+      "params": {
+        "qty": 25,
+        "states": "expired"
+      },
+      "id": "SEPARATE_UNSELLABLE|biscuit|B-GONE",
+      "autoApply": false
+    },
+    {
+      "code": "REDUCE_PURCHASE",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-OLD"
+      ],
+      "priority": "medium",
+      "ownerDecision": true,
+      "params": {
+        "atRiskQty": 23,
+        "suggestedReduction": 0
+      },
+      "id": "REDUCE_PURCHASE|biscuit|B-OLD",
+      "autoApply": false
+    },
+    {
+      "code": "REVIEW_DATE",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-MONTH",
+        "B-NODATE"
+      ],
+      "priority": "medium",
+      "ownerDecision": false,
+      "params": {
+        "reasons": "EXPIRY_DATE_NOT_EXACT,NO_EXPIRY_DATE"
+      },
+      "id": "REVIEW_DATE|biscuit|B-MONTH,B-NODATE",
+      "autoApply": false
+    },
+    {
+      "code": "MOVE_LATER_BEHIND",
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "batchIds": [
+        "B-MONTH",
+        "B-NEW",
+        "B-NODATE"
+      ],
+      "priority": "low",
+      "ownerDecision": false,
+      "params": {
+        "count": 3
+      },
+      "id": "MOVE_LATER_BEHIND|biscuit|B-MONTH,B-NEW,B-NODATE",
+      "autoApply": false
+    }
+  ],
+  "a2Plans": [
+    {
+      "productId": "biscuit",
+      "name": "Biscuit (example)",
+      "forecastDate": "2024-12-02",
+      "horizonDays": 10,
+      "horizonMethod": "statistical",
+      "expectedDemand": 63.64309514994447,
+      "dailyRate": 6.3643095149944475,
+      "forecastMethod": "stat-weekday",
+      "modelHorizons": [],
+      "currentStock": 375,
+      "usableStock": 350,
+      "confirmedIncoming": 0,
+      "leadTimeDays": 3,
+      "leadTimeBasis": "supplier_stated",
+      "reviewDays": 7,
+      "leadTimeDemand": 19,
+      "safetyStock": 39,
+      "safetyStockBasis": "forecast_error",
+      "reorderPoint": 58,
+      "targetInventory": 103,
+      "inventoryPosition": 327,
+      "recommendedQty": 0,
+      "rawShortfall": 0,
+      "packSize": 12,
+      "packs": 0,
+      "moqBase": 0,
+      "estimatedCostPaise": null,
+      "packCostPaise": 9600,
+      "daysOfStockRemaining": 55,
+      "stockStatus": "overstock",
+      "stockoutRisk": "low",
+      "priority": "low",
+      "priorityScore": 0,
+      "excessQty": 63,
+      "expiryAtRiskQty": 23,
+      "position": {
+        "physicalOnHand": 375,
+        "usable": 350,
+        "heldQty": 0,
+        "expiredQty": 25,
+        "sellable": 327,
+        "expiryAtRisk": 23,
+        "reserved": 0,
+        "reservedInPosition": 0,
+        "incomingCounted": 0,
+        "incomingLate": 0,
+        "incomingByArrival": 0,
+        "inventoryPosition": 327,
+        "availableByArrival": 327
+      },
+      "reasons": [
+        {
+          "code": "OVERSTOCK",
+          "params": {
+            "excess": 63
+          }
+        },
+        {
+          "code": "EXPIRY_RISK",
+          "params": {
+            "qty": 23
+          }
+        }
+      ],
+      "explanation": "Biscuit (example): you have more than needed (about 63 packet extra). Do not buy more now. 23 packet may expire before it sells.",
+      "warnings": [
+        {
+          "code": "STATISTICAL_FALLBACK",
+          "severity": "info",
+          "message": "Trained model not used (less than a year of history for the annual model; short forecast (203) disagrees strongly with recent sales (64)). Estimate is from this shop's recent sales."
+        },
+        {
+          "code": "EXPIRY_UNKNOWN",
+          "severity": "warn",
+          "message": "This product has a shelf life but some stock has no expiry date, so it is assumed sellable."
+        },
+        {
+          "code": "BATCH_UNCERTAIN",
+          "severity": "warn",
+          "message": "Some batch counts or dates are unverified."
+        },
+        {
+          "code": "EXPIRED_STOCK",
+          "severity": "warn",
+          "message": "25 unit(s) are past their date and are not counted as usable stock."
+        }
+      ],
+      "modelVersion": "a2-1.0.0+a1-v2#0vat1eh+a1-v1/stat-weekday",
+      "redacted": false
+    }
+  ],
+  "advice": [
+    {
+      "productId": "biscuit",
+      "applicable": false,
+      "code": "NO_ORDER",
+      "a2Qty": 0,
+      "advisedQty": 0,
+      "advisedPacks": 0,
+      "reductionQty": 0,
+      "expectedUnsoldIfFull": null,
+      "expectedUnsoldAdvised": null,
+      "advisedCostPaise": null,
+      "confidence": "normal",
+      "autoApply": false,
+      "notes": []
+    }
+  ],
+  "viewer": "owner",
+  "totals": {
+    "products": 1,
+    "sellableUnits": 350,
+    "expiredUnits": 25,
+    "atRiskUnits": 23,
+    "atRiskValuePaise": 18400,
+    "productsWithReview": 1
+  }
+}

@@ -1,0 +1,91 @@
+[
+  {
+    "format": "EAN13",
+    "raw": "8901234567890",
+    "expected": {
+      "status": "known",
+      "gtin": "08901234567890",
+      "product": {
+        "product_id": "demo_1",
+        "name": "Demo pack 1",
+        "price_paise": 2500
+      }
+    }
+  },
+  {
+    "format": "UPCA",
+    "raw": "012345678905",
+    "expected": {
+      "status": "known",
+      "gtin": "00012345678905",
+      "product": {
+        "product_id": "demo_2",
+        "name": "Demo pack 2",
+        "price_paise": 3000
+      }
+    }
+  },
+  {
+    "format": "EAN8",
+    "raw": "12345670",
+    "expected": {
+      "status": "known",
+      "gtin": "00000012345670",
+      "product": {
+        "product_id": "demo_3",
+        "name": "Demo pack 3",
+        "price_paise": 3500
+      }
+    }
+  },
+  {
+    "format": "QRCode",
+    "raw": "https://demo.example/01/08901234567890/10/LOT-A?17=270131",
+    "expected": {
+      "status": "known",
+      "gtin": "08901234567890",
+      "product": {
+        "product_id": "demo_1",
+        "name": "Demo pack 1",
+        "price_paise": 2500
+      },
+      "lot": "LOT-A",
+      "expiry_raw": "270131",
+      "verify_dates": true,
+      "verify_encoded_metadata": true
+    }
+  },
+  {
+    "format": "QRCode",
+    "raw": "https://demo.example/01/08901234567890/10/LOT-B?17=270831",
+    "expected": {
+      "status": "known",
+      "gtin": "08901234567890",
+      "product": {
+        "product_id": "demo_1",
+        "name": "Demo pack 1",
+        "price_paise": 2500
+      },
+      "lot": "LOT-B",
+      "expiry_raw": "270831",
+      "verify_dates": true,
+      "verify_encoded_metadata": true
+    }
+  },
+  {
+    "format": "QRCode",
+    "raw": "https://example.com",
+    "expected": {
+      "status": "review",
+      "reason": "unsupported_qr"
+    }
+  },
+  {
+    "format": "EAN13",
+    "raw": "8901234567891",
+    "expected": {
+      "status": "review",
+      "reason": "invalid_gtin"
+    }
+  }
+]

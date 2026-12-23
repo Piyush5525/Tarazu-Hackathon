@@ -1,0 +1,168 @@
+{
+ "summary": {
+  "frontend": "indicconformer_logmel_v1",
+  "cases": 8,
+  "feature_shape_matches": 8,
+  "feature_allclose": 8,
+  "decode_frame_ids_match": 8,
+  "decode_transcript_exact": 8,
+  "logits_cases_run": 0,
+  "logits_allclose": 0,
+  "model_transcript_exact": 0,
+  "production_approval": false,
+  "note": "synthetic audio; implementation parity only, not accuracy"
+ },
+ "rows": [
+  {
+   "case_id": "synthetic-hi-01",
+   "language": "hi",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    346
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 45.61,
+   "feature_max_abs": 9.000301361083984e-06,
+   "feature_mean_abs": 1.915633125421443e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-hi-02",
+   "language": "hi",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    346
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 5.32,
+   "feature_max_abs": 8.106231689453125e-06,
+   "feature_mean_abs": 1.732175120574707e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-hi-07",
+   "language": "hi",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    406
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 5.92,
+   "feature_max_abs": 7.3909759521484375e-06,
+   "feature_mean_abs": 1.9521046453134073e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-hi-09",
+   "language": "hi",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    235
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 3.84,
+   "feature_max_abs": 8.58306884765625e-06,
+   "feature_mean_abs": 1.7306843105000147e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-bn-01",
+   "language": "bn",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    351
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 5.71,
+   "feature_max_abs": 9.179115295410156e-06,
+   "feature_mean_abs": 1.590223328314246e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-bn-02",
+   "language": "bn",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    365
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 7.56,
+   "feature_max_abs": 8.702278137207031e-06,
+   "feature_mean_abs": 1.7267276838887085e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-bn-07",
+   "language": "bn",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    437
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 8.04,
+   "feature_max_abs": 8.285045623779297e-06,
+   "feature_mean_abs": 2.0205047023297474e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  },
+  {
+   "case_id": "synthetic-bn-09",
+   "language": "bn",
+   "vector_sha256_ok": true,
+   "feature_shape": [
+    80,
+    253
+   ],
+   "feature_shape_ok": true,
+   "length_ok": true,
+   "preprocess_ms": 5.24,
+   "feature_max_abs": 1.0013580322265625e-05,
+   "feature_mean_abs": 1.8982975608257397e-07,
+   "feature_allclose": true,
+   "decode_frame_ids_ok": true,
+   "decode_transcript_exact": true,
+   "logits_stage": "not_run: real model weights not supplied"
+  }
+ ],
+ "numpy": "2.3.5",
+ "inputs": {
+  "vectors_zip_sha256": "a0c37e89a99797d009dff3b375f219ecc23293e8210e300c3ba247c0dc111670",
+  "diagnostics_zip_sha256": "baec86b587b5a8a1f12c145a8fdcfd608caccd209f69b4d48a2bac17b68bb270",
+  "export_zip_sha256": "2d03535349b1116d15d07ebe4206c4f3cf9719edcf865aa25ef4f5c971834641",
+  "location": "E:/Tarazu_ASR_Assets/parity (outside git)"
+ }
+}

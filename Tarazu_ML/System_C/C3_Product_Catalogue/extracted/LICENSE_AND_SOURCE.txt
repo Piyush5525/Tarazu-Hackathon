@@ -1,0 +1,4 @@
+Contains data from Open Food Facts (https://openfoodfacts.org), available under the Open Database License. PackSense India 2026-12-03 snapshot, filtered, normalized and reduced to lookup fields.
+https://huggingface.co/datasets/PackSense/packsense-india
+https://opendatacommons.org/licenses/odbl/1-0/
+Individual contents: https://opendatacommons.org/licenses/dbcl/1-0/ . No shop prices, actual stock or expiry dates. Community fields are suggestions only.

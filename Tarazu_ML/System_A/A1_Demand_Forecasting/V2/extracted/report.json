@@ -1,0 +1,15 @@
+{
+  "source": "Kaggle SmartMart India, Divyanshi Sen, MIT. Practice data only.",
+  "source_sha256": "ddf4d0158465b8b5e7d271d3be2497ba681b0213f500e66f52c9c1ed57a6f5e2",
+  "locked": {
+    "short_7": "rf",
+    "short_15": "rf",
+    "short_30": "extra",
+    "annual_7": "rf",
+    "annual_15": "extra",
+    "annual_30": "annual"
+  },
+  "bytes": 204912,
+  "parity": "PASS 720 offline comparisons",
+  "scope": "Store 5 July-Dec 2024, app testing pending"
+}

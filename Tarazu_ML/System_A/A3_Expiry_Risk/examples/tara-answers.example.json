@@ -1,0 +1,122 @@
+{
+  "owner": [
+    {
+      "answerCode": "EXPIRING_WITHIN",
+      "params": {
+        "days": 30,
+        "count": 2
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "batchId": "B-OLD",
+          "kind": "expiry",
+          "cutoff": "2024-12-10",
+          "daysLeft": 8,
+          "qty": 80,
+          "expectedUnsold": 23,
+          "needsReview": false,
+          "valueAtRiskPaise": 18400
+        },
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "batchId": "B-MONTH",
+          "kind": "expiry",
+          "cutoff": "2025-01-01",
+          "daysLeft": 30,
+          "qty": 40,
+          "expectedUnsold": 0,
+          "needsReview": true,
+          "valueAtRiskPaise": 0
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": []
+    },
+    {
+      "answerCode": "STOCK_AT_RISK",
+      "params": {
+        "totalAtRiskQty": 23,
+        "products": 1,
+        "isEstimate": "true",
+        "totalAtRiskValuePaise": 18400
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "atRiskQty": 23,
+          "confidence": "low",
+          "valueAtRiskPaise": 18400
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": []
+    }
+  ],
+  "helper": [
+    {
+      "answerCode": "EXPIRING_WITHIN",
+      "params": {
+        "days": 30,
+        "count": 2
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "batchId": "B-OLD",
+          "kind": "expiry",
+          "cutoff": "2024-12-10",
+          "daysLeft": 8,
+          "qty": 80,
+          "expectedUnsold": 23,
+          "needsReview": false
+        },
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "batchId": "B-MONTH",
+          "kind": "expiry",
+          "cutoff": "2025-01-01",
+          "daysLeft": 30,
+          "qty": 40,
+          "expectedUnsold": 0,
+          "needsReview": true
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": [
+        "costs",
+        "values"
+      ]
+    },
+    {
+      "answerCode": "STOCK_AT_RISK",
+      "params": {
+        "totalAtRiskQty": 23,
+        "products": 1,
+        "isEstimate": "true"
+      },
+      "items": [
+        {
+          "productId": "biscuit",
+          "name": "Biscuit (example)",
+          "atRiskQty": 23,
+          "confidence": "low"
+        }
+      ],
+      "readOnly": true,
+      "confidence": "low",
+      "withheld": [
+        "costs",
+        "values"
+      ]
+    }
+  ]
+}

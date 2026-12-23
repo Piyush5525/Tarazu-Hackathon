@@ -8,6 +8,7 @@ import { parseEv } from "./schema";
 import { syncOnce, TransportError, type Ack, type Local, type PullPage, type Transport } from "./syncer";
 import type { Delivery, Ev, EventData, Role } from "./types";
 import type { Projection } from "./project";
+import { refundProblem } from "../shop/policy";
 
 /** server = a shop computer; hub = THIS phone is the shop server (owner, no computer); peer = a helper phone that syncs straight to the owner's phone. */
 export type Mode = "server" | "hub" | "peer";
@@ -264,6 +265,12 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
       if (est?.quota && est.usage !== undefined && est.quota - est.usage < 2_000_000) throw new SaveError("storage_full", "phone storage is almost full");
     } catch (e) { if (e instanceof SaveError) throw e; }
     const before = core!.events.size;
+    // the shop's refund rule applies on this phone too, not only at the server: a helper cannot even record a cash refund the owner has not allowed
+    if (data.k === "REVERSAL" && creds!.role === "helper") {
+      const probe = { data, actorRole: "helper", vv: { ...core!.known, [core!.ident.deviceId]: core!.seq + 1 } } as unknown as Ev;
+      const bad = refundProblem(probe, (id) => core!.events.get(id), core!.events.values());
+      if (bad) throw new SaveError("failed", bad);
+    }
     const ev = core!.create(data, opts);
     if (core!.events.size === before) return ev; // same opId: already saved
     try {
