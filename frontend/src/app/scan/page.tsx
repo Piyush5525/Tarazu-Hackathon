@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n";
 import { command, getCore, useShop } from "@/core/ledger/client";
 import { findByBarcode } from "@/core/ledger/barcode";
 import type { PublicProduct } from "@/core/shop/catalogue";
+import { alreadyHere, draftFromList } from "@/core/shop/catalogue-draft";
 import { readTyped, type ScanRead } from "@/core/shop/scan-read";
 import { namesAgree } from "@/core/shop/name-check";
 import { BatchForm, batchInput, batchWords, draftFromScan, type BatchDraft } from "@/components/retail/batch";
@@ -49,7 +50,7 @@ const lookUp = (code: string) => import("@/lib/catalogue").then((m) => m.publicM
 
 const UNSURE = { en: "The last digit does not fit this number. Look at the packet and check it again.", hi: "इस नंबर का आख़िरी अंक मेल नहीं खाता। पैकेट देखकर फिर जाँचो।", bn: "এই নম্বরের শেষ সংখ্যাটা মিলছে না। প্যাকেট দেখে আবার যাচাই করো।" };
 /** Brand first, unless the name already says it. */
-const suggestedName = (p: PublicProduct) => (p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? `${p.brand} ${p.name}` : p.name).slice(0, 80);
+const suggestedName = (p: PublicProduct) => draftFromList(p).name;
 
 export default function Scan() {
   const t = useT(), book = useBook(), router = useRouter(), { qty, nd, money, lang } = useFmt();
@@ -166,7 +167,8 @@ export default function Scan() {
               <p className="text-sm font-bold text-ink-3">{t({ en: "The public product list says this may be:", hi: "सार्वजनिक सामान सूची के अनुसार यह हो सकता है:", bn: "পাবলিক জিনিসের তালিকা বলছে এটা হতে পারে:" })}</p>
               <p className="text-lg font-bold">{listed.name}{listed.brand ? ` · ${listed.brand}` : ""}{listed.packAmountHint && listed.packUnitHint ? ` · ${listed.packAmountHint} ${listed.packUnitHint}` : ""}</p>
               <p className="text-sm text-ink-3">{t({ en: "Check the packet. You set the price; nothing is saved until you press Save.", hi: "पैकेट देख लो। भाव आप लिखोगे; सेव दबाने तक कुछ सेव नहीं होगा।", bn: "প্যাকেট দেখে নাও। দাম তুমি লিখবে; সেভ চাপার আগে কিছু সেভ হবে না।" })}</p>
-              <button type="button" className="btn btn-yes mt-2 w-full" onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "Yes, make it a new item", hi: "हाँ, नया सामान बनाओ", bn: "হ্যাঁ, নতুন জিনিস বানাও" })}</button>
+              {alreadyHere(listed, book.products.values()).map((x) => <button key={x.productId} type="button" className="btn btn-yes mt-2 w-full" onClick={() => { setErr(null); setSure(x.productId); }}><Check size={22} />{t({ en: `It is my ${productName(x, lang)}`, hi: `यह मेरा ${productName(x, lang)} है`, bn: `এটা আমার ${productName(x, lang)}` })}</button>)}
+              <button type="button" className={`btn mt-2 w-full ${alreadyHere(listed, book.products.values(), 1).length ? "btn-ghost" : "btn-yes"}`} onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "Yes, make it a new item", hi: "हाँ, नया सामान बनाओ", bn: "হ্যাঁ, নতুন জিনিস বানাও" })}</button>
               <p className="mt-1 text-xs text-ink-3">Open Food Facts · ODbL</p></div>}
             <button type="button" className="btn btn-gold my-2 w-full" onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "It is a new item", hi: "यह नया सामान है", bn: "এটা নতুন জিনিস" })}</button>
             {pick((p) => { setErr(null); setSure(p.productId); })}
@@ -222,7 +224,7 @@ export default function Scan() {
           say={t({ en: `Your shop opens ${productName(book.products.get(odd.productId), lang)} for this barcode, but the public list says ${suggestedName(odd.p)}. Look at the packet. Is it ${productName(book.products.get(odd.productId), lang)}?`, hi: `आपकी दुकान में इस बारकोड से ${productName(book.products.get(odd.productId), lang)} खुलता है, पर सूची में यह ${suggestedName(odd.p)} है। पैकेट देखो। क्या यह ${productName(book.products.get(odd.productId), lang)} है?`, bn: `তোমার দোকানে এই বারকোডে ${productName(book.products.get(odd.productId), lang)} খোলে, কিন্তু তালিকায় এটা ${suggestedName(odd.p)}। প্যাকেট দেখো। এটা কি ${productName(book.products.get(odd.productId), lang)}?` })}><p className="num text-center text-lg font-bold tracking-wider">{odd.code}</p></ReadBack>}
       </Sheet>
       <Sheet open={making} onClose={closeMaking} title={t({ en: "New item", hi: "नया सामान", bn: "নতুন জিনিস" })}>
-        {making && <ProductForm initialName={listed ? suggestedName(listed) : undefined} onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
+        {making && <ProductForm listed={listed ? draftFromList(listed) : undefined} onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
       </Sheet>
       <Sheet open={check} onClose={closeCheck} title={t({ en: "Stock in", hi: "माल आया", bn: "মাল এলো" })}>
         {(() => {
