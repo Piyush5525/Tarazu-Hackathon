@@ -37,7 +37,7 @@ Server configuration (all optional, see `.env.example`): `PORT`, `HOST`, `TARAZU
 | Command | Needs | Notes |
 |---|---|---|
 | `npm run typecheck` | nothing | |
-| `npm test` | nothing | 71 tests (63 without a build); the `tara-freehand` suite is skipped because its two data files were lost (see docs/lite-progress.md) |
+| `npm test` | nothing | unit tests; the backend HTTP suite is skipped, visibly, without a build |
 | `npm run test:api` | `npm run build` | 34 HTTP checks, no browser |
 | `npm test` (also) | `npm run build` | `tests/backend-http.test.ts`: real server + SQLite file + the production sync cycle over HTTP: offline on both phones then reconnect, helper never gets cost data, lost ack, server killed and restarted, concurrent pushes, throughput, revoke. Skipped, visibly, when there is no build |
 | `npm run test:https` | `npm run cert`, `npm run build` | private CA + server certificate; checks that certificate verification stays on and that private keys are not downloadable |
@@ -47,8 +47,8 @@ Server configuration (all optional, see `.env.example`): `PORT`, `HOST`, `TARAZU
 Real-phone behaviour is **not verified** (checklist: [two-phone-checklist.md](two-phone-checklist.md)).
 
 ## Currently unavailable or unverified
-- Custom handwriting recognition: suspended ([handwriting-ml-suspended.md](handwriting-ml-suspended.md)). The Scan page uses Tesseract and tells the user to check every line.
-- Tara language model: optional; the app works with the rules parser alone. Verified 2026-12-20 with the real `qwen3:1.7b` (Ollama on 127.0.0.1 only): `npm run test:model` (smoke) and `npm run test:e2e:tara` (preview, cancel writes nothing, confirm writes once, honest fallback with the model off) both pass.
+- Custom handwriting recognition and reading a photo of a paper list are not part of the app. The Scan page reads barcodes.
+- Tara language model: optional; the app works with the rules parser alone. Verified 2026-12-20 with the real `qwen3:1.7b` (Ollama on 127.0.0.1 only): `npm run test:e2e:tara` (preview, cancel writes nothing, confirm writes once, honest fallback with the model off) both pass.
 - Not verified on physical Android phones, nor the certificate install on a phone. What *was* verified from the laptop: TLS with the private CA on every LAN address (172.16.5.140, 192.168.137.1, localhost), certificate checks stay on, private keys not downloadable (`npm run test:https`). See the pre-flight notes in [two-phone-checklist.md](two-phone-checklist.md).
 - No accounts or passwords: identity is a per-phone device token created by pairing. No cloud sync by design.
 

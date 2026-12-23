@@ -28,4 +28,4 @@ Keep Ollama on 127.0.0.1; do not open port 11434. Uninstall: Windows Settings 鈫
 Two Android phones, a Wi-Fi/hotspot, installing the CA on each phone, permission to open the firewall port, and (optional) the model download.
 
 ## Commands
-`npm run dev` 路 `npm test` 路 `npm run build` 路 `node e2e/judge.mjs` 路 `node e2e/tara.mjs` 路 `npm run test:model`
+`npm run dev` 路 `npm test` 路 `npm run build` 路 `node e2e/judge.mjs` 路 `node e2e/tara.mjs`

@@ -1,4 +1,4 @@
-// One representative per bug class found by ml/tara/tools/mass-test.ts (8000-case seeded runs). Typed sentences, written by the developer.
+// One representative per bug class found by an 8000-case seeded mass test (the tool was retired with ml/). Typed sentences, written by the developer.
 import { describe, expect, it } from "vitest";
 import { parseRules } from "@/ai/tara/rules";
 

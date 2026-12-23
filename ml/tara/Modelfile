@@ -1,6 +1,0 @@
-# Tara Local runtime profile for the PRETRAINED base model (no training involved). Build: ollama create tara-local -f Modelfile
-FROM qwen3:1.7b
-PARAMETER temperature 0
-PARAMETER num_ctx 2048
-PARAMETER num_predict 320
-# The app sends its own versioned system prompt (src/server/tara-model.ts, mirrored in system_prompt.txt) on every request.

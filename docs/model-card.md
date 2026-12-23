@@ -1,12 +1,12 @@
 # Model card: Tara Local
 
-- Model: `qwen3:1.7b` (Ollama digest 8f68893c685c, Q4_K_M, 1.4 GB), **pretrained, prompted only**. **No fine-tuning was run.** `ml/tara/` contains a LoRA training + eval workspace that is written but **not executed**.
+- Model: `qwen3:1.7b` (Ollama digest 8f68893c685c, Q4_K_M, 1.4 GB), **pretrained, prompted only**. **No fine-tuning was run.** A LoRA training workspace (`ml/tara/`) was written but **never run**; it was removed from the repo (still in git history before this cleanup).
 - Role: extract intent and slots from one utterance into a strict JSON schema. It never computes totals, never writes, never sees ledger values.
 - Safeguards: JSON schema + zod, intent allowlist, utterance guard (slot text must appear in what was said), entity resolution against the book, read-back confirmation, 0 unconfirmed writes by construction.
 - Prompt: `tara-extract-v2`, tuned on 5 sentences from a smoke test.
 - Runs on loopback only. No cloud calls.
 
-## Evaluation (`ml/tara/results/tara-eval-*.json`, `ml/tara/tools/eval-tara.ts`)
+## Evaluation (result files and the eval tool were in `ml/tara/`, now removed; see git history)
 | Set | n | Mode | Intent | Exact slots |
 |---|---|---|---|---|
 | held-out, synthetic | 137 | rules | 100% | 100% (**contaminated**: rules were fixed after seeing these failures) |
@@ -20,5 +20,3 @@ Latency (RTX 4060 laptop, GPU): warm median ≈ 260–330 ms, p95 ≈ 470–810 
 Clarification recall is not reported: the held-out set has almost no clarification cases.
 Limits: n=30 is small; data is synthetic or written by the authors; Bengali not evaluated.
 
-## Scan a paper page (not a language model)
-Text is read by Tesseract OCR (classic LSTM OCR, runs in the browser, offline, no network). Matching is rule-based. See [scan-accuracy.md](scan-accuracy.md).

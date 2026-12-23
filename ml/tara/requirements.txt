@@ -1,7 +1,0 @@
-# Isolated env:  python -m venv .venv ; .\.venv\Scripts\Activate.ps1 ; pip install -r requirements.txt
-# CUDA build of torch first (RTX 40xx):  pip install torch --index-url https://download.pytorch.org/whl/cu124
-transformers>=4.51
-peft>=0.14
-datasets>=3.0
-accelerate>=1.0
-trl>=0.15

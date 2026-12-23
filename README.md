@@ -137,7 +137,7 @@ Verified on 2026-12-23 on one Windows laptop, desktop Chrome at phone width: typ
 ## Developing
 Two developers can work in parallel: setup for each side is in [docs/dev-setup.md](docs/dev-setup.md), the API contract is [docs/openapi.yaml](docs/openapi.yaml) ([summary](docs/api.md)), branches and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). Tested on Node 24.19 (the server uses built-in `node:sqlite`); no Python or GPU. Copy `.env.example` to `.env` (optional). The database is a SQLite file created on first start, with no migration step.
 
-**Unavailable right now:** reading a photo of a paper list was removed with the redesign; custom handwriting recognition is suspended ([docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)). The Ollama route is optional and unused by the app.
+**Unavailable right now:** reading a photo of a paper list was removed with the redesign; custom handwriting recognition is not part of the app. The Ollama route is optional and unused by the app.
 
 ## Team
 
@@ -147,7 +147,7 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Final integration report](docs/FINAL_INTEGRATION_REPORT.md) · [Demo guide](docs/DEMO_GUIDE.md) · [Handover (Systems A/B/C)](docs/TARAZU_FINAL_HANDOVER/README.md) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Final integration report](docs/FINAL_INTEGRATION_REPORT.md) · [Demo guide](docs/DEMO_GUIDE.md) · [Handover (Systems A/B/C)](docs/TARAZU_FINAL_HANDOVER/README.md) · [Architecture](docs/ps3-architecture.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```
@@ -166,9 +166,6 @@ shared/            pure TypeScript used by both sides (no UI, no server)
   ai/tara            safety check, gateway and assistant (b2), rules parser    ai/speech  offline speech front end (no model bundled)    ai/voice  read aloud
 Tarazu_ML/         System A (A1 forecast, A2 reorder, A3 expiry, A4 performance, live worker), System B and C research and results
 tools/asr/         speech model evaluation (models are not in Git)
-ml/                models and data (nothing here ships to phones)
-  tara/              language model work: data/, results/, tools/ (eval, mass test), LoRA training, run_training.ps1
-  handwriting/       datasets/{raw,processed,manifests}, preprocessing, training, evaluation, checkpoints, exported_models
-tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   architecture, progress, research kit
+tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   reports, API, setup, research kit
 ```
 Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, ZXing (WebAssembly). Optional: Ollama on loopback.

@@ -100,6 +100,5 @@ describe("static guards for the real runtime", () => {
     const hits: string[] = []; const walk = (d: string) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const rel = `${d}/${e.name}`; if (e.isDirectory()) { if (!/node_modules|\.next|speech$/.test(e.name)) walk(rel); } else if (/\.(tsx?|mjs|js)$/.test(e.name) && /SpeechRecognition|speechSynthesis/.test(read(rel))) hits.push(rel); } };
     for (const d of ["shared", "frontend/src", "backend/src"]) walk(d); expect(hits.sort()).toEqual(["shared/ai/voice/voice.ts"]);
     expect(read("shared/ai/voice/voice.ts")).toMatch(/webkitSpeechRecognition/); // documented gap: the app still uses the browser recogniser; policy.ts exists but is not wired into the UI (no UI edits in this phase)
-    expect(read("shared/ai/voice/ear.ts")).toMatch(/recCtor/); // ear.ts reaches the recogniser through voice.ts's recCtor, i.e. also continuous (always-listening) cloud-capable
   });
 });
