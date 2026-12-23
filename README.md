@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/hero.svg" alt="Tarazu: the shop book that works without internet" width="100%"/>
+# Tarazu
 
 **Hack the Heights 2026 · Problem Statement 3 — *The App That Works Without Internet***
 
@@ -19,29 +19,6 @@
 
 An owner and a helper run one kirana shop from two cheap Android phones. Both can **sell, add stock, give udhaar, take payments and correct entries with no internet**. When they reconnect, both phones show the same reconciled book. Nothing is counted twice, and when two people disagree about the same number, the owner sees both sides and decides.
 
-<img src="docs/readme/characters.svg" alt="Owner and helper at the counter, each with a phone, linked without internet" width="100%"/>
-
-## See it
-
-<div align="center">
-<img src="docs/readme/app-flow.gif" alt="Animated walkthrough: counter, sale quantity, payment, read-back, saved, udhaar, report" width="300"/>
-
-*A real sale, frame by frame: pick the item, type the quantity, choose credit, read it back, save. Frames captured from the production build at 390 px.*
-</div>
-
-<img src="docs/readme/gallery.jpg" alt="Counter, Stock, Udhaar, Report, History and Scan screens" width="100%"/>
-
-*Counter, Stock, Udhaar, Report, History, Scan. Each page has its own small 3D picture: a golden scale, stacked stock, an open ledger, a bar chart, a tray of entries, a paper on a clipboard. Names and numbers are demo data made for these captures.*
-
-### The design language
-Dark ink with a gold glow for entry, ivory paper with gold for work. Big tap targets, icon plus label, read-back before every save, big green yes and red no, a Listen button on anything he must understand.
-
-<img src="docs/readme/app-login.jpg" alt="Login and start-my-shop screens in the dark gold style" width="100%"/>
-
-<img src="docs/readme/app-screens.jpg" alt="Counter, Stock, Udhaar, Report, Needs a decision, History, Scan, Phones and backup, Tara, and the Bengali counter" width="100%"/>
-
-<img src="docs/readme/languages.jpg" alt="The counter in English, Hindi and Bengali" width="100%"/>
-
 ## What it does
 
 | | |
@@ -53,15 +30,10 @@ Dark ink with a gold glow for entry, ivory paper with gold for work. Big tap tar
 | **Scan a paper page** | Photograph a written or printed list; the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi, Bengali), matches items to your stock and shows every line for you to fix before anything is saved. The photo never leaves the phone. |
 | **Report page** | Today and this week's sales, what sells, what does not, what may run out soon, who owes you most. Plain arithmetic on your own entries, labelled as estimates. |
 | **Login** | Email or mobile + password (no codes). The owner creates the account, then adds each helper under Phones & backup. Passwords are salted scrypt hashes on the shop computer; 8 wrong tries lock that account for 5 minutes. (No-computer mode still pairs phones with a one-time connect code.) |
-| **Look and feel** | Ivory, gold and ink with frosted-glass cards, small **three.js** scenes on screens (still frame on weak phones and with reduced motion, loaded only when shown, cached offline) and **Framer Motion** transitions and scroll reveals. |
 | **While you were away** | Each phone is told what the other person added and who they are. |
 | **Languages** | Hindi, English, Bengali (Bengali is complete on the counter; see limitations). |
 
-> The 3D scenes and Framer Motion live in the app itself (`frontend/src/components/three`, `motion.tsx`). GitHub does not run scripts in a README, so the pictures on this page are hand-made animated SVG.
-
 ## How it works
-
-<img src="docs/readme/workflow-3d.svg" alt="Isometric workflow: say or tap, read-back, ledger, sync, shop computer" width="100%"/>
 
 ### One shop, two phones, one true book
 ```mermaid
@@ -167,46 +139,6 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 
 **Unavailable right now:** custom handwriting recognition is suspended (plan and findings: [docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)); the Scan page uses Tesseract and every line is checked by a person. The Tara model (Ollama) is optional.
 
-## Pitch deck
-
-<div align="center">
-
-<img src="docs/pitch/slideshow.gif" alt="Auto-playing slideshow of the 10 pitch slides" width="100%"/>
-
-*The deck plays right here (a new slide every 3.5 seconds). No download needed.*
-
-[**Open as PDF**](docs/pitch/Tarazu-Pitch-Deck.pdf) (GitHub's viewer, slide by slide) · [PowerPoint file](docs/pitch/Tarazu-Pitch-Deck.pptx)
-
-</div>
-
-<details>
-<summary><b>Read every slide here (click to open, 10 slides)</b></summary>
-<br/>
-
-<img src="docs/pitch/slides/slide-01.jpg" alt="Slide 1: The Tarazu idea" width="100%"/>
-
-<img src="docs/pitch/slides/slide-02.jpg" alt="Slide 2: The problem" width="100%"/>
-
-<img src="docs/pitch/slides/slide-03.jpg" alt="Slide 3: The counter" width="100%"/>
-
-<img src="docs/pitch/slides/slide-04.jpg" alt="Slide 4: Every save is checked" width="100%"/>
-
-<img src="docs/pitch/slides/slide-05.jpg" alt="Slide 5: Works offline" width="100%"/>
-
-<img src="docs/pitch/slides/slide-06.jpg" alt="Slide 6: The judge scenario" width="100%"/>
-
-<img src="docs/pitch/slides/slide-07.jpg" alt="Slide 7: Conflicts are never hidden" width="100%"/>
-
-<img src="docs/pitch/slides/slide-08.jpg" alt="Slide 8: Local AI, no cloud" width="100%"/>
-
-<img src="docs/pitch/slides/slide-09.jpg" alt="Slide 9: For the owner" width="100%"/>
-
-<img src="docs/pitch/slides/slide-10.jpg" alt="Slide 10: Built, tested, honest" width="100%"/>
-
-</details>
-
-> The test counts on slide 10 were true when the deck was made and may differ from the current suite.
-
 ## Team
 
 | | |
@@ -215,7 +147,7 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Pitch deck](#pitch-deck) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```

@@ -33,16 +33,14 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-/* paper grain + faint bahi-khata ruling */
+/* soft ambient background (overridden by tarazu/theme.css and auth/login.css) */
 body::before {
   content: "";
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(70% 32% at 0% 0%, rgb(230 197 110 / 0.5), transparent 70%),
     radial-gradient(60% 30% at 100% 55%, rgb(31 111 92 / 0.13), transparent 70%),
-    radial-gradient(55% 28% at 0% 100%, rgb(196 85 59 / 0.1), transparent 70%),
-    url("/assets/khata-paper-texture.svg");
-  background-size: auto, auto, auto, 480px;
+    radial-gradient(55% 28% at 0% 100%, rgb(196 85 59 / 0.1), transparent 70%);
   opacity: 0.9;
 }
 
