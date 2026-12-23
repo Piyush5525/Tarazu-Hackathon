@@ -1,11 +1,8 @@
 "use client";
-import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import type { SceneKind } from "./three/scenes";
 import { BookBand } from "./tarazu/Hero";
 
-/** three.js never runs on the server; the 3D chunk loads after the page is usable. */
-export const Scene3D = dynamic(() => import("./three/Scene3D"), { ssr: false, loading: () => null });
+export type SceneKind = "scale" | "coins" | "book" | "boxes" | "phones" | "conflict" | "bars" | "paper" | "orb";
 
 /** Swings up flat as it scrolls into view. CSS only (theme.css), so the content is always there even if an animation cannot run. */
 export function Reveal({ children, className = "", as: C = "div" }: { children: ReactNode; className?: string; delay?: number; as?: "div" | "section" | "li" }) {
