@@ -17,13 +17,16 @@ import { useStore } from "@/lib/store";
 import { LANGS, useT, type LT } from "@/lib/i18n";
 import { speak, stopSpeaking } from "@/ai/voice/voice";
 import { boot, getCore, syncSoon, useShop } from "@/core/ledger/client";
+import { useBatchConflicts } from "@/lib/shop";
 import TaraLocal from "./TaraLocal";
 import Logo from "./tarazu/Logo";
 import { useMini, useWide, type Tone } from "./tarazu/Hero";
+import { isMac } from "./tarazu/isMac";
+import { useNear } from "./tarazu/useNear";
 import "./tarazu/theme.css";
 
-/** The computer layout is only loaded on wide windows. */
-const Desk = dynamic(() => import("./desk/Desk"), { ssr: false, loading: () => null });
+/** The computer layouts are only loaded on wide windows: one for Mac, one for Windows. */
+const DeskMac = dynamic(() => import("./desk/Desk"), { ssr: false, loading: () => null }), DeskWin = dynamic(() => import("./deskwin/Desk"), { ssr: false, loading: () => null });
 
 /** The four main screens have a coloured top; every other screen has a back arrow and its name. */
 const TONES: Record<string, { tone: Tone; bar: string }> = { "/counter": { tone: "counter", bar: "#12594a" }, "/stock": { tone: "stock", bar: "#f5e3b3" }, "/customers": { tone: "udhaar", bar: "#f7ddd3" }, "/insights": { tone: "report", bar: "#d9ebe4" } };
@@ -47,6 +50,8 @@ const HELP: Record<string, LT> = {
   "/insights": { en: "How the shop is doing: what sells well, what may run out, who owes you.", hi: "दुकान कैसी चल रही है: क्या ख़ूब बिकता है, क्या ख़त्म हो सकता है, किससे पैसे लेने हैं।", bn: "দোকান কেমন চলছে: কী ভালো বিক্রি হয়, কী শেষ হতে পারে, কার কাছে পাওনা।" },
   "/scan": { en: "Scan here. You check everything before it goes in the book.", hi: "यहाँ स्कैन करो। बही में चढ़ने से पहले आप सब जाँचोगे।", bn: "এখানে স্ক্যান করো। খাতায় ওঠার আগে তুমি সব দেখে নেবে।" },
   "/history": { en: "Every entry: who wrote it, on which phone, and whether it reached the shop computer.", hi: "हर एंट्री: किसने लिखी, किस फ़ोन से, और दुकान के कंप्यूटर तक पहुँची या नहीं।" },
+  "/stock/batches": { en: "Batches and their dates: what has passed, what is close, what has no date.", hi: "बैच और उनकी तारीख़: क्या निकल गई, क्या पास है, किसकी तारीख़ नहीं लिखी।", bn: "ব্যাচ ও তারিখ: কোনটা পেরিয়েছে, কোনটা কাছে, কোনটার তারিখ নেই।" },
+  "/owner/upi": { en: "Look for each UPI payment in your own bank or UPI app, and say if it is there.", hi: "हर UPI पेमेंट अपने बैंक या UPI ऐप में देखो, और बताओ मिला या नहीं।", bn: "প্রতিটি UPI পেমেন্ট নিজের ব্যাংক বা UPI অ্যাপে দেখো, আর বলো আছে কি না।" },
   "/review": { en: "Entries that need the owner to decide.", hi: "वो एंट्री जिन पर मालिक को फ़ैसला करना है।" },
 };
 
@@ -86,6 +91,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     if ((n.deviceMemory !== undefined && n.deviceMemory <= 2) || (n.hardwareConcurrency !== undefined && n.hardwareConcurrency <= 2) || n.connection?.saveData) document.documentElement.classList.add("tz-lite");
   }, []);
   useEffect(() => setMore(false), [path]);
+  useNear(path);
   useEffect(() => {
     const h = HELP[path];
     if (!autoRead || !h) return;
@@ -97,7 +103,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const top = TONES[path], tone = top?.tone, camera = path === "/scan";
   useEffect(() => { // soft colours behind the page, and the phone's status bar, follow the screen
     document.documentElement.dataset.tz = tone ?? (camera ? "scan" : "");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", path === "/" ? "#120e1c" : camera && !wide ? "#08130f" : wide ? "#0a2a22" : top?.bar ?? "#eff3ef");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", path === "/" ? "#120e1c" : camera && !wide ? "#08130f" : wide ? (isMac() ? "#0f4f40" : "#0a2a22") : top?.bar ?? "#eff3ef");
   }, [tone, top, wide, path, camera]);
   useEffect(() => { // on inner screens the name appears in the bar once the big title has scrolled away
     if (tone || camera) return;
@@ -140,7 +146,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </header>
       )}
 
-      {showNav && wide && <Desk items={items} path={path} open={open} />}
+      {showNav && wide && (isMac() ? <DeskMac items={items} path={path} open={open} /> : <DeskWin items={items} path={path} open={open} />)}
 
       <main className={path === "/" ? "" : "tz-main min-h-[70vh] px-3 pb-56 pt-4 sm:px-6"}>
         <div key={path} className={path === "/" ? "" : "tz-page"}>{children}</div>
@@ -183,5 +189,6 @@ export default function Shell({ children }: { children: ReactNode }) {
 }
 
 function useReviewCount(rev: number) {
-  return useMemo(() => getCore()?.book.conflicts.filter((c) => c.open).length ?? 0, [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lots = useBatchConflicts();
+  return useMemo(() => getCore()?.book.conflicts.filter((c) => c.open).length ?? 0, [rev]) + lots; // eslint-disable-line react-hooks/exhaustive-deps
 }

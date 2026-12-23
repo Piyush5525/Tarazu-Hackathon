@@ -3,15 +3,16 @@
 import type { Projection } from "../ledger/project";
 import type { Ev } from "../ledger/types";
 
-export type ModeTotals = { cashPaise: number; upiPaise: number; udhaarGivenPaise: number; unlabelledPaidPaise: number; repaidCashPaise: number; repaidUpiPaise: number; unlabelledRepaidPaise: number; bills: number; repayments: number };
+export type ModeTotals = { cashPaise: number; upiPaise: number; udhaarGivenPaise: number; unlabelledPaidPaise: number; repaidCashPaise: number; repaidUpiPaise: number; unlabelledRepaidPaise: number; bills: number; repayments: number; /** UPI money the owner could not find in the bank: never counted as received */ upiNotReceivedPaise: number };
 /** Money by mode over non-reversed events in [from, to). Cash collections = cash sales + cash repayments. */
 export function paymentSummary(book: Projection, from = 0, to = Number.MAX_SAFE_INTEGER): ModeTotals {
-  const t: ModeTotals = { cashPaise: 0, upiPaise: 0, udhaarGivenPaise: 0, unlabelledPaidPaise: 0, repaidCashPaise: 0, repaidUpiPaise: 0, unlabelledRepaidPaise: 0, bills: 0, repayments: 0 };
+  const t: ModeTotals = { cashPaise: 0, upiPaise: 0, udhaarGivenPaise: 0, unlabelledPaidPaise: 0, repaidCashPaise: 0, repaidUpiPaise: 0, unlabelledRepaidPaise: 0, bills: 0, repayments: 0, upiNotReceivedPaise: 0 };
+  const notReceived = new Set(upiReconciliation(book).filter((u) => u.status === "failed" || u.status === "conflicting").map((u) => u.eventId));
   for (const e of book.events) {
     if (e.at < from || e.at >= to || book.reversedBy.has(e.id)) continue;
     const x = e.data;
-    if (x.k === "SALE") { t.bills++; t.udhaarGivenPaise += x.totalPaise - x.paidPaise; if (!x.paidPaise) continue; if (x.pay?.method === "cash") t.cashPaise += x.paidPaise; else if (x.pay?.method === "upi") t.upiPaise += x.paidPaise; else t.unlabelledPaidPaise += x.paidPaise; }
-    else if (x.k === "PAYMENT") { t.repayments++; if (x.pay?.method === "cash") t.repaidCashPaise += x.amountPaise; else if (x.pay?.method === "upi") t.repaidUpiPaise += x.amountPaise; else t.unlabelledRepaidPaise += x.amountPaise; }
+    if (x.k === "SALE") { t.bills++; t.udhaarGivenPaise += x.totalPaise - x.paidPaise; if (!x.paidPaise) continue; if (x.pay?.method === "cash") t.cashPaise += x.paidPaise; else if (x.pay?.method === "upi") { if (notReceived.has(e.id)) t.upiNotReceivedPaise += x.paidPaise; else t.upiPaise += x.paidPaise; } else t.unlabelledPaidPaise += x.paidPaise; }
+    else if (x.k === "PAYMENT") { t.repayments++; if (x.pay?.method === "cash") t.repaidCashPaise += x.amountPaise; else if (x.pay?.method === "upi") { if (notReceived.has(e.id)) t.upiNotReceivedPaise += x.amountPaise; else t.repaidUpiPaise += x.amountPaise; } else t.unlabelledRepaidPaise += x.amountPaise; }
   }
   return t;
 }

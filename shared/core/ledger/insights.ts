@@ -36,7 +36,8 @@ export function insights(book: Projection, now: number): Insights {
     if (e.data.k !== "SALE") continue;
     const age = now - e.at;
     if (e.at >= today0) { out.today.paise += e.data.totalPaise; out.today.bills++; }
-    if (age < 7 * DAY) { out.week.paise += e.data.totalPaise; out.week.bills++; } else if (age < 14 * DAY) out.week.prevPaise += e.data.totalPaise;
+    // seven calendar days, today included: the same days the bars on the Report page show
+    if (e.at >= today0 - 6 * DAY) { out.week.paise += e.data.totalPaise; out.week.bills++; } else if (e.at >= today0 - 13 * DAY) out.week.prevPaise += e.data.totalPaise;
     const slot = out.daily.find((d) => e.at >= d.dayStart && e.at < d.dayStart + DAY); if (slot) slot.paise += e.data.totalPaise;
     for (const l of e.data.lines) {
       const p = perProd.get(l.productId) ?? { qty30: 0, paise30: 0, qtyW: 0, last: 0 };

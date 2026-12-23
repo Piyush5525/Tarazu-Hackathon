@@ -197,34 +197,52 @@ export class ShopCommands {
   }
 
   // ----- returns -----
-  /** Customer brings packs back and money goes back: the original sale is reversed and, if some items stay sold, re-recorded at the ORIGINAL prices.
-   *  The ledger has no refund-amount field, so the refund (original paid minus new paid) is returned here and written into the reason text. */
-  async refundSale(i: { returnId: string; saleEventId: string; returns: { productId: string; qtyBase: number }[] }): Promise<Ok<{ refundPaise: number; dueChangePaise: number; keptSaleId?: string }> | Fail> {
-    if (!okDraft(i.returnId)) return fail("draft_needed");
+  /** The one calculation behind a return: used by the preview a person reads and by the write that follows, so the two can never differ. */
+  private refundPlan(i: { returnId: string; saleEventId: string; returns: { productId: string; qtyBase: number }[] }) {
     const sale = this.book.byId.get(i.saleEventId);
     if (!sale || sale.data.k !== "SALE") return fail("sale_not_found");
-    if (this.book.reversedBy.has(sale.id)) return fail("sale_already_reversed");
+    const by = this.book.reversedBy.get(sale.id), prior = by ? this.book.byId.get(by) : undefined;
+    // the same return again (a retry, or the app closed after the first of its two entries): allowed, so the kept bill is never lost
+    if (by && !(okDraft(i.returnId) && prior?.opId === ID("op-rev", i.returnId))) return fail("sale_already_reversed");
     const s = sale.data, back = new Map<string, number>();
     for (const r of i.returns) { if (!Number.isInteger(r.qtyBase) || r.qtyBase <= 0) return fail("bad_qty"); back.set(r.productId, (back.get(r.productId) ?? 0) + r.qtyBase); }
+    if (!back.size) return fail("no_lines");
     for (const [pid, q] of back) { const l = s.lines.find((x) => x.productId === pid); if (!l) return fail("unknown_product", pid); if (q > l.qtyBase) return fail("return_too_big", pid); }
-    const keep: SaleLine[] = [];
+    const keep: SaleLine[] = [], restock: { productId: string; qtyBase: number; batches: BatchAlloc[] }[] = [];
     for (const l of s.lines) {
-      const q = back.get(l.productId) ?? 0, left = l.qtyBase - q; if (left <= 0) continue;
-      let drop = q; const alloc: BatchAlloc[] = [];
-      for (const a of [...(l.alloc ?? [])].reverse()) { const d = Math.min(drop, a.qty); drop -= d; if (a.qty - d > 0) alloc.unshift({ batchId: a.batchId, qty: a.qty - d }); }
-      keep.push({ productId: l.productId, qtyBase: left, ratePaise: l.ratePaise, rateBase: l.rateBase, linePaise: lineTotal(left, l.ratePaise, l.rateBase), qtyLabel: l.qtyLabel, ...(alloc.length ? { alloc } : {}) });
+      const q = back.get(l.productId) ?? 0, left = l.qtyBase - q;
+      let drop = q; const alloc: BatchAlloc[] = [], into: BatchAlloc[] = [];
+      for (const a of [...(l.alloc ?? [])].reverse()) { const d = Math.min(drop, a.qty); drop -= d; if (d > 0) into.push({ batchId: a.batchId, qty: d }); if (a.qty - d > 0) alloc.unshift({ batchId: a.batchId, qty: a.qty - d }); }
+      if (q > 0) restock.push({ productId: l.productId, qtyBase: q, batches: into });
+      if (left > 0) keep.push({ productId: l.productId, qtyBase: left, ratePaise: l.ratePaise, rateBase: l.rateBase, linePaise: lineTotal(left, l.ratePaise, l.rateBase), qtyLabel: l.qtyLabel, ...(alloc.length ? { alloc } : {}) });
     }
     const newTotal = keep.reduce((a, l) => a + l.linePaise, 0), newPaid = Math.min(s.paidPaise, newTotal), refund = s.paidPaise - newPaid;
-    const reason = `return of sale ${sale.id.slice(0, 8)}; refund ${refund} paise`;
     const oldDue = s.customerId ? s.totalPaise - s.paidPaise : 0, newDue = s.customerId ? newTotal - newPaid : 0;
-    const refundRec: RefundRec = { amountPaise: refund, method: refund > 0 ? "cash" : "none", dueChangePaise: newDue - oldDue, originalTotalPaise: s.totalPaise, originalPaidPaise: s.paidPaise, keptTotalPaise: newTotal, keptPaidPaise: newPaid,
+    const rec: RefundRec = { amountPaise: refund, method: refund > 0 ? "cash" : "none", dueChangePaise: newDue - oldDue, originalTotalPaise: s.totalPaise, originalPaidPaise: s.paidPaise, keptTotalPaise: newTotal, keptPaidPaise: newPaid,
       lines: [...back].map(([productId, qtyBase]) => ({ productId, qtyBase })), ...(keep.length ? { keptSaleOpId: ID("op-keep", i.returnId) } : {}) };
-    const blocked = refundBlockedLocally(this.book, this.sink.role, { k: "REVERSAL", targetId: sale.id, refund: refundRec });
-    if (blocked) return fail("refund_not_allowed", blocked);
-    const events: Ev[] = [await this.sink.create({ k: "REVERSAL", targetId: sale.id, refund: refundRec }, { opId: ID("op-rev", i.returnId), reason })];
+    const blocked = refundBlockedLocally(this.book, this.sink.role, { k: "REVERSAL", targetId: sale.id, refund: rec });
+    return { ok: true as const, sale, s, keep, restock, rec, blocked };
+  }
+  /** Read-only: what a return would do. `blocked` is set when this person may not give the money back (the owner's helper-refund rule). */
+  previewRefund(i: { returnId: string; saleEventId: string; returns: { productId: string; qtyBase: number }[] }): { ok: true; rec: RefundRec; restock: { productId: string; qtyBase: number; batches: BatchAlloc[] }[]; blocked: string | null } | Fail {
+    const p = this.refundPlan(i); return p.ok ? { ok: true, rec: p.rec, restock: p.restock, blocked: p.blocked } : p;
+  }
+  /** Customer brings packs back and money goes back: the original sale is reversed and, if some items stay sold, re-recorded at the ORIGINAL prices,
+   *  on the ORIGINAL day (it is the same sale, smaller) and with the ORIGINAL payment label, so no report counts it as a new sale and a UPI bill stays a UPI bill.
+   *  `refundVia` / `note` are kept in the reason text: the refund record itself knows only "cash" (see docs/FRONTEND_COMPLETION_REPORT.md). */
+  async refundSale(i: { returnId: string; saleEventId: string; returns: { productId: string; qtyBase: number }[]; refundVia?: "cash" | "upi"; note?: string }): Promise<Ok<{ refundPaise: number; dueChangePaise: number; keptSaleId?: string }> | Fail> {
+    if (!okDraft(i.returnId)) return fail("draft_needed");
+    const p = this.refundPlan(i); if (!p.ok) return p;
+    if (p.blocked) return fail("refund_not_allowed", p.blocked);
+    const { sale, s, keep, rec } = p;
+    const reason = [`return of sale ${sale.id.slice(0, 8)}; refund ${rec.amountPaise} paise`, rec.amountPaise > 0 && i.refundVia === "upi" ? "given back by UPI" : "", i.note?.trim().slice(0, 160) ?? ""].filter(Boolean).join("; ");
+    const events: Ev[] = [await this.sink.create({ k: "REVERSAL", targetId: sale.id, refund: rec }, { opId: ID("op-rev", i.returnId), reason })];
     let keptSaleId: string | undefined;
-    if (keep.length) { const ev = await this.sink.create({ k: "SALE", customerId: s.customerId, lines: keep, totalPaise: newTotal, paidPaise: newPaid }, { opId: ID("op-keep", i.returnId), reason }); events.push(ev); keptSaleId = ev.id; }
-    return { ok: true, events, refundPaise: refund, dueChangePaise: newDue - oldDue, keptSaleId };
+    if (keep.length) {
+      const pay = s.pay && (s.pay.method === "udhaar") === (rec.keptPaidPaise === 0) ? s.pay : undefined;
+      const ev = await this.sink.create({ k: "SALE", customerId: s.customerId, lines: keep, totalPaise: rec.keptTotalPaise, paidPaise: rec.keptPaidPaise, ...(pay ? { pay } : {}) }, { opId: ID("op-keep", i.returnId), reason, at: sale.at }); events.push(ev); keptSaleId = ev.id;
+    }
+    return { ok: true, events, refundPaise: rec.amountPaise, dueChangePaise: rec.dueChangePaise, keptSaleId };
   }
   /** packs come back and nothing else changes (exchange, or a return the shop does not refund in cash) */
   async returnToStock(i: { returnId: string; productId: string; qtyBase: number; batchId?: string }): Promise<Ok | Fail> {

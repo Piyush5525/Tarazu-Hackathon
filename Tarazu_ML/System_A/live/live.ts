@@ -8,6 +8,8 @@ import type { Ev, ProductData, Role } from "../../../shared/core/ledger/types";
 import { projectBatches, toBatchRecord, UNBATCHED, type BatchBook } from "../../../shared/core/shop/batches";
 import type { DayRecord, DateKey, ForecastEngine, SupplierTerms } from "../A2_Inventory_Optimization/src/types";
 import { addDays } from "../A2_Inventory_Optimization/src/calendar";
+import { cleanHistory } from "../A2_Inventory_Optimization/src/history";
+import { buildDemandPath } from "../A3_Expiry_Risk/src/demand-path";
 import type { A3Incoming, A3ProductInput } from "../A3_Expiry_Risk/src/risk";
 import { analyze as analyzeA4, type Analysis, type AnalyzeOptions } from "../A4_Product_Performance/src/analyze";
 import { KIND_CODE, type FactTable, type ProductSeries } from "../A4_Product_Performance/src/contract";
@@ -39,6 +41,15 @@ export interface LiveConfig {
 export type DataQuality = { code: "INSUFFICIENT_HISTORY" | "NO_BATCH_DATA" | "STOCK_DISPUTED" | "NO_FORECAST_CATEGORY" | "LEAD_TIME_ASSUMED" | "COST_UNKNOWN" | "BATCH_CONFLICT" | "DATE_UNVERIFIED" | "BATCHES_EXCEED_STOCK"; message: string };
 export interface LiveProduct { productId: string; name: string; observedDays: number; quality: DataQuality[] }
 export interface LiveRun { asOf: DateKey; pipeline: PipelineRun; changed: string[]; products: Map<string, LiveProduct>; batchConflicts: BatchBook["conflicts"]; viewer: Role }
+/** One item for the "what will sell" and "how items are doing" screens. No cost, price or profit is ever in it, so it is the same for the owner and a helper. */
+export interface OutlookRow {
+  productId: string; name: string; stock: number; observedDays: number;
+  /** expected units in the next 7 / 15 / 30 days: an ESTIMATE from past sales. null = not enough history to say anything */
+  demand: { d7: number; d15: number; d30: number } | null; lowConfidence: boolean;
+  stockStatus: string; excessQty: number; daysLeft: number | null;
+  /** F fast, S steady, N not moving, new, unknown (A4, from what was actually sold) */
+  pace: string; sold30: number; growthBps: number | null;
+}
 export interface AnalyticsRun { analysis: Analysis; builtFromEvents: number; asOf: DateKey; cached: boolean }
 
 /** product ids an event can change the analytics of. Money-only events (payments, credit, customers) change none. */
@@ -155,6 +166,20 @@ export class LiveSystemA {
     if (list.some((b) => b.expiry && b.expiry.verification === "unverified")) q.push({ code: "DATE_UNVERIFIED", message: "an expiry date has not been checked against the pack" });
     if (this.viewer === "owner" && !book.products.get(inp.productId)?.costPaise && !list.some((b) => b.costPaise)) q.push({ code: "COST_UNKNOWN", message: "no cost recorded: profit is not computed for this item" });
     return { productId: inp.productId, name: inp.name ?? inp.productId, observedDays: observed, quality: q };
+  }
+
+  /** 7 / 15 / 30-day demand (the same forecast engine A2 plans with), overstock from A2 and selling pace from A4. Reads only. */
+  outlook(book: Projection, asOf: DateKey, nowTs?: number): OutlookRow[] {
+    const run = this.refresh(book, asOf, nowTs), a4 = new Map(this.analytics(book, asOf, nowTs).analysis.products.map((p) => [p.productId, p] as const)), month = this.a4?.analysis.reports.last_30_days;
+    const plans = new Map((run.pipeline.catalogue.a2Plans ?? []).map((p) => [p.productId, p] as const)), sales = new Map((month?.products ?? []).map((p) => [p.productId, p] as const));
+    return [...this.inputs.values()].map((inp): OutlookRow => {
+      const observed = run.products.get(inp.productId)?.observedDays ?? 0, plan = plans.get(inp.productId), s = sales.get(inp.productId);
+      const path = observed >= 3 ? buildDemandPath(this.c.engine, { asOf, clean: cleanHistory(inp.history, asOf), category: inp.category, mlUnitBase: inp.mlUnitBase, futureClosedDates: inp.futureClosedDates }, 30) : null;
+      return { productId: inp.productId, name: inp.name ?? inp.productId, stock: book.stock.get(inp.productId)?.value ?? 0, observedDays: observed,
+        demand: path ? { d7: Math.round(path.cum[7]), d15: Math.round(path.cum[15]), d30: Math.round(path.cum[30]) } : null, lowConfidence: observed < 28 || path?.confidence === "low",
+        stockStatus: plan?.stockStatus ?? "unknown", excessQty: plan?.excessQty ?? 0, daysLeft: plan?.daysOfStockRemaining ?? null,
+        pace: a4.get(inp.productId)?.fsn.cls ?? "unknown", sold30: s?.observed.netUnits ?? 0, growthBps: s?.growth.comparable ? s.growth.unitsBps : null };
+    }).sort((a, b) => (b.demand?.d30 ?? -1) - (a.demand?.d30 ?? -1) || (a.productId < b.productId ? -1 : 1));
   }
 
   // ---------- A4: deferred and coalesced. A sale marks it stale; it is rebuilt when the app has idle time, not after every sale ----------

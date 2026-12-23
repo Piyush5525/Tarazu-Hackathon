@@ -256,7 +256,7 @@ export async function listDevices() {
 export class SaveError extends Error { constructor(public code: "storage_full" | "not_ready" | "failed", msg?: string) { super(msg ?? code); } }
 
 /** Atomically stamps, stores and queues one event. Resolves only after the IndexedDB commit; a multi-leg sale is ONE event. */
-export async function command(data: EventData, opts: { reason?: string; opId?: string } = {}): Promise<Ev> {
+export async function command(data: EventData, opts: { reason?: string; opId?: string; at?: number } = {}): Promise<Ev> {
   if (!db || !core) throw new SaveError("not_ready");
   return withLock("tarazu-write", async () => {
     await refresh();

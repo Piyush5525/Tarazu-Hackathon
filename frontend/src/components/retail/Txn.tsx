@@ -1,10 +1,11 @@
 "use client";
-import { ArrowRight, Banknote, BookOpen, Check, Plus, Smartphone, Trash2, UserPlus, PackagePlus, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Banknote, Barcode, BookOpen, CalendarDays, Check, Layers, Minus, Plus, Smartphone, Trash2, UserPlus, PackagePlus, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { useT } from "@/lib/i18n";
 import { command } from "@/core/ledger/client";
-import { buildMoney, buildSale, buildStockIn, dueAfter, priceLines, type LineIn } from "@/core/ledger/commands";
+import { buildMoney, buildSale, dueAfter, priceLines, type LineIn } from "@/core/ledger/commands";
 import { uid } from "@/core/ledger/device";
 import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
 import { useBook, useRole } from "@/core/ledger/hooks";
@@ -13,6 +14,11 @@ import type { Projection } from "@/core/ledger/project";
 import type { PayInfo, ProductData } from "@/core/ledger/types";
 import { Keypad, ReadBack, SearchBox, Sheet } from "./primitives";
 import { NewCustomerForm, ProductForm, saveMessage } from "./forms";
+import { BatchForm, batchInput, batchName, batchWords, type BatchDraft } from "./batch";
+import { cleanBarcode, findByBarcode } from "@/core/ledger/barcode";
+import { problemText, shopCommands, useBatches } from "@/lib/shop";
+import type { BatchAlloc } from "@/core/ledger/types";
+import { isUnbatched } from "@/core/shop/batches";
 
 export type TxnKind = "sale" | "stockin" | "credit" | "payment";
 export type Draft = { customerId?: string; lines?: LineIn[]; paid?: "full" | "none" | number; amountPaise?: number; productId?: string; qtyBase?: number; confirm?: boolean; note?: string };
@@ -60,7 +66,7 @@ function CustomerPicker({ book, value, onPick, optional }: { book: Projection; v
   );
 }
 
-function ProductPicker({ book, onPick }: { book: Projection; onPick: (id: string) => void }) {
+function ProductPicker({ book, onPick, scanFor }: { book: Projection; onPick: (id: string) => void; scanFor?: "sale" | "stockin" }) {
   const t = useT(), { qty, lang } = useFmt();
   const [q, setQ] = useState(""), [adding, setAdding] = useState(false);
   const list = useMemo(() => {
@@ -69,12 +75,14 @@ function ProductPicker({ book, onPick }: { book: Projection; onPick: (id: string
     for (const e of book.events) if (e.data.k === "SALE") for (const l of e.data.lines) sold.set(l.productId, (sold.get(l.productId) ?? 0) + 1);
     ids.sort((a, b) => (sold.get(b) ?? 0) - (sold.get(a) ?? 0));
     const s = q.trim().toLowerCase();
-    return ids.map((id) => ({ id, p: book.products.get(id)! })).filter(({ p }) => !s || [p.name, p.nameHi ?? "", p.sku ?? "", ...p.aliases].some((x) => x.toLowerCase().includes(s))).slice(0, 40);
+    const code = cleanBarcode(s), byCode = code && /\d{6,}/.test(code) ? findByBarcode(book, code) : undefined; // a typed or wedge-scanned barcode number finds its item
+    return ids.map((id) => ({ id, p: book.products.get(id)! })).filter(({ id, p }) => !s || id === byCode || [p.name, p.nameHi ?? "", p.sku ?? "", ...p.aliases].some((x) => x.toLowerCase().includes(s))).slice(0, 40);
   }, [book, q]);
   if (adding) return <ProductForm onDone={(id) => { setAdding(false); onPick(id); }} />;
   return (
     <div className="grid gap-2">
       <SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search item", hi: "सामान खोजो", bn: "জিনিস খোঁজো" })} />
+      {scanFor && <Link href={`/scan?for=${scanFor}`} onClick={() => useTxn.getState().close()} className="btn btn-ghost"><Barcode size={22} />{t({ en: "Scan its barcode", hi: "बारकोड स्कैन करो", bn: "বারকোড স্ক্যান করো" })}</Link>}
       <div className="grid max-h-[46dvh] grid-cols-2 gap-2 overflow-y-auto">
         {list.map(({ id, p }) => {
           const left = book.stock.get(id)?.value ?? 0;
@@ -92,7 +100,7 @@ function ProductPicker({ book, onPick }: { book: Projection; onPick: (id: string
 }
 
 /** Quantity entry for one product: whole numbers for packets, kg/g or L/ml with a decimal for loose goods. */
-function QtyEntry({ product, onDone, initial }: { product: ProductData; onDone: (qtyBase: number) => void; initial?: number }) {
+export function QtyEntry({ product, onDone, initial }: { product: ProductData; onDone: (qtyBase: number) => void; initial?: number }) {
   const t = useT(), { lang, nd } = useFmt();
   const loose = product.baseUnit !== "pc";
   const [txt, setTxt] = useState(initial ? (loose ? String(initial / 1000) : String(initial)) : ""), [small, setSmall] = useState(false);
@@ -122,6 +130,31 @@ function Amount({ label, value, onChange, quick, max }: { label: string; value: 
       <div className="rounded-2xl border border-line bg-white p-3"><span className="num text-4xl font-bold">₹{value ? nd(value) : <span className="text-ink-3/50">0</span>}</span>{max !== undefined && p !== null && p > max && <span className="ml-2 text-sm font-semibold text-terracotta">&gt; {money(max)}</span>}</div>
       {quick && quick.length > 0 && <div className="flex flex-wrap gap-2">{quick.map((q) => <button key={q.label} type="button" onClick={() => onChange(q.value)} className="min-h-12 rounded-full border border-line bg-ivory-2 px-4 font-bold">{q.label}</button>)}</div>}
       <Keypad value={value} onChange={onChange} decimal />
+    </div>
+  );
+}
+
+/** The person says which packs really go out. Batches that may not be sold are shown, with the reason, but cannot be picked. */
+function BatchPicker({ book, line, onDone, onCancel }: { book: Projection; line: { productId: string; qtyBase: number; picks: BatchAlloc[]; fefo: { excluded: { batchId: string; reason: string }[] } }; onDone: (a: BatchAlloc[]) => void; onCancel: () => void }) {
+  const t = useT(), { qty, lang, nd } = useFmt(), bb = useBatches(), p = book.products.get(line.productId)!;
+  const [n, setN] = useState<Record<string, number>>(() => Object.fromEntries(line.picks.map((x) => [x.batchId, x.qty])));
+  const no = new Map(line.fefo.excluded.filter((e) => e.reason !== "RESERVED").map((e) => [e.batchId, e.reason])), list = (bb?.byProduct.get(line.productId) ?? []).filter((b) => b.qtyRemainingRaw > 0);
+  const sum = Object.values(n).reduce((a, x) => a + x, 0), left = line.qtyBase - sum, step = p.baseUnit === "pc" ? 1 : 100;
+  return (
+    <div className="grid gap-3">
+      <p className="text-lg font-semibold">{t({ en: `Which ${productName(p, lang)} packs are you giving?`, hi: `${productName(p, lang)} के कौन से पैकेट दे रहे हो?`, bn: `${productName(p, lang)}-এর কোন প্যাকেট দিচ্ছ?` })}</p>
+      {list.map((b) => { const max = Math.max(0, b.qtyRemainingRaw - Math.max(0, b.qtyReserved)), v = n[b.batchId] ?? 0, why = no.get(b.batchId), add = Math.min(step, left, max - v); return (
+        <div key={b.batchId} className={`grid gap-1 rounded-2xl border-2 p-3 ${why ? "border-terracotta/30 bg-terracotta/5" : v ? "border-verdigris bg-verdigris/10" : "border-line bg-white"}`}>
+          <p className="font-bold">{batchName(b, t, { lang, nd })}</p>
+          <div className="flex items-center gap-2"><span className="num flex-1 text-sm text-ink-3">{t({ en: `${qty(max, p)} here`, hi: `यहाँ ${qty(max, p)}`, bn: `এখানে ${qty(max, p)}` })}</span>
+            {why ? <span className="font-bold text-terracotta">{why === "EXPIRED" ? t({ en: "Date passed, cannot sell", hi: "तारीख़ निकली, नहीं बिकेगा", bn: "তারিখ পেরিয়েছে, বিক্রি নয়" }) : t({ en: "Cannot sell now", hi: "अभी नहीं बिक सकता", bn: "এখন বিক্রি নয়" })}</span> : <>
+              <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-ivory-2 disabled:opacity-35" disabled={v <= 0} aria-label={t({ en: "Fewer", hi: "कम", bn: "কম" })} onClick={() => setN({ ...n, [b.batchId]: Math.max(0, v - step) })}><Minus size={20} /></button>
+              <b className="num min-w-14 text-center">{qty(v, p)}</b>
+              <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-ivory-2 disabled:opacity-35" disabled={add <= 0} aria-label={t({ en: "More", hi: "ज़्यादा", bn: "বেশি" })} onClick={() => setN({ ...n, [b.batchId]: v + add })}><Plus size={20} /></button></>}</div>
+        </div>); })}
+      {left > 0 && <p role="status" className="font-semibold text-terracotta">{t({ en: `${qty(left, p)} still to choose`, hi: `${qty(left, p)} चुनना बाकी`, bn: `${qty(left, p)} বাছা বাকি` })}</p>}
+      <button type="button" className="btn btn-gold btn-xl" disabled={left !== 0} onClick={() => onDone(Object.entries(n).filter(([, q]) => q > 0).map(([batchId, q]) => ({ batchId, qty: q })))}>{t({ en: "Use these packs", hi: "यही पैकेट दो", bn: "এই প্যাকেট দাও" })}</button>
+      <button type="button" className="btn btn-ghost" onClick={onCancel}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button>
     </div>
   );
 }
@@ -161,7 +194,7 @@ export function TxnHost() {
 function ToastOk() { const ok = useTxn((s) => s.ok); return ok ? <div role="status" className="fixed inset-x-3 bottom-24 z-[90] mx-auto max-w-md rounded-2xl bg-verdigris px-4 py-3 text-center text-lg font-bold text-white shadow-2xl">{ok}</div> : null; }
 
 function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: string) => void }) {
-  const book = useBook(), t = useT(), role = useRole(), { money, qty, lang } = useFmt();
+  const book = useBook(), t = useT(), role = useRole(), { money, qty, lang, nd } = useFmt();
   const opId = useRef(uid()).current;
   const [customerId, setCustomerId] = useState(draft.customerId);
   const [lines, setLines] = useState<LineIn[]>(draft.lines ?? []);
@@ -174,6 +207,9 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
   const [picking, setPicking] = useState<"product" | "qty" | "customer" | "partial" | null>(null);
   const [qProd, setQProd] = useState<string | undefined>();
   const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const bb = useBatches();
+  const [batch, setBatch] = useState<BatchDraft | undefined>(), [batchOpen, setBatchOpen] = useState(false);
+  const [alloc, setAlloc] = useState<Record<string, BatchAlloc[]>>({}), [choosing, setChoosing] = useState<string | null>(null);
   if (!book) return null;
   const cust = customerId ? book.customers.get(customerId) : undefined;
   const dueNow = customerId ? book.due.get(customerId)?.value ?? 0 : 0;
@@ -182,6 +218,12 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
   const save = async (data: Parameters<typeof command>[0], msg: string) => {
     setBusy(true); setErr(null);
     try { await command(data, { opId }); done(msg); } catch (e) { setErr(saveMessage(e, t)); setBusy(false); }
+  };
+  /** the shop commands answer with a reason instead of saving something wrong */
+  const run = async (f: () => Promise<{ ok: true } | { ok: false; problem: Parameters<typeof problemText>[0] }>, msg: string) => {
+    setBusy(true); setErr(null);
+    try { const r = await f(); if (r.ok) { done(msg); return; } setErr(problemText(r.problem, t)); } catch (e) { setErr(saveMessage(e, t)); }
+    setBusy(false);
   };
   const saved = t({ en: "Saved on this phone", hi: "फ़ोन में सेव हो गया", bn: "ফোনে সেভ হয়েছে" });
   const name = (id: string) => productName(book.products.get(id), lang);
@@ -194,7 +236,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
     const paidP = paid === "full" ? total : paid === "none" ? 0 : paid ?? null;
     const built = paidP !== null && lines.length ? buildSale(book, { customerId, lines, paid: paidP }) : null;
     const upiPending = paidP !== null && paidP > 0 && via === "upi" && upiOk !== true;
-    if (picking === "product") return <ProductPicker book={book} onPick={(id) => { setQProd(id); setPicking("qty"); }} />;
+    if (picking === "product") return <ProductPicker book={book} scanFor="sale" onPick={(id) => { setQProd(id); setPicking("qty"); }} />;
     if (picking === "qty" && qProd) return <QtyEntry product={book.products.get(qProd)!} onDone={(q) => { setLines((l) => [...l, { productId: qProd, qtyBase: q }]); setPicking(null); setQProd(undefined); }} />;
     if (picking === "customer") return <CustomerPicker book={book} value={customerId} optional onPick={(id) => { setCustomerId(id); setPicking(null); }} />;
     if (picking === "partial") return <div className="grid gap-3"><Amount label={t({ en: "How much did he pay now?", hi: "अभी कितना दिया?", bn: "এখন কত দিল?" })} value={typeof paid === "number" ? String(paid / 100) : ""} onChange={(v) => { const p = v ? parseRupees(v) : 0; setPaid(p ?? 0); }} max={total} />
@@ -244,6 +286,25 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
     // confirm
     if (!built || typeof built === "string") return <div className="grid gap-3"><p className="font-semibold text-terracotta">{t({ en: "Something is missing in this bill.", hi: "इस बिल में कुछ कम है।", bn: "এই বিলে কিছু বাকি আছে।" })}</p><button className="btn btn-ghost" onClick={() => setStep("a")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button></div>;
     if (upiPending) return <div className="grid gap-3"><UpiCheck ok={upiOk} onAnswer={setUpiOk} /><button className="btn btn-ghost" onClick={() => setStep("b")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button></div>;
+    // which packs leave the shelf: nearest date first, shown before saving, and only batches that may be sold
+    const plan = shopCommands().previewSale(built.data.lines), rows = plan.ok ? plan.lines.map((l) => {
+      const offer = l.fefo.suggested, own = alloc[l.productId], sum = own?.reduce((a, x) => a + x.qty, 0) ?? 0;
+      return { ...l, picks: own && sum === l.qtyBase ? own : offer.map((x) => ({ batchId: x.batchId, qty: x.qty })), chosen: !!own && sum === l.qtyBase };
+    }) : [];
+    const short = rows.filter((l) => l.tracked && l.fefo.uncovered > 0);
+    if (short.length) return (
+      <div className="grid gap-3">
+        {short.map((l) => { const p = book.products.get(l.productId)!, stop = l.fefo.excluded.filter((e) => e.reason !== "RESERVED"), gone = stop.filter((e) => e.reason === "EXPIRED").reduce((a, e) => a + e.qty, 0), held = stop.filter((e) => e.reason !== "EXPIRED").reduce((a, e) => a + e.qty, 0); return (
+          <div key={l.productId} role="alert" className="grid gap-1 rounded-2xl border-2 border-terracotta/40 bg-terracotta/5 p-4">
+            <p className="text-lg font-bold">{t({ en: `Only ${qty(l.qtyBase - l.fefo.uncovered, p)} of ${name(l.productId)} can be sold`, hi: `${name(l.productId)} सिर्फ़ ${qty(l.qtyBase - l.fefo.uncovered, p)} बिक सकता है`, bn: `${name(l.productId)} মাত্র ${qty(l.qtyBase - l.fefo.uncovered, p)} বিক্রি করা যাবে` })}</p>
+            {gone > 0 && <p className="font-semibold text-terracotta">{t({ en: `${qty(gone, p)} is past its date. Take it off the shelf.`, hi: `${qty(gone, p)} की तारीख़ निकल गई है। शेल्फ़ से हटाओ।`, bn: `${qty(gone, p)}-এর তারিখ পেরিয়েছে। তাক থেকে সরাও।` })}</p>}
+            {held > 0 && <p className="font-semibold">{t({ en: `${qty(held, p)} is on hold or its date is not settled.`, hi: `${qty(held, p)} रोका हुआ है या तारीख़ तय नहीं है।`, bn: `${qty(held, p)} আটকানো বা তারিখ ঠিক হয়নি।` })}</p>}
+            <p className="text-sm">{t({ en: "Make the bill smaller. If more is on the shelf than the book says, count this item in Stock first.", hi: "बिल छोटा करो। शेल्फ़ पर बही से ज़्यादा है तो पहले “माल” में यह सामान गिनो।", bn: "বিল ছোট করো। তাকে খাতার চেয়ে বেশি থাকলে আগে “মাল”-এ এই জিনিস গোনো।" })}</p>
+          </div>); })}
+        <button className="btn btn-gold btn-xl" onClick={() => setStep("a")}>{t({ en: "Change the bill", hi: "बिल बदलो", bn: "বিল বদলাও" })}</button>
+      </div>);
+    const picking1 = choosing ? rows.find((l) => l.productId === choosing) : undefined;
+    if (picking1) return <BatchPicker book={book} line={picking1} onDone={(a) => { setAlloc((s) => ({ ...s, [picking1.productId]: a })); setChoosing(null); }} onCancel={() => setChoosing(null)} />;
     const d = { ...built.data, pay: payOf(built.data.paidPaise, via) }, ch = dueAfter(book, customerId, built.creditPaise), vl = viaLabel(via, t);
     const items = d.lines.map((l) => `${qtyOf(l.productId, l.qtyBase)} ${name(l.productId)}`).join(", ");
     const say = t({
@@ -252,9 +313,16 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
       bn: `${cust ? cust.name + "-কে " : ""}${items} বিক্রি। মোট ${money(d.totalPaise)}। ${built.creditPaise === 0 ? `পুরো টাকা ${vl}-এ পেয়েছি।` : d.paidPaise > 0 ? `${money(d.paidPaise)} ${vl}-এ পেয়েছি, ${money(built.creditPaise)} বাকি।` : `পুরো ${money(built.creditPaise)} বাকি।`} ঠিক আছে?`,
     });
     return (
-      <ReadBack say={say} busy={busy} error={err} onNo={() => setStep("b")} onYes={() => save(d, saved)}>
+      <ReadBack say={say} busy={busy} error={err} onNo={() => setStep("b")} onYes={() => run(() => shopCommands().completeSale({ saleId: opId, customerId, paid: d.paidPaise, pay: d.totalPaise > 0 ? d.pay : undefined, allowUnbatched: rows.some((l) => l.picks.some((x) => isUnbatched(x.batchId))),
+        lines: rows.map((l) => ({ productId: l.productId, qtyBase: l.qtyBase, alloc: l.tracked ? l.picks.filter((x) => !isUnbatched(x.batchId)) : undefined })) }), saved)}>
         <div className="grid gap-1 rounded-2xl border border-line bg-white p-3 text-base">
           {d.lines.map((l) => <div key={l.productId} className="flex justify-between gap-2"><span>{name(l.productId)} × {qtyOf(l.productId, l.qtyBase)}</span><span className="num">{money(l.linePaise)}</span></div>)}
+          {rows.filter((l) => l.tracked).map((l) => (
+            <div key={`b${l.productId}`} className="mt-1 grid gap-1 border-t border-line pt-2" data-batches={l.productId}>
+              <p className="flex items-center gap-2 text-sm font-bold text-ink-2"><Layers size={16} />{l.chosen ? t({ en: `${name(l.productId)}: you chose these packs`, hi: `${name(l.productId)}: आपने ये पैकेट चुने`, bn: `${name(l.productId)}: আপনি এই প্যাকেট বেছেছেন` }) : t({ en: `${name(l.productId)}: give these packs first`, hi: `${name(l.productId)}: पहले ये पैकेट दो`, bn: `${name(l.productId)}: আগে এই প্যাকেট দাও` })}</p>
+              {l.picks.map((x) => { const b = bb?.batches.get(x.batchId); return <p key={x.batchId} className="flex justify-between gap-2 text-sm"><span className="min-w-0">{b ? batchName(b, t, { lang, nd }) : "?"}</span><b className="num shrink-0">{qtyOf(l.productId, x.qty)}</b></p>; })}
+              {(bb?.byProduct.get(l.productId) ?? []).filter((b) => b.qtyRemainingRaw > 0).length > 1 && <button type="button" className="btn btn-ghost !min-h-12" onClick={() => setChoosing(l.productId)}>{t({ en: "Giving other packs", hi: "दूसरे पैकेट दे रहे हैं", bn: "অন্য প্যাকেট দিচ্ছি" })}</button>}
+            </div>))}
           {ch && built.creditPaise > 0 && <div className="mt-1 flex justify-between border-t border-line pt-2 font-bold"><span>{cust?.name} {t({ en: "owes", hi: "का बाकी", bn: "-এর বাকি" })}</span><span className="num">{money(ch.before)} → {money(ch.after)}</span></div>}
           {disputed && <p className="mt-1 text-sm font-semibold text-terracotta">{t({ en: "This customer's balance is under review by the owner.", hi: "इस ग्राहक का हिसाब मालिक की जाँच में है।", bn: "এই গ্রাহকের হিসাব মালিক যাচাই করছে।" })}</p>}
           {d.pay.method === "upi" && <p className="mt-1 text-sm font-semibold">{t({ en: "UPI is recorded on your word. The bank has not confirmed it.", hi: "UPI आपके कहने पर लिखा जा रहा है। बैंक ने पुष्टि नहीं की है।", bn: "UPI আপনার কথায় লেখা হচ্ছে। ব্যাংক নিশ্চিত করেনি।" })}</p>}
@@ -266,17 +334,28 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
   // ---------- STOCK IN ----------
   if (kind === "stockin") {
     const p = productId ? book.products.get(productId) : undefined;
-    if (!p) return <ProductPicker book={book} onPick={(id) => setProductId(id)} />;
+    if (!p) return <ProductPicker book={book} scanFor="stockin" onPick={(id) => setProductId(id)} />;
     if (!qtyBase) return <QtyEntry product={p} onDone={setQtyBase} />;
+    // an item with dates (or with batches already) is asked for its batch; for the rest it is one tap away on the last step
+    const dated = p.expiryTracked || (bb?.byProduct.get(p.productId) ?? []).some((b) => !b.unbatched);
+    if (batchOpen || (dated && !batch)) return <BatchForm product={p} value={batch} onDone={(b) => { setBatch(b); setBatchOpen(false); }} onSkip={() => { setBatch({ mode: "none" }); setBatchOpen(false); }} />;
     if (step === "a" && role === "owner") return (
       <div className="grid gap-3"><Amount label={t({ en: "What did you pay for all of it? ₹ (only you see this; skip if unsure)", hi: "सबका कुल कितना दिया? ₹ (सिर्फ़ आप देखेंगे; पता न हो तो छोड़ दो)", bn: "সব মিলিয়ে কত দিলে? ₹ (শুধু আপনি দেখবেন)" })} value={cost} onChange={setCost} />
         <button className="btn btn-gold btn-xl" onClick={() => setStep("c")}>{cost ? t({ en: "Next", hi: "आगे", bn: "পরে" }) : t({ en: "Skip", hi: "छोड़ो", bn: "বাদ দাও" })}<ArrowRight size={24} /></button></div>
     );
     const costP = cost ? parseRupees(cost) ?? undefined : undefined;
-    const data = buildStockIn(book, p.productId, qtyBase, costP);
+    const given = batch ?? { mode: "none" as const };
     const before = book.stock.get(p.productId)?.value ?? 0;
     const say = t({ en: `${qty(qtyBase, p)} of ${name(p.productId)} arrived. Stock goes from ${qty(before, p)} to ${qty(before + qtyBase, p)}. Is this right?`, hi: `${name(p.productId)} ${qty(qtyBase, p)} आया। माल ${qty(before, p)} से ${qty(before + qtyBase, p)} हो जाएगा। सही है?`, bn: `${name(p.productId)} ${qty(qtyBase, p)} এসেছে। মাল ${qty(before, p)} থেকে ${qty(before + qtyBase, p)} হবে। ঠিক আছে?` });
-    return <ReadBack say={say} busy={busy} error={err} onNo={() => { setQtyBase(undefined); setStep("a"); }} onYes={() => typeof data !== "string" && save(data, saved)} />;
+    return (
+      <ReadBack say={say} busy={busy} error={err} onNo={() => { setQtyBase(undefined); setStep("a"); }} onYes={() => run(() => shopCommands().receive({ draftId: opId, productId: p.productId, qtyBase, costPaise: role === "owner" ? costP : undefined, batch: batchInput(given) }), saved)}>
+        <div className="grid gap-2 rounded-2xl border border-line bg-white p-3">
+          <p className="flex items-center gap-2"><CalendarDays size={20} className="shrink-0 text-gold-deep" /><span className="min-w-0"><span className="block text-sm text-ink-3">{t({ en: "Batch and date", hi: "बैच और तारीख़", bn: "ব্যাচ ও তারিখ" })}</span><b>{batchWords(given, bb?.batches, t, { lang, nd })}</b></span></p>
+          <button type="button" className="btn btn-ghost !min-h-12" onClick={() => setBatchOpen(true)}>{given.mode === "none" ? t({ en: "Write batch and date", hi: "बैच और तारीख़ लिखो", bn: "ব্যাচ ও তারিখ লেখো" }) : t({ en: "Change batch", hi: "बैच बदलो", bn: "ব্যাচ বদলাও" })}</button>
+          {costP !== undefined && <p className="flex justify-between border-t border-line pt-2"><span className="text-ink-3">{t({ en: "You paid (only you see this)", hi: "आपने दिया (सिर्फ़ आप देखेंगे)", bn: "আপনি দিয়েছেন (শুধু আপনি দেখবেন)" })}</span><b className="num">{money(costP)}</b></p>}
+        </div>
+      </ReadBack>
+    );
   }
 
   // ---------- CREDIT / PAYMENT ----------

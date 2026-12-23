@@ -7,6 +7,7 @@ import { useEffect, useMemo } from "react";
 import { Reveal } from "@/components/motion";
 import { Band, useWide } from "@/components/tarazu/Hero";
 import { Banknote, BookUser, ChevronRight, PackagePlus, ShoppingBag } from "lucide-react";
+import { isMac } from "@/components/tarazu/isMac";
 import { useT } from "@/lib/i18n";
 import { useShop } from "@/core/ledger/client";
 import { describe } from "@/core/ledger/describe";
@@ -14,7 +15,7 @@ import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 
-const DeskHome = dynamic(() => import("@/components/desk/Home"), { ssr: false, loading: () => null });
+const HomeMac = dynamic(() => import("@/components/desk/Home"), { ssr: false, loading: () => null }), HomeWin = dynamic(() => import("@/components/deskwin/Home"), { ssr: false, loading: () => null });
 
 export default function Counter() {
   const wide = useWide();
@@ -23,12 +24,12 @@ export default function Counter() {
   const day = useMemo(() => { // same rule as the Report page: today's sales that still stand
     if (!book) return null;
     const d = new Date(); d.setHours(0, 0, 0, 0);
-    let paise = 0, cash = 0, bills = 0;
-    for (const e of book.events) if (e.data.k === "SALE" && e.at >= d.getTime() && book.status.get(e.id) === "applied") { paise += e.data.totalPaise; cash += e.data.paidPaise; bills++; }
-    return { paise, cash, bills };
+    let paise = 0, cash = 0, upi = 0, udhaar = 0, bills = 0; // UPI is not cash: it is counted on its own
+    for (const e of book.events) if (e.data.k === "SALE" && e.at >= d.getTime() && book.status.get(e.id) === "applied") { paise += e.data.totalPaise; if (e.data.pay?.method === "upi") upi += e.data.paidPaise; else cash += e.data.paidPaise; udhaar += e.data.totalPaise - e.data.paidPaise; bills++; }
+    return { paise, cash, upi, udhaar, bills };
   }, [book]);
   if (!book || !day) return null;
-  if (wide) return <DeskHome />; // computers get the wide first screen
+  if (wide) return isMac() ? <HomeMac /> : <HomeWin />; // computers get the wide first screen
   const A: { kind: TxnKind; icon: typeof Banknote; en: string; hi: string; bn: string }[] = [
     { kind: "sale", icon: ShoppingBag, en: "Sale", hi: "बेचा", bn: "বিক্রি" },
     { kind: "stockin", icon: PackagePlus, en: "Stock in", hi: "माल आया", bn: "মাল এলো" },
@@ -49,8 +50,8 @@ export default function Counter() {
   return (
     <div className="tz-counter mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
       <Band tone="counter" title={t({ en: "Sold today", hi: "आज की बिक्री", bn: "আজকের বিক্রি" })} big={money(day.paise)}
-        sub={t({ en: `${n} ${day.bills === 1 ? "sale" : "sales"}, ${money(day.cash)} in cash`, hi: `${n} बिक्री, ${money(day.cash)} नकद`, bn: `${n}টি বিক্রি, ${money(day.cash)} নগদ` })}
-        facts={[{ label: t({ en: "In cash", hi: "नकद", bn: "নগদ" }), value: money(day.cash) }, { label: t({ en: "On udhaar", hi: "उधार पर", bn: "বাকিতে" }), value: money(day.paise - day.cash) }, { label: t({ en: "Sales", hi: "बिक्री", bn: "বিক্রি" }), value: n }]}
+        sub={t({ en: `${n} ${day.bills === 1 ? "sale" : "sales"}, ${money(day.cash)} in cash${day.upi ? `, ${money(day.upi)} by UPI` : ""}`, hi: `${n} बिक्री, ${money(day.cash)} नकद${day.upi ? `, ${money(day.upi)} UPI` : ""}`, bn: `${n}টি বিক্রি, ${money(day.cash)} নগদ${day.upi ? `, ${money(day.upi)} UPI` : ""}` })}
+        facts={[{ label: t({ en: "In cash", hi: "नकद", bn: "নগদ" }), value: money(day.cash) }, { label: t({ en: "On udhaar", hi: "उधार पर", bn: "বাকিতে" }), value: money(day.udhaar) }, { label: t({ en: "Sales", hi: "बिक्री", bn: "বিক্রি" }), value: n }]}
         mini={t({ en: `${money(day.paise)} today`, hi: `आज ${money(day.paise)}`, bn: `আজ ${money(day.paise)}` })} />
       <WhatChanged />
       <div className="tz-tiles grid grid-cols-2 gap-3 lg:grid-cols-4">

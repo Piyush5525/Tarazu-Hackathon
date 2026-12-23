@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CheckCircle2, Scale, ShieldAlert } from "lucide-react";
+import { CalendarX2, CheckCircle2, ChevronRight, Scale, ShieldAlert } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { command } from "@/core/ledger/client";
 import { describe } from "@/core/ledger/describe";
@@ -12,20 +12,23 @@ import type { Conflict, Projection } from "@/core/ledger/project";
 import { Field, inputCls, Keypad, ReadBack, Sheet } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
 import { useStore } from "@/lib/store";
-import { PageHero, Reveal, StageChip } from "@/components/motion";
+import Link from "next/link";
+import { PageHero } from "@/components/motion";
+import { useBatchConflicts } from "@/lib/shop";
 
 const nameOf = (book: Projection, entity: string, lang: "en" | "hi" | "bn") =>
   entity.startsWith("stock:") ? productName(book.products.get(entity.slice(6)), lang) : entity.startsWith("due:") ? book.customers.get(entity.slice(4))?.name ?? "?" : entity;
 
 export default function Review() {
-  const t = useT(), book = useBook(), role = useRole(), lang = useStore((s) => s.lang), [pick, setPick] = useState<Conflict | null>(null), [past, setPast] = useState(false);
+  const t = useT(), book = useBook(), role = useRole(), lang = useStore((s) => s.lang), [pick, setPick] = useState<Conflict | null>(null), [past, setPast] = useState(false), lots = useBatchConflicts();
   if (!book) return null;
   const open = book.conflicts.filter((c) => c.open), done = book.conflicts.filter((c) => !c.open && (c.proposals.length || c.resolution));
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
       <PageHero kind="conflict" title={t({ en: "Needs a decision", hi: "फ़ैसला चाहिए", bn: "সিদ্ধান্ত দরকার" })} sub={t({ en: "Both sides are kept until the owner chooses", hi: "मालिक के चुनने तक दोनों रखे हैं", bn: "মালিক বেছে নেওয়া পর্যন্ত দুটোই রাখা আছে" })} />
       {role !== "owner" && <p className="rounded-2xl bg-ivory-2 p-3 font-semibold">{t({ en: "Only the owner can decide these. Nothing is lost: every entry is kept.", hi: "इन पर सिर्फ़ मालिक फ़ैसला करेगा। कुछ खोया नहीं: हर एंट्री रखी है।", bn: "এগুলো শুধু মালিক ঠিক করবে। কিছু হারায়নি।" })}</p>}
-      {open.length === 0 && <div className="card flex items-center gap-3 p-5"><CheckCircle2 size={36} className="text-verdigris" /><p className="text-xl font-semibold">{t({ en: "Nothing to review. Both phones agree.", hi: "जाँचने को कुछ नहीं। दोनों फ़ोन एक जैसे हैं।", bn: "যাচাই করার কিছু নেই।" })}</p></div>}
+      {lots > 0 && <Link href="/stock/batches?show=disputed" className="card flex min-h-[72px] items-center gap-3 p-4"><CalendarX2 size={26} className="shrink-0 text-terracotta" /><b className="flex-1 text-lg">{t({ en: `${lots} batch ${lots === 1 ? "entry does" : "entries do"} not agree`, hi: `${lots} बैच एंट्री में फ़र्क है`, bn: `${lots}টি ব্যাচ এন্ট্রি মেলে না` })}</b><ChevronRight size={22} className="shrink-0" /></Link>}
+      {open.length === 0 && lots === 0 && <div className="card flex items-center gap-3 p-5"><CheckCircle2 size={36} className="text-verdigris" /><p className="text-xl font-semibold">{t({ en: "Nothing to review. Both phones agree.", hi: "जाँचने को कुछ नहीं। दोनों फ़ोन एक जैसे हैं।", bn: "যাচাই করার কিছু নেই।" })}</p></div>}
       {open.map((c) => <Card key={c.id} c={c} book={book} owner={role === "owner"} onDecide={() => setPick(c)} />)}
       {done.length > 0 && <button className="btn btn-ghost" onClick={() => setPast(!past)}>{t({ en: `Decided earlier (${done.length})`, hi: `पहले तय हुए (${done.length})`, bn: `আগে ঠিক হয়েছে (${done.length})` })}</button>}
       {past && done.map((c) => <Card key={c.id} c={c} book={book} owner={false} onDecide={() => {}} />)}

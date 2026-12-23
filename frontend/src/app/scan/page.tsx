@@ -2,7 +2,7 @@
 // Barcode screen: each scan adds the item to a list, then the usual sale or stock steps save it. A new barcode is linked to its item once.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Minus, Package, PackagePlus, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, Minus, Package, PackagePlus, Plus } from "lucide-react";
 import { create } from "zustand";
 import { ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
 import { ProductForm, saveMessage } from "@/components/retail/forms";
@@ -11,7 +11,8 @@ import { useT } from "@/lib/i18n";
 import { command, getCore, useShop } from "@/core/ledger/client";
 import { cleanBarcode, findByBarcode } from "@/core/ledger/barcode";
 import type { PublicProduct } from "@/core/shop/catalogue";
-import { buildStockIn } from "@/core/ledger/commands";
+import { BatchForm, batchInput, batchWords, type BatchDraft } from "@/components/retail/batch";
+import { problemText, shopCommands, useBatches } from "@/lib/shop";
 import { uid } from "@/core/ledger/device";
 import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
@@ -47,7 +48,12 @@ export default function Scan() {
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null), opId = useRef(uid()), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => { if (phase === "unpaired") router.replace("/"); }, [phase, router]);
-  useEffect(() => { load(); return () => clearTimeout(timer.current); }, []);
+  const bb = useBatches(), [batches, setBatches] = useState<Record<string, BatchDraft>>({}), [writing, setWriting] = useState<string | null>(null);
+  useEffect(() => {
+    load(); const want = new URLSearchParams(location.search).get("for"); // opened from a Sale or Stock-in sheet
+    if (want === "sale" || want === "stockin") useCart.setState({ mode: want });
+    return () => clearTimeout(timer.current);
+  }, []);
   // the sale opened from here was saved: start a new list. Closed without saving: keep it.
   useEffect(() => { if (!sent || cur) return; useCart.setState(ok ? { lines: [], sent: false } : { sent: false }); }, [sent, cur, ok]);
 
@@ -70,6 +76,7 @@ export default function Scan() {
   // an unknown code: look it up in the public product list on this phone (a suggestion only; the person decides)
   const [pub, setPub] = useState<{ code: string; p: PublicProduct | null } | null>(null);
   useEffect(() => { if (!fresh) return; let live = true; setPub(null); import("@/lib/catalogue").then((m) => m.publicMatch(fresh)).then((p) => { if (live) setPub({ code: fresh, p }); }).catch(() => live && setPub({ code: fresh, p: null })); return () => { live = false; }; }, [fresh]);
+  const dated = (r: { productId: string; p: ProductData }) => r.p.expiryTracked || (bb?.byProduct.get(r.productId) ?? []).some((b) => !b.unbatched);
   const closeHand = useCallback(() => { setHand(false); setQ(""); }, []), closeMaking = useCallback(() => setMaking(false), []), closeCheck = useCallback(() => setCheck(false), []);
   const items = useMemo(() => {
     if (!book) return [];
@@ -90,14 +97,16 @@ export default function Scan() {
   const rows = lines.filter((l) => book.products.has(l.productId)).map((l) => ({ ...l, p: book.products.get(l.productId)! }));
   const total = rows.reduce((a, r) => a + lineTotal(r.qtyBase, r.p.ratePaise, r.p.rateBase), 0), count = rows.length, sale = mode === "sale";
   const next = () => {
-    if (!sale) { setErr(null); setCheck(true); return; }
-    useTxn.setState({ ok: null }); open("sale", { lines: rows.map((r) => ({ productId: r.productId, qtyBase: r.qtyBase })) }); useCart.setState({ sent: true });
+    useTxn.setState({ ok: null });
+    if (!sale && rows.length === 1) { open("stockin", { productId: rows[0].productId, qtyBase: rows[0].qtyBase }); useCart.setState({ sent: true }); return; } // one item: the usual sheet, with its cost and batch
+    if (!sale) { setErr(null); setBatches({}); setWriting(null); setCheck(true); return; } open("sale", { lines: rows.map((r) => ({ productId: r.productId, qtyBase: r.qtyBase })) }); useCart.setState({ sent: true });
   };
   const list = rows.map((r) => `${qty(r.qtyBase, r.p)} ${productName(r.p, lang)}`).join(", ");
   const saveStock = async () => {
     setBusy(true); setErr(null);
     try {
-      for (const r of rows) { const d = buildStockIn(book, r.productId, r.qtyBase); if (typeof d === "string") throw new Error(d); await command(d, { opId: `${opId.current}-${r.productId.slice(-20)}` }); }
+      // one receipt per item, each with its batch in the same entry; the same ids on a retry, so nothing is added twice
+      for (const [i, r] of rows.entries()) { const x = await shopCommands().receive({ draftId: `${opId.current}-${i}`, productId: r.productId, qtyBase: r.qtyBase, batch: batchInput(batches[r.productId] ?? { mode: "none" }) }); if (!x.ok) { setErr(problemText(x.problem, t)); setBusy(false); return; } }
       opId.current = uid(); useCart.setState({ lines: [] }); setCheck(false); flash(t({ en: "Stock added", hi: "माल जुड़ गया", bn: "মাল যোগ হয়েছে" }));
     } catch (e) { setErr(saveMessage(e, t)); }
     setBusy(false);
@@ -163,7 +172,13 @@ export default function Scan() {
         {making && <ProductForm initialName={pub?.code === fresh && pub.p ? [pub.p.brand, pub.p.name].filter(Boolean).join(" ").slice(0, 80) : undefined} onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
       </Sheet>
       <Sheet open={check} onClose={closeCheck} title={t({ en: "Stock in", hi: "माल आया", bn: "মাল এলো" })}>
-        <ReadBack say={t({ en: `Add to stock: ${list}. Is this right?`, hi: `माल में जोड़ना है: ${list}। सही है?`, bn: `মালে যোগ হবে: ${list}। ঠিক আছে?` })} onYes={saveStock} onNo={() => setCheck(false)} busy={busy} error={err} />
+        {(() => {
+          const ask = rows.find((r) => r.productId === writing) ?? rows.find((r) => dated(r) && !batches[r.productId]); // items with dates are asked one by one
+          if (ask) return <div className="grid gap-3"><p className="text-lg font-bold">{qty(ask.qtyBase, ask.p)} {productName(ask.p, lang)}</p><BatchForm key={ask.productId} product={ask.p} value={batches[ask.productId]} onDone={(b) => { setBatches((s) => ({ ...s, [ask.productId]: b })); setWriting(null); }} onSkip={() => { setBatches((s) => ({ ...s, [ask.productId]: { mode: "none" } })); setWriting(null); }} /></div>;
+          return <ReadBack say={t({ en: `Add to stock: ${list}. Is this right?`, hi: `माल में जोड़ना है: ${list}। सही है?`, bn: `মালে যোগ হবে: ${list}। ঠিক আছে?` })} onYes={saveStock} onNo={() => setCheck(false)} busy={busy} error={err}>
+            {rows.map((r) => <button key={r.productId} type="button" disabled={busy} onClick={() => setWriting(r.productId)} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 text-left"><CalendarDays size={20} className="shrink-0 text-gold-deep" /><span className="min-w-0 flex-1"><b className="block truncate">{productName(r.p, lang)}</b><span className="block text-sm text-ink-3">{batchWords(batches[r.productId] ?? { mode: "none" }, bb?.batches, t, { lang, nd })}</span></span><ChevronRight size={20} className="shrink-0" /></button>)}
+          </ReadBack>;
+        })()}
       </Sheet>
     </div>
   );
