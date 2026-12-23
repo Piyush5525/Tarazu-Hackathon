@@ -117,6 +117,21 @@ describe("voice packs on the phone: list, install, resume, verify, delete", () =
     await expect(r.host.load("hi")).rejects.toMatchObject({ code: "model_corrupt" });
     expect(r.fo.calls.create).toBe(0);
   });
+  it.each(["ort-wasm-simd-threaded.wasm", "vocab.json", "contract.json"])("a damaged %s (same size) is refused at load; the model is never opened", async (file) => {
+    const r = rig(); await r.host.list(BASE); await r.host.install(r.m.id, r.m.packVersion, () => {});
+    const k = [...r.storage.files.keys()].find((x) => x.endsWith("/" + file))!; const b = r.storage.files.get(k)!; b[b.length - 2] ^= 1;
+    await expect(r.host.load("hi")).rejects.toMatchObject({ code: "model_corrupt" });
+    expect(r.fo.calls.create).toBe(0);
+  });
+  it("loading reads each pack file once (its hash is checked on those same bytes), not a second time for a separate check", async () => {
+    const r = rig(); await r.host.list(BASE); await r.host.install(r.m.id, r.m.packVersion, () => {});
+    const reads: Record<string, number> = {}, orig = r.storage.read.bind(r.storage);
+    r.storage.read = async (p: string, s: number, e: number) => { const f = p.split("/").pop()!; reads[f] = (reads[f] ?? 0) + (e - s); return orig(p, s, e); };
+    await r.host.load("hi");
+    const size = (f: string) => r.m.files.find((x) => x.path === f)!.bytes;
+    for (const f of ["model.onnx", "ort-wasm-simd-threaded.wasm", "vocab.json", "contract.json"]) expect(reads[f], f).toBe(size(f));
+    expect(r.fo.calls.create).toBe(1);
+  });
   it("delete removes the files and frees the model; the language is then unavailable and typing still works", async () => {
     const r = rig(); await r.host.list(BASE); await r.host.install(r.m.id, r.m.packVersion, () => {}); await r.host.load("hi");
     await r.host.remove(r.m.id, r.m.packVersion);

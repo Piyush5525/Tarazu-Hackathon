@@ -2,7 +2,8 @@
 // Voice settings: offline language packs for speaking to Tara. Nothing installs by itself; each pack shows its size first, downloads only
 // when the person presses Install (resumable, every file checked), and can be checked or deleted. Typing always works without any pack.
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, HardDrive, Mic, MicOff, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { Activity, CheckCircle2, Download, FileText, HardDrive, Mic, MicOff, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cancelInstall, installPack, refreshPacks, removePack, useVoice, verifyPack, voiceSupported } from "@/lib/speech";
 import type { PackView } from "@/ai/speech/browser/protocol";
@@ -16,7 +17,7 @@ export function errorText(t: ReturnType<typeof useT>, code: string): string {
     case "license_not_reviewed": return t({ en: "This voice pack cannot be installed yet: its licence has not been checked by the shop owner. Please type to Tara.", hi: "यह वॉइस पैक अभी नहीं लग सकता: इसका लाइसेंस दुकान मालिक ने नहीं जाँचा है। कृपया Tara को लिखो।", bn: "এই ভয়েস প্যাক এখনো বসানো যাবে না: এর লাইসেন্স দোকানের মালিক দেখেননি। দয়া করে Tara-কে লেখো।" });
     case "storage_full": return t({ en: "Not enough space on this phone. Free some space and try again; the part already downloaded is kept.", hi: "फ़ोन में जगह कम है। थोड़ी जगह खाली करके फिर कोशिश करो; जितना आ चुका है वह रखा है।", bn: "ফোনে জায়গা কম। একটু জায়গা খালি করে আবার চেষ্টা করো; যতটা নামানো হয়েছে তা রাখা আছে।" });
     case "network_unavailable": case "download_interrupted": return t({ en: "The download stopped (no connection to the shop computer). Press Install again to continue from where it stopped.", hi: "डाउनलोड रुक गया (दुकान के कंप्यूटर से जुड़ाव नहीं)। जहाँ रुका वहीं से आगे के लिए फिर लगाओ दबाओ।", bn: "ডাউনলোড থেমে গেছে (দোকানের কম্পিউটারের সাথে সংযোগ নেই)। যেখানে থেমেছে সেখান থেকে চালাতে আবার বসাও চাপো।" });
-    case "model_corrupt": return t({ en: "A file of this voice pack is damaged and was thrown away. Delete it and install again.", hi: "इस वॉइस पैक की एक फ़ाइल खराब है, उसे हटा दिया। पैक हटाकर फिर लगाओ।", bn: "এই ভয়েস প্যাকের একটা ফাইল নষ্ট, সেটা ফেলে দেওয়া হয়েছে। মুছে আবার বসাও।" });
+    case "model_corrupt": return t({ en: "A file of this voice pack is damaged or missing. Delete the pack and install it again (More, Phones, Voice). You can type meanwhile.", hi: "इस वॉइस पैक की एक फ़ाइल खराब है या नहीं है। पैक हटाकर फिर लगाओ (और, फ़ोन, आवाज़)। तब तक लिख सकते हो।", bn: "এই ভয়েস প্যাকের একটা ফাইল নষ্ট বা নেই। প্যাক মুছে আবার বসাও (আরও, ফোন, কণ্ঠ)। ততক্ষণ লিখতে পারো।" });
     case "model_missing": return t({ en: "This voice pack is not on the shop computer any more.", hi: "यह वॉइस पैक अब दुकान के कंप्यूटर पर नहीं है।", bn: "এই ভয়েস প্যাক আর দোকানের কম্পিউটারে নেই।" });
     case "low_memory": return t({ en: "This phone does not have enough free memory for the voice model. Close other apps and try again, or type.", hi: "इस फ़ोन में आवाज़ मॉडल के लिए खाली मेमोरी कम है। दूसरे ऐप बंद करके फिर कोशिश करो, या लिखो।", bn: "এই ফোনে ভয়েস মডেলের জন্য যথেষ্ট খালি মেমরি নেই। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করো, বা লেখো।" });
     case "cancelled": return t({ en: "Stopped. The part already downloaded is kept.", hi: "रोक दिया। जितना आ चुका है वह रखा है।", bn: "থামানো হয়েছে। যতটা নামানো হয়েছে তা রাখা আছে।" });
@@ -35,6 +36,8 @@ export default function VoicePacks() {
       <p className="text-ink-2">{intro}</p>
       <Speak text={intro} className="justify-self-start" />
       {ok === false && <p className="text-ink-2">{t({ en: "This browser cannot run the offline voice engine. Please type to Tara.", hi: "यह ब्राउज़र ऑफ़लाइन आवाज़ नहीं चला सकता। कृपया Tara को लिखो।", bn: "এই ব্রাউজার অফলাইন কণ্ঠ চালাতে পারে না। দয়া করে Tara-কে লেখো।" })}</p>}
+      {/* a list kept from the last visit is still shown when the shop computer is out of reach, so say so: Install would not work now */}
+      {ok && v.listed && !v.serverReachable && v.packs.length > 0 && <p className="text-ink-2">{t({ en: "Cannot reach the shop computer right now. Voice packs already on this phone still work; to install one, connect to the shop Wi-Fi and press Refresh.", hi: "अभी दुकान का कंप्यूटर नहीं मिल रहा। जो वॉइस पैक फ़ोन पर हैं वे चलते रहेंगे; नया लगाने के लिए दुकान के वाई-फ़ाई से जुड़कर ताज़ा करो दबाओ।", bn: "এখন দোকানের কম্পিউটার পাওয়া যাচ্ছে না। ফোনে থাকা ভয়েস প্যাক চলতে থাকবে; নতুন বসাতে দোকানের ওয়াই-ফাইয়ে যুক্ত হয়ে রিফ্রেশ চাপো।" })}</p>}
       {ok && v.listed && !v.packs.length && <p className="text-ink-2">{v.serverReachable ? t({ en: "The shop computer has no voice packs to offer yet.", hi: "दुकान के कंप्यूटर पर अभी कोई वॉइस पैक नहीं है।", bn: "দোকানের কম্পিউটারে এখনো কোনো ভয়েস প্যাক নেই।" }) : t({ en: "Cannot reach the shop computer to see voice packs. Connect to the shop Wi-Fi and press Refresh.", hi: "वॉइस पैक देखने के लिए दुकान का कंप्यूटर नहीं मिला। दुकान के वाई-फ़ाई से जुड़कर ताज़ा करो दबाओ।", bn: "ভয়েস প্যাক দেখতে দোকানের কম্পিউটার পাওয়া যাচ্ছে না। দোকানের ওয়াই-ফাইয়ে যুক্ত হয়ে রিফ্রেশ চাপো।" })}</p>}
       {v.packs.map((p) => {
         const busy = v.busy?.kind === "install" && v.busy.key === k(p) ? v.busy : null, pct = busy && busy.total ? Math.floor((100 * busy.done) / busy.total) : null;
@@ -63,8 +66,12 @@ export default function VoicePacks() {
         );
       })}
       {v.error && <p role="alert" className="rounded-2xl bg-ink p-3 font-semibold text-ivory">{errorText(t, v.error.code)}</p>}
-      {ok && <button type="button" className="btn btn-ghost justify-self-start" disabled={!!v.busy} onClick={() => void refreshPacks()}><RefreshCw size={20} />{t({ en: "Refresh", hi: "ताज़ा करो", bn: "রিফ্রেশ" })}</button>}
-      <p className="text-sm text-ink-3">{t({ en: "Voice model: IndicConformer by AI4Bharat (MIT), ONNX export by S. Katiyar (CC-BY-4.0), run with ONNX Runtime Web (MIT). Trial quality: always check the words before sending.", hi: "आवाज़ मॉडल: AI4Bharat का IndicConformer (MIT), ONNX रूप S. Katiyar (CC-BY-4.0), ONNX Runtime Web (MIT) से चलता है। परीक्षण गुणवत्ता: भेजने से पहले शब्द हमेशा जाँचो।", bn: "কণ্ঠ মডেল: AI4Bharat-এর IndicConformer (MIT), ONNX রূপ S. Katiyar (CC-BY-4.0), ONNX Runtime Web (MIT) দিয়ে চলে। পরীক্ষামূলক মান: পাঠানোর আগে শব্দ সবসময় দেখে নাও।" })}</p>
+      <div className="flex flex-wrap gap-2">
+        {ok && <button type="button" className="btn btn-ghost" disabled={!!v.busy} onClick={() => void refreshPacks()}><RefreshCw size={20} />{t({ en: "Refresh", hi: "ताज़ा करो", bn: "রিফ্রেশ" })}</button>}
+        <Link href="/voice-check" className="btn btn-ghost"><Activity size={20} />{t({ en: "Voice check", hi: "आवाज़ जाँच", bn: "কণ্ঠ পরীক্ষা" })}</Link>
+        <a href="/licenses/voice.txt" target="_blank" rel="noopener" className="btn btn-ghost"><FileText size={20} />{t({ en: "Licences", hi: "लाइसेंस", bn: "লাইসেন্স" })}</a>
+      </div>
+      <p className="text-sm text-ink-3">{t({ en: "Voice model: IndicConformer by AI4Bharat (MIT); ONNX export by Hugging Face user sulabhkatiyar (CC BY 4.0), changed for Tarazu (made smaller, INT8); run with ONNX Runtime Web (MIT). Trial quality: always check the words before sending.", hi: "आवाज़ मॉडल: AI4Bharat का IndicConformer (MIT); ONNX रूप Hugging Face यूज़र sulabhkatiyar का (CC BY 4.0), तराज़ू के लिए बदला गया (छोटा किया, INT8); ONNX Runtime Web (MIT) से चलता है। परीक्षण गुणवत्ता: भेजने से पहले शब्द हमेशा जाँचो।", bn: "কণ্ঠ মডেল: AI4Bharat-এর IndicConformer (MIT); ONNX রূপ Hugging Face ইউজার sulabhkatiyar-এর (CC BY 4.0), তারাজুর জন্য বদলানো (ছোট করা, INT8); ONNX Runtime Web (MIT) দিয়ে চলে। পরীক্ষামূলক মান: পাঠানোর আগে শব্দ সবসময় দেখে নাও।" })}</p>
     </section>
   );
 }

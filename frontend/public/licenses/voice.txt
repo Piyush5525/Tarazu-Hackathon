@@ -1,0 +1,23 @@
+Tarazu offline voice: licences and attribution
+==============================================
+
+1. ONNX Runtime Web 1.31.1 (JavaScript loader in this app; WebAssembly engine inside each voice pack)
+   https://github.com/microsoft/onnxruntime - MIT License
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+2. Voice models (NOT part of this app; downloaded only when a person installs a voice pack; each pack carries its own NOTICE.txt)
+   IndicConformer 120M hybrid CTC/RNN-T large, trained and released by AI4Bharat.
+     https://huggingface.co/ai4bharat/indicconformer_stt_hi_hybrid_ctc_rnnt_large and ..._bn_... - model card licence: MIT (the repositories contain no LICENSE file).
+   ONNX export: "IndicConformer 120M - Per-Language ONNX Models for Indian Language ASR" by Hugging Face user sulabhkatiyar,
+     https://huggingface.co/sulabhkatiyar/indicconformer-120m-onnx (revision 16f1697d0631c9bb88e371fca24577efe0aa8617), licensed CC BY 4.0,
+     https://creativecommons.org/licenses/by/4.0/ . Changed for Tarazu: dynamic INT8 quantisation of the MatMul weights. Provided without warranty.
+   Licence review status and open questions: docs/VOICE_MODEL_LICENCE_AUDIT.md in the Tarazu repository.

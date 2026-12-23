@@ -95,8 +95,8 @@ export class SpeechHost {
   }
   async availability(lang: SpeechLang): Promise<AvailabilityReply> { return (await this.eng()).availability(lang); }
   async load(lang: SpeechLang, onProgress?: (p: { phase: "load"; done: number; total: number }) => void): Promise<LoadReply> {
-    const e = await this.eng(); await e.load(lang, { onProgress: onProgress as never });
-    const l = this.provider.lastLoad; return { lang, loadMs: l?.lang === lang ? l.loadMs : null, threads: l?.threads ?? null };
+    const e = await this.eng(), already = e.loadedLang === lang, t0 = performance.now(); await e.load(lang, { onProgress: onProgress as never });
+    const l = this.provider.lastLoad; return { lang, loadMs: !already && l?.lang === lang ? l.loadMs : null, totalMs: Math.round(performance.now() - t0), threads: l?.threads ?? null, alreadyLoaded: already };
   }
   async unload() { await this.engine?.unload(); }
   async transcribe(clip: AudioClip, lang: SpeechLang, timeoutMs?: number) {

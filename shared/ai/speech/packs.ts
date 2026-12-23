@@ -91,9 +91,10 @@ export class PackManager {
     for (const f of m.files) if ((await this.storage.size(`${STAGE(m.id, m.packVersion)}/${f.path}.part`)) !== null || (await this.storage.size(`${STAGE(m.id, m.packVersion)}/${f.path}`)) !== null) return "partial";
     return "not_installed";
   }
-  /** verified reference for a provider. Re-hashes: a damaged model is never loaded. */
-  async open(m: Manifest): Promise<ModelRef> {
-    const st = await this.status(m, { full: true });
+  /** verified reference for a provider. Re-hashes every file (a damaged model is never loaded), unless `hashedByProvider`: the provider then
+   *  hashes the bytes it loads itself (SpeechProvider.verifiesFiles) and only presence and sizes are checked here. */
+  async open(m: Manifest, o: { hashedByProvider?: boolean } = {}): Promise<ModelRef> {
+    const st = await this.status(m, { full: !o.hashedByProvider });
     if (st === "corrupt") throw new SpeechError("model_corrupt", `${m.id}: a file is missing, the wrong size or fails its checksum; delete and install again`);
     if (st !== "installed") throw new SpeechError("model_missing", `${m.id} is ${st.replace("_", " ")}`);
     return { packId: m.id, packVersion: m.packVersion, lang: m.lang as SpeechLang, dir: LIVE(m.id, m.packVersion), files: m.files.map((f) => ({ path: f.path, bytes: f.bytes, sha256: f.sha256 })) };

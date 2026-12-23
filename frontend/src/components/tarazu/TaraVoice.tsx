@@ -29,6 +29,11 @@ export function useOfflineVoice(uiLang: Lang) {
   useEffect(() => { if (voiceSupported()) void refreshPacks(); }, []);
   useEffect(() => { if (!ready.length) { setLang(null); return; } setLang((l) => (l && ready.includes(l) ? l : ready.includes(uiLang as SpeechLang) ? (uiLang as SpeechLang) : ready.includes("hi") ? "hi" : ready[0])); }, [ready, uiLang]);
   useEffect(() => () => { void cancelRecording(); }, []);
+  // the app went to the background: lib/speech already stopped the microphone; show it here too, instead of a stale "Listening"
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState === "hidden") setPhase((p) => { if (p !== "recording") return p; setProblem(say("recording_cancelled")); return "idle"; }); };
+    document.addEventListener("visibilitychange", hide); return () => document.removeEventListener("visibilitychange", hide);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const say = (code: string) => {
     const m: Record<string, string> = {
@@ -64,7 +69,8 @@ export function useOfflineVoice(uiLang: Lang) {
     }
     if (phase !== "idle") return;
     beforeStart(); setReview(null); setProblem(null);
-    try { await startRecording(); setPhase("recording"); void loadVoice(lang).catch((e) => setProblem(say((e as SpeechError).code))); }
+    // the model loads while the person speaks; if it cannot load (damaged pack, low memory) the recording is stopped at once, so nobody talks for nothing
+    try { await startRecording(); setPhase("recording"); void loadVoice(lang).catch(async (e) => { await cancelRecording(); setPhase("idle"); setProblem(say((e as SpeechError).code ?? "transcription_failed")); void refreshPacks(); }); }
     catch (e) { setProblem(say((e as SpeechError).code ?? "permission_denied")); setPhase("idle"); }
   };
   const cancel = async () => { if (phase === "working") stopVoiceEngine(); await cancelRecording(); setPhase("idle"); setReview(null); setProblem(say("cancelled")); };

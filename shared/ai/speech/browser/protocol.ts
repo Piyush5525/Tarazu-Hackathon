@@ -27,6 +27,7 @@ export type FromSpeech =
   | { id: number; t: "error"; error: SpeechFailure }
   | { id: number; t: "progress"; phase: "download" | "verify" | "load" | "transcribe"; done: number; total: number };
 export type PacksReply = { packs: PackView[]; serverReachable: boolean };
-export type LoadReply = { lang: SpeechLang; loadMs: number | null; threads: number | null };
+/** loadMs: the runtime creating the model session; totalMs: everything, including re-checking every file of the pack (0 when it was already loaded) */
+export type LoadReply = { lang: SpeechLang; loadMs: number | null; totalMs: number; threads: number | null; alreadyLoaded: boolean };
 export type TranscribeReply = TranscriptResult;
 export type AvailabilityReply = Availability;

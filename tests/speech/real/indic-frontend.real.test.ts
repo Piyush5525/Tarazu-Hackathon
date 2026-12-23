@@ -21,28 +21,37 @@ describe.runIf(process.env.B3_REAL_ASR)("indicconformer_logmel_v1 inside the rea
 });
 
 describe.runIf(process.env.B3_PARITY_DIR)("indicconformer_logmel_v1 parity against the eight reference vectors", { timeout: 300_000 }, () => {
-  it("features 8/8 allclose (1e-5) and greedy decoding of the reference logits 8/8 exact", () => {
+  // the checker runs once; each assertion below is its own test so that a strict failure does not hide the other results
+  let report: { summary: Record<string, number | boolean | string>; rows: { case_id: string; frame_token_agreement?: number }[] } | null = null;
+  const run = () => {
+    if (report) return report;
     const dir = process.env.B3_PARITY_DIR!, out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-parity-")), "report.json");
     const args = [path.join(ROOT, "tools/asr/parity_check.py"), "--vectors", path.join(dir, "vectors"), "--vocab", path.join(dir, "vocab.json"), "--out", out, ...(process.env.B3_PARITY_MODELS ? ["--models", process.env.B3_PARITY_MODELS] : [])];
     execFileSync(python, args, { encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
-    const s = JSON.parse(fs.readFileSync(out, "utf8")).summary;
+    return (report = JSON.parse(fs.readFileSync(out, "utf8")));
+  };
+  it("features 8/8 allclose (1e-5) and greedy decoding of the reference logits 8/8 exact", () => {
+    const s = run()!.summary;
     expect(s.cases).toBe(8);
     expect(s.feature_shape_matches).toBe(8);
     expect(s.feature_allclose).toBe(8);
     expect(s.decode_frame_ids_match).toBe(8);
     expect(s.decode_transcript_exact).toBe(8);
-    if (process.env.B3_PARITY_MODELS) {
-      expect(s.logits_cases_run).toBe(8);
-      // the model fed the reference features must reproduce the reference exactly: model file + runtime + decoder
-      expect(s.reffeat_logits_allclose).toBe(8); expect(s.reffeat_frame_ids_match).toBe(8); expect(s.reffeat_transcript_exact).toBe(8);
-      // CHANGED ACCEPTANCE (see docs/OFFLINE_VOICE_FINAL_REPORT.md, "Parity"): the earlier assertion was 8/8 exact transcripts from RAW audio.
-      // With the real INT8 weights that is 6/8 here: our features match the reference to 1e-5, but dynamic INT8 quantisation amplifies that to
-      // ~0.1 in the logits and flips a few frames on these synthetic tones. The notebook's own code, run here with librosa, also gets 5/8.
-      // What is still asserted on raw audio: every case runs, and at least 90 % of frames give the same token.
-      const rows = JSON.parse(fs.readFileSync(out, "utf8")).rows as { case_id: string; frame_token_agreement: number }[];
-      console.log(`raw-audio transcripts exact: ${s.model_transcript_exact}/8 (reported, not asserted at 8/8 - see above)`);
-      for (const r of rows) expect(r.frame_token_agreement, r.case_id).toBeGreaterThanOrEqual(0.9);
-    }
     expect(s.production_approval).toBe(false);
+  });
+  // STRICT, the original acceptance, unchanged: the model run on our features from RAW audio gives the reference transcript exactly, 8/8.
+  // Measured 2026-12-23 with the real INT8 weights: 6/8 (synthetic-hi-07, synthetic-bn-07 differ). This test is EXPECTED TO FAIL until that is
+  // resolved; the cause and the effect on Tara are in docs/OFFLINE_VOICE_RELEASE_REPORT.md ("Parity"). It is kept failing on purpose, not relaxed.
+  it.runIf(process.env.B3_PARITY_MODELS)("STRICT: raw-audio transcripts 8/8 exact (original acceptance)", () => {
+    const s = run()!.summary;
+    expect(s.logits_cases_run).toBe(8);
+    expect(s.model_transcript_exact).toBe(8);
+  });
+  // ADDITIONAL measurement (added 2026-12-23), separate from the strict test above: it does not replace it.
+  it.runIf(process.env.B3_PARITY_MODELS)("ADDITIONAL: the model on the reference features is exact 8/8; on raw audio every case keeps >= 90 % frame agreement", () => {
+    const r = run()!, s = r.summary;
+    expect(s.logits_cases_run).toBe(8);
+    expect(s.reffeat_logits_allclose).toBe(8); expect(s.reffeat_frame_ids_match).toBe(8); expect(s.reffeat_transcript_exact).toBe(8);
+    for (const row of r.rows) expect(row.frame_token_agreement, row.case_id).toBeGreaterThanOrEqual(0.9);
   });
 });

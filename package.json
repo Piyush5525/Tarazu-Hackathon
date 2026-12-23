@@ -21,6 +21,8 @@
     "harness:build": "node native/harness/build.mjs",
     "test:e2e:tara": "node e2e/tara.mjs",
     "test:e2e:voice": "node e2e/voice.mjs",
+    "test:e2e:voice-coldstart": "node e2e/voice-coldstart.mjs",
+    "test:e2e:voice-perf": "node e2e/voice-perf.mjs",
     "audit:ui": "node e2e/audit.mjs",
     "icons": "node frontend/scripts/make-icons.mjs",
     "start:shop": "powershell -ExecutionPolicy Bypass -File backend/scripts/start-shop.ps1",

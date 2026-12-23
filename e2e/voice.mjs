@@ -84,6 +84,13 @@ try {
   await mic.click(); await panel(page).getByText(/Listening/).waitFor(); await sleep(1200);
   // cancel while recording: nothing is kept, nothing is sent
   await panel(page).getByRole("button", { name: "Cancel" }).click(); await panel(page).getByText(/Stopped\. Nothing was saved/).waitFor();
+  // the app goes to the background while recording (simulated: a headless page cannot really be hidden): the microphone stops, no words, no review
+  await mic.click(); await panel(page).getByText(/Listening/).waitFor(); await sleep(800);
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  await panel(page).getByText(/Stopped\. Nothing was saved/).waitFor({ timeout: 5000 });
+  await page.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event("visibilitychange")); });
+  expectEq("background: no review box", await panel(page).locator("[data-voice-review]").count(), 0);
+  expectEq("background: no Stop button left", await panel(page).getByRole("button", { name: "Stop" }).count(), 0);
   await mic.click(); await panel(page).getByText(/Listening/).waitFor(); await sleep(clip.ms + 400);
   const t2 = Date.now(); await panel(page).getByRole("button", { name: "Stop" }).click(); await box.waitFor({ timeout: 60000 }); ev.warmStopToTextMs = Date.now() - t2;
   console.log(`  warm: ${ev.warmStopToTextMs} ms after Stop`);
@@ -98,6 +105,17 @@ try {
   await ctx.setOffline(false);
   await panel(page).getByRole("button", { name: /Yes, save/ }).click(); await panel(page).getByText(/Saved on this phone/).waitFor({ timeout: 10000 });
   await page.keyboard.press("Escape"); expectEq("one sale, only after Yes on the preview", await saleCount(page), 1);
+  // optional (VOICE_IDLE_CHECK=1, adds ~3.5 minutes): an unused model is released after VOICE_IDLE_MS (3 min) and its memory returned
+  if (process.env.VOICE_IDLE_CHECK) {
+    const mem = () => page.evaluate(async () => { try { const m = await performance.measureUserAgentSpecificMemory(); return Math.round(m.bytes / 2 ** 20); } catch { return null; } });
+    // stay on one page: a navigation would end the worker anyway and prove nothing
+    await page.goto(BASE + "/counter"); await open(page); const m2 = panel(page).getByRole("button", { name: "Speak" }); await m2.waitFor({ timeout: 15000 });
+    await m2.click(); await panel(page).getByText(/Listening/).waitFor(); await sleep(clip.ms + 400); await panel(page).getByRole("button", { name: "Stop" }).click();
+    await panel(page).locator("[data-voice-review] textarea").waitFor({ timeout: 60000 }); await panel(page).getByRole("button", { name: /^No$/ }).click();
+    ev.idle = { atLastUseMB: await mem() };
+    await sleep(3 * 60_000 + 20_000); ev.idle.afterIdleMB = await mem(); console.log(`  idle release: ${ev.idle.atLastUseMB} MB at last use -> ${ev.idle.afterIdleMB} MB after 3 min 20 s`);
+    if (ev.idle.afterIdleMB != null && ev.idle.afterIdleMB > 150) throw new Error("the model was not released after the idle time: " + ev.idle.afterIdleMB + " MB");
+  }
 } catch (e) { failed = true; console.error("\nVOICE E2E FAILED:", e.message); }
 finally { await browser.close(); }
 

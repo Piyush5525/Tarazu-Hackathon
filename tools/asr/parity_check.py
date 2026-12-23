@@ -46,6 +46,12 @@ def find_model(models, lang):
     return None
 
 
+def norm_text(t):
+    """Unicode NFC, whitespace collapsed, ends trimmed. Nothing else: letters, signs and digits are compared as they are."""
+    import unicodedata
+    return " ".join(unicodedata.normalize("NFC", t).split())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vectors", required=True)
@@ -92,7 +98,8 @@ def main():
                 dl = np.abs(lg.astype(np.float64) - z["logits"].astype(np.float64))
                 lids, lraw, _ = fe.greedy_ctc(lg, vocab)
                 row.update(logits_max_abs=float(dl.max()), logits_mean_abs=float(dl.mean()), logits_allclose=bool(np.allclose(lg, z["logits"], atol=1e-3, rtol=1e-3)),
-                           frame_token_agreement=float((lids == z["frame_token_ids"]).mean()), transcript_exact=lraw == r["expected_transcript"], transcript_raw=lraw)
+                           frame_token_agreement=float((lids == z["frame_token_ids"]).mean()), transcript_exact=lraw == r["expected_transcript"], transcript_raw=lraw,
+                           transcript_normalized_exact=norm_text(lraw) == norm_text(r["expected_transcript"]))
             # the same model fed the REFERENCE features: isolates model + runtime from the front end. Dynamic INT8 quantisation rescales each
             # activation by its own range, so a ~1e-5 feature difference can move logits by ~0.1 and flip a few frames; this stage shows whether
             # what remains is the front end (exact here) or the model/runtime
@@ -112,6 +119,7 @@ def main():
                "decode_frame_ids_match": sum(r["decode_frame_ids_ok"] for r in rows), "decode_transcript_exact": sum(r["decode_transcript_exact"] for r in rows),
                "logits_cases_run": sum(r["logits_stage"] == "run" for r in rows), "logits_allclose": sum(bool(r.get("logits_allclose")) for r in rows),
                "model_transcript_exact": sum(bool(r.get("transcript_exact")) for r in rows),
+               "model_transcript_normalized_exact": sum(bool(r.get("transcript_normalized_exact")) for r in rows),
                "reffeat_logits_allclose": sum(bool(r.get("reffeat_logits_allclose")) for r in rows), "reffeat_frame_ids_match": sum(bool(r.get("reffeat_frame_ids_ok")) for r in rows),
                "reffeat_transcript_exact": sum(bool(r.get("reffeat_transcript_exact")) for r in rows), "production_approval": False,
                "note": "synthetic audio; implementation parity only, not accuracy"}

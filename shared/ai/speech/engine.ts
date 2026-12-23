@@ -30,7 +30,7 @@ export class SpeechEngine {
     const m = this.cfg.manifests[lang]; if (!m || !this.provider.supports(lang)) throw new SpeechError("unsupported_language", lang);
     if (!(await this.provider.available().catch(() => false))) throw new SpeechError("runtime_unavailable", `${this.provider.id} is not present on this device`);
     this.loading = (async () => {
-      const ref = await this.packs.open(m); // model_missing / model_corrupt
+      const ref = await this.packs.open(m, { hashedByProvider: this.provider.verifiesFiles === true }); // model_missing / model_corrupt
       const need = Math.ceil(this.provider.estimatedMemoryBytes(ref) * (1 + (this.cfg.memoryMarginRatio ?? 0.25))), free = await this.memory.availableBytes();
       if (free !== null && free < need) throw new SpeechError("low_memory", `needs about ${need} bytes, ${free} available; close other apps or use a smaller model`);
       await this.unload(); // only the model that is needed stays in memory

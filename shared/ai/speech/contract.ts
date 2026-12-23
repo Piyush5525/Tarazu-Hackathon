@@ -43,6 +43,9 @@ export interface SpeechProvider {
   available(): Promise<boolean>;
   /** bytes of RAM the loaded model is expected to need; the engine refuses to load when free memory is below this plus a margin */
   estimatedMemoryBytes(model: ModelRef): number;
+  /** true when load() itself checks the SHA-256 of every file against the ModelRef, on the exact bytes it uses, before the model is opened.
+   *  The engine then skips its own full re-hash (a second read of the whole pack) and checks only that every file is present with its size. */
+  readonly verifiesFiles?: boolean;
   load(model: ModelRef, o: { signal?: AbortSignal; onProgress?: (p: Progress) => void }): Promise<void>;
   unload(): Promise<void>;
   transcribe(clip: AudioClip, o: { lang: SpeechLang; signal?: AbortSignal; onProgress?: (p: Progress) => void; context?: string }): Promise<RawTranscript>;
