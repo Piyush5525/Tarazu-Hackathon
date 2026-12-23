@@ -1,14 +1,16 @@
 // Reads barcodes from the camera picture, on this phone, with no internet.
 // Chrome on Android has a reader built in. iPhone and Windows do not, so they use the small one in public/barcode (zxing-wasm, MIT).
-type Found = { rawValue: string };
+import { LINE_FORMATS, SQUARE_FORMATS, type RawRead } from "@/core/shop/scan-read";
+type Found = { rawValue: string; format: string };
 type Detector = { detect(i: HTMLCanvasElement): Promise<Found[]> };
 type Zx = {
   prepareZXingModule(o: { overrides: { locateFile: (p: string) => string }; fireImmediately: true }): Promise<unknown>;
-  readBarcodes(i: ImageData, o: object): Promise<{ text: string; isValid: boolean }[]>;
+  readBarcodes(i: ImageData, o: object): Promise<{ text: string; format: string; isValid: boolean }[]>;
 };
-export type Read = (c: HTMLCanvasElement) => Promise<string | null>;
+/** every code in one picture, with its kind. `square` also looks for the small square codes (slower). What a code means is decided in core/shop/scan-read. */
+export type Read = (c: HTMLCanvasElement, square: boolean) => Promise<RawRead[]>;
 
-const KINDS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"];
+const KINDS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "data_matrix", "qr_code"];
 let made: Promise<Read> | null = null;
 
 async function own(): Promise<Read> {
@@ -18,10 +20,10 @@ async function own(): Promise<Read> {
   });
   const z = w.ZXingWASM!;
   await z.prepareZXingModule({ overrides: { locateFile: (p) => "/barcode/" + p }, fireImmediately: true });
-  return async (c) => {
+  return async (c, square) => {
     const d = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
-    const r = await z.readBarcodes(d, { formats: ["EANUPC", "Code128", "Code39", "ITF"], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 1 });
-    return r.find((x) => x.isValid)?.text ?? null;
+    const r = await z.readBarcodes(d, { formats: square ? [...LINE_FORMATS, ...SQUARE_FORMATS] : [...LINE_FORMATS], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 4 });
+    return r.filter((x) => x.isValid).map((x) => ({ text: x.text, format: x.format }));
   };
 }
 
@@ -32,10 +34,10 @@ async function builtIn(): Promise<Read | null> {
     const have = await D.getSupportedFormats(), use = KINDS.filter((k) => have.includes(k));
     if (!use.includes("ean_13")) return null;
     const det = new D({ formats: use }); let other: Read | null = null, bad = 0;
-    return async (c) => {
-      if (other) return other(c);
-      try { const r = await det.detect(c); bad = 0; return r[0]?.rawValue ?? null; }
-      catch { if (++bad >= 3) other = await own(); return null; } // some phones list the built-in reader but cannot run it
+    return async (c, square) => {
+      if (other) return other(c, square);
+      try { const r = await det.detect(c); bad = 0; return r.map((x) => ({ text: x.rawValue, format: x.format })); }
+      catch { if (++bad >= 3) other = await own(); return []; } // some phones list the built-in reader but cannot run it
     };
   } catch { return null; }
 }

@@ -10,7 +10,8 @@ import { uid } from "@/core/ledger/device";
 import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
 import { useBook, useRole } from "@/core/ledger/hooks";
 import { asciiDigits, toBase } from "@/core/ledger/money";
-import type { ProductData } from "@/core/ledger/types";
+import type { DateRec, ProductData } from "@/core/ledger/types";
+import type { ScanRead } from "@/core/shop/scan-read";
 import type { BatchView, ShopConflict } from "@/core/shop/batches";
 import { freshness, packDate, plainDay, problemText, shopCommands, shopDay, useBatches } from "@/lib/shop";
 import type { BatchDate } from "../../../../Tarazu_ML/System_A/A3_Expiry_Risk/src/contract";
@@ -61,6 +62,12 @@ export function batchInput(b: BatchDraft): ReceiveBatch {
   if (b.mode !== "new") return b;
   const raw = b.kind === "nodate" ? null : rawOf(b.date), made = rawOf(b.made), date = raw ? { raw, verified: true } : undefined;
   return { mode: "new", lot: b.lot.trim() || undefined, receivedOn: shopDay(), manufactured: made ? { raw: made, verified: true } : undefined, ...(b.kind === "nodate" ? { noDate: true } : b.kind === "best" ? { bestBefore: date } : { expiry: date }) };
+}
+/** The batch number and dates that a scanned code carries, as a first draft. The person compares it with the pack before it is used. */
+export function draftFromScan(r?: Pick<ScanRead, "lot" | "expiry" | "bestBefore" | "manufactured">): BatchDraft | undefined {
+  const e = r?.expiry, b = r?.bestBefore, parts = (d: DateRec | undefined, k: "expiry" | "best_before" | "manufacture") => (d ? partsFrom(parseBatchDate(d.raw, k, "barcode", false)) : NO_PARTS);
+  if (!r || (!r.lot && !e && !b)) return undefined;
+  return { mode: "new", lot: r.lot ?? "", kind: !e && b ? "best" : "expiry", date: e ? parts(e, "expiry") : parts(b, "best_before"), made: parts(r.manufactured, "manufacture") };
 }
 type T = ReturnType<typeof useT>;
 export function batchWords(b: BatchDraft, all: Map<string, BatchView> | undefined, t: T, f: { lang: ReturnType<typeof useFmt>["lang"]; nd: (s: string) => string }): string {

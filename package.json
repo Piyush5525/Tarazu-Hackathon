@@ -23,6 +23,8 @@
     "test:e2e:finance-sync": "node e2e/finance-sync.mjs",
     "test:e2e:customer-edit": "node e2e/customer-edit.mjs",
     "test:e2e:desktop-keys": "node e2e/desktop-keys.mjs",
+    "test:e2e:scan-camera": "node e2e/scan-camera.mjs",
+    "bench:barcode": "tsx tests/bench/bench-barcode.mts",
     "test:e2e:tara": "node e2e/tara.mjs",
     "test:e2e:voice": "node e2e/voice.mjs",
     "test:e2e:voice-coldstart": "node e2e/voice-coldstart.mjs",

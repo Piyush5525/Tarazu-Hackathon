@@ -4,6 +4,7 @@
 // supplies a price, stock or a date, and nothing from it is saved until the person checks it and saves the item themselves.
 import { MemoryCatalogue, type PublicProduct } from "@/core/shop/catalogue";
 import { normaliseGtin } from "@/core/shop/gtin";
+export { namesAgree } from "@/core/shop/name-check";
 
 let cat: Promise<MemoryCatalogue | null> | null = null;
 function load(): Promise<MemoryCatalogue | null> {
@@ -16,7 +17,7 @@ function load(): Promise<MemoryCatalogue | null> {
 /** The public entry for a scanned code, or null (not a GTIN, not in the list, or the list is not available on this phone). */
 export async function publicMatch(code: string): Promise<PublicProduct | null> {
   const g = normaliseGtin(code);
-  if (!g.ok) return null;
+  if (!g.ok || g.restricted || /^000000[02]/.test(g.gtin14)) return null; // in-store numbers mean something else in every shop, so the list may not name them
   const c = await load();
   return c ? c.get(g.gtin14) : null;
 }

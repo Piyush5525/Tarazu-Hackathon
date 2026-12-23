@@ -21,7 +21,7 @@ import type { BatchAlloc } from "@/core/ledger/types";
 import { isUnbatched } from "@/core/shop/batches";
 
 export type TxnKind = "sale" | "stockin" | "credit" | "payment";
-export type Draft = { customerId?: string; lines?: LineIn[]; paid?: "full" | "none" | number; amountPaise?: number; productId?: string; qtyBase?: number; confirm?: boolean; note?: string };
+export type Draft = { customerId?: string; lines?: LineIn[]; paid?: "full" | "none" | number; amountPaise?: number; productId?: string; qtyBase?: number; confirm?: boolean; note?: string; /** what the scanned code itself said about the pack: shown in the batch form for the person to check */ batch?: BatchDraft };
 export const useTxn = create<{ cur: { kind: TxnKind; draft: Draft; key: number } | null; open: (kind: TxnKind, draft?: Draft) => void; close: () => void; ok: string | null; flash: (m: string) => void }>((set) => ({
   cur: null, ok: null,
   open: (kind, draft = {}) => set({ cur: { kind, draft, key: Date.now() } }),
@@ -338,7 +338,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
     if (!qtyBase) return <QtyEntry product={p} onDone={setQtyBase} />;
     // an item with dates (or with batches already) is asked for its batch; for the rest it is one tap away on the last step
     const dated = p.expiryTracked || (bb?.byProduct.get(p.productId) ?? []).some((b) => !b.unbatched);
-    if (batchOpen || (dated && !batch)) return <BatchForm product={p} value={batch} onDone={(b) => { setBatch(b); setBatchOpen(false); }} onSkip={() => { setBatch({ mode: "none" }); setBatchOpen(false); }} />;
+    if (batchOpen || ((dated || draft.batch) && !batch)) return <BatchForm product={p} value={batch ?? draft.batch} onDone={(b) => { setBatch(b); setBatchOpen(false); }} onSkip={() => { setBatch({ mode: "none" }); setBatchOpen(false); }} />;
     if (step === "a" && role === "owner") return (
       <div className="grid gap-3"><Amount label={t({ en: "What did you pay for all of it? ₹ (only you see this; skip if unsure)", hi: "सबका कुल कितना दिया? ₹ (सिर्फ़ आप देखेंगे; पता न हो तो छोड़ दो)", bn: "সব মিলিয়ে কত দিলে? ₹ (শুধু আপনি দেখবেন)" })} value={cost} onChange={setCost} />
         <button className="btn btn-gold btn-xl" onClick={() => setStep("c")}>{cost ? t({ en: "Next", hi: "आगे", bn: "পরে" }) : t({ en: "Skip", hi: "छोड़ो", bn: "বাদ দাও" })}<ArrowRight size={24} /></button></div>

@@ -35,12 +35,34 @@ try {
   // 2. a code for an item the shop already has: the person picks it; the public name is not applied
   await typeCode(page, "8901058000290");
   await page.getByText(/New barcode\. Which item is it\?/).waitFor();
-  await page.locator(".tz-choose button").filter({ hasText: /^Maggi$/ }).first().click(); await sleep(400);
+  await page.locator(".tz-choose button").filter({ hasText: /^Maggi$/ }).first().click();
+  await page.getByText(/This barcode will always open Maggi/).waitFor(); // one tap no longer links a barcode for ever
+  await btn(page, /Yes, save/).click(); await sleep(400);
 
   // 3. the same code again opens Maggi straight away (one more packet)
   await typeCode(page, "8901058000290"); await sleep(300);
   const basket = (await page.locator(".tz-basket").innerText()).replace(/\s+/g, " "); console.log("  basket: " + basket.slice(0, 140));
   expectEq("2 items in the basket", /2 items/.test(basket), true);
+
+  // 3b. the reported fault: a packet of one item kept opening another. 8901725118914 is a Bingo Tedhe Medhe packet in the public list.
+  const maggiCount = async () => Number(((await page.locator(".tz-line").filter({ hasText: "Maggi" }).locator(".tz-count strong").innerText()) || "0").trim());
+  const tapMaggi = () => page.locator(".tz-choose button").filter({ hasText: /^Maggi$/ }).first().click();
+  await typeCode(page, "8901725118914"); await page.getByText(/The public product list says this may be/).waitFor({ timeout: 20000 });
+  await tapMaggi(); await page.getByText(/Careful\. The public list says this barcode is .*(Tedhe|Bingo).*, not Maggi/i).waitFor(); console.log("  warned before linking to the wrong item");
+  await btn(page, /No, change/).click(); await sleep(400);
+  expectEq("nothing was linked or added", await page.getByText(/New barcode\. Which item is it\?/).count(), 1);
+  await tapMaggi(); await btn(page, /Yes, save/).click(); await sleep(500); expectEq("Maggi in the basket after a wrong link", await maggiCount(), 3);
+  await page.locator(".tz-line").filter({ hasText: "Maggi" }).getByRole("button", { name: /Wrong item/ }).click(); await btn(page, /It is something else/).click(); await sleep(600);
+  expectEq("taking the code off asks which item it is", await page.getByText(/New barcode\. Which item is it\?/).count(), 1);
+  await btn(page, /Skip this one/).click(); expectEq("the wrong scan was taken back", await maggiCount(), 2);
+  // an OLD wrong link, made before this warning existed: the next scan questions it
+  await typeCode(page, "8901725118914"); await tapMaggi(); await page.getByText(/This barcode will always open|Careful/).waitFor(); await btn(page, /Yes, save/).click(); await sleep(500);
+  await page.evaluate(() => localStorage.removeItem("tarazu-barcode-right")); await typeCode(page, "8901725118914");
+  await page.getByText(/Your shop opens Maggi for this barcode, but the public list says/).waitFor({ timeout: 10000 }); await btn(page, /No, change/).click(); await sleep(600);
+  await btn(page, /Skip this one/).click(); await page.getByRole("button", { name: "Fewer Maggi" }).click(); await sleep(200); expectEq("Maggi back to 2", await maggiCount(), 2);
+  // a number typed with one wrong digit
+  await btn(page, /No barcode/).click(); await page.getByPlaceholder(/Item name or barcode number/).fill("8901725118915");
+  await page.getByText(/The last digit does not fit this number/).waitFor(); console.log("  wrong last digit noticed"); await page.keyboard.press("Escape"); await sleep(400);
 
   // 4. a code nobody knows: no suggestion, nothing guessed
   await typeCode(page, "8901063010321"); await page.getByText(/New barcode\. Which item is it\?/).waitFor(); await sleep(1500);
