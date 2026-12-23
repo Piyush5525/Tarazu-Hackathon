@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarazu: interactive architecture</title>
+<meta name="description" content="How Tarazu keeps one true shop book on two phones without internet: 3D models, an architecture map and replays recorded from the real code.">
+<meta name="theme-color" content="#0a3329">
+<link rel="icon" href="assets/originals/logo.webp">
+<link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<a class="skip" href="#product">Skip to content</a>
+<header class="hero" id="top">
+  <nav aria-label="Sections">
+    <a class="brand" href="#top"><img src="assets/originals/logo.webp" alt="" width="44" height="44">Tarazu</a>
+    <details><summary>Contents</summary><div>
+      <a href="#product">Product</a><a href="#shop">Shop</a><a href="#architecture">Map</a><a href="#transaction">Transaction</a><a href="#offline">Offline</a><a href="#tara">Tara</a><a href="#forecasts">Forecasts</a><a href="#barcodes">Barcodes</a><a href="#routing">Routes</a><a href="#testing">Tests</a>
+    </div></details>
+  </nav>
+  <div class="herotext">
+    <h1>Two phones. One&nbsp;true&nbsp;book.</h1>
+    <p>Tarazu is a shop book for India's kirana stores. The owner and the helper both sell, take payments and give udhaar with no internet. When their phones meet again, both show the same figures.</p>
+    <div class="row"><button type="button" class="btn main" id="cut">Take one phone offline</button><a class="btn onDark" href="https://github.com/Piyush5525/Tarazu-Hackathon">View the code</a></div>
+    <p class="note" id="cutnote" role="status">The balance is level because both phones hold the same entries.</p>
+  </div>
+  <div class="scene" id="balance"><div class="still"><img src="assets/originals/phone-counter.webp" alt="Counter screen on the owner's phone" width="620" height="1377"><img src="assets/originals/phone-report.webp" alt="Report screen on the helper's phone" width="620" height="1377"></div></div>
+</header>
+<main>
+<section id="product">
+  <h2>The app itself</h2>
+  <p class="lead">These are real screens of the app with a made-up shop. The phone and the computer around them are drawn in code.</p>
+  <div class="devices">
+    <div class="side">
+      <div class="seg" role="group" aria-label="Device"><button type="button" data-kind="phone">Phone</button><button type="button" data-kind="windows">Windows</button><button type="button" data-kind="mac">Mac</button></div>
+      <div class="picks" role="group" aria-label="Screen">
+        <button type="button" data-screen="counter" data-cap="Today's sales and four big buttons.">Counter</button>
+        <button type="button" data-screen="payment" data-cap="Every sale asks for Cash, UPI or Udhaar.">Payment</button>
+        <button type="button" data-screen="check" data-cap="The sale is read back before it is saved.">Read-back</button>
+        <button type="button" data-screen="stock" data-cap="What is on the shelf and what is running low.">Stock</button>
+        <button type="button" data-screen="batches" data-cap="Batches whose date is close.">Batches</button>
+        <button type="button" data-screen="udhaar" data-cap="Who owes how much.">Udhaar</button>
+        <button type="button" data-screen="report" data-cap="How the shop is doing, by payment mode.">Report</button>
+        <button type="button" data-screen="estimate" data-cap="Expected sales, always labelled as an estimate.">Estimates</button>
+        <button type="button" data-screen="owner" data-cap="Sales, cost and profit. Only the owner sees this.">Owner</button>
+        <button type="button" data-screen="history" data-cap="Every entry, who wrote it and on which phone.">History</button>
+        <button type="button" data-screen="returns" data-cap="Take back part of a bill, never more than was sold.">Returns</button>
+        <button type="button" data-screen="review" data-cap="Entries that need the owner to decide.">Review</button>
+        <button type="button" data-screen="tara" data-cap="Type a sentence. Tara shows a preview before saving.">Tara</button>
+      </div>
+      <p id="devcap" role="status"></p>
+      <div class="row turn"><button type="button" class="btn" id="spinl">Turn left</button><button type="button" class="btn" id="spinr">Turn right</button></div>
+    </div>
+    <div class="scene" id="device"><div class="still"><img src="assets/originals/phone-counter.webp" alt="Counter screen on a phone"></div></div>
+  </div>
+</section>
+
+<section id="shop" class="dark">
+  <div class="story">
+    <div class="scene" id="shop3d"><div class="still list"><p>The 3D model is not available in this browser. The steps beside it tell the same story.</p></div></div>
+    <div class="stops">
+      <div class="stop on"><h2>Where everything runs</h2><p>Two phones and one shop computer on the shop's own Wi-Fi. No cloud is involved.</p></div>
+      <div class="stop"><h3>A sale finishes on the phone</h3><p>Each entry goes into the ledger in local storage. Stock is worked out from those entries, so the counter never waits for a network.</p></div>
+      <div class="stop"><h3>So does the thinking</h3><p>Forecasts, Tara and the barcode reader run on the same phone. Every save still needs a person's Yes.</p></div>
+      <div class="stop"><h3>The shop computer passes entries on</h3><p>It checks who wrote an entry, stores it once and hands it to the other phone. It can be switched off while both phones keep selling.</p></div>
+      <div class="stop"><h3>Both phones reach the same book</h3><p>The helper's phone works out its own book from the same entries. Cost prices are removed before they are sent to him.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <h2>The architecture map</h2>
+  <p class="lead">Every box is a part of the code on the main branch, and every line is a connection that exists there. A coloured dot marks the parts that are optional, experimental or not connected yet.</p>
+  <ul class="legend"><li data-status="working">Working in the app</li><li data-status="optional">Optional</li><li data-status="experimental">Experimental</li><li data-status="unconnected">Written, not connected yet</li></ul>
+  <div class="mapframe"><div id="mapbox"></div><aside id="mappanel" aria-live="polite" aria-label="Details of the selected part"></aside></div>
+  <p class="small">Drag the background to move and drag a box to rearrange. Hold Ctrl and scroll to zoom. On a phone, tap a group to open it, and use full screen to pinch and drag. With a keyboard, use the arrow keys, and hold Shift to move a box.</p>
+</section>
+
+<section id="transaction">
+  <h2>Follow a transaction</h2>
+  <p class="lead">Choose an operation and watch it pass through the app. This is an architecture simulation with a made-up shop. The figures were recorded by running the real ledger code.</p>
+  <div class="sim" id="tx"><div class="choices" role="group" aria-label="Operation"></div><div class="simbody"><div class="stage"></div><dl class="figs"></dl></div><p class="say" role="status"></p><div class="controls"></div></div>
+</section>
+
+<section id="offline">
+  <h2>When the network goes away</h2>
+  <p class="lead">Seven situations, replayed from the real sync code with a made-up shop. The start is always the same: 100 Maggi in stock at ₹10, and Ramesh owes ₹1,000.</p>
+  <div class="sim" id="syncsim"><div class="choices" role="group" aria-label="Situation"></div><div class="stage"></div><div class="say" role="status"></div><div class="controls"></div></div>
+  <div class="limits"><h3>What it cannot do yet</h3><p>If a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back. The new login is a new phone, and a phone does not send another phone's entries. This was measured in the project's own tests and needs a change to the sync rules.</p><p>All of this was tested with Chrome windows standing in for phones. It has not been run on two real Android phones.</p></div>
+</section>
+
+<section id="tara">
+  <h2>Tara, the assistant</h2>
+  <p class="lead">Tara follows fixed rules on the phone. It is not a language model, and it can only prepare an entry. A person's Yes saves it. The replies below were recorded from the real assistant.</p>
+  <div class="sim" id="tarasim"><div class="choices" role="group" aria-label="Example"></div><div class="tarabody"><div class="chat" tabindex="0" aria-label="Conversation" role="log"></div><ol class="rail" aria-label="What Tara does"></ol></div><label class="check"><input type="checkbox"> Show it as a spoken command</label><div class="controls"></div></div>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Language support"><table><caption>Language support</caption><thead><tr><th scope="col">Language</th><th scope="col">Screens</th><th scope="col">Type to ask</th><th scope="col">Type to save</th><th scope="col">Speak, offline</th></tr></thead><tbody>
+    <tr><th scope="row">English</th><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Hindi</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Experimental</td></tr><tr><th scope="row">Hinglish</th><td>Not a screen language</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Bengali</th><td>Yes</td><td>Yes</td><td>No, switched off</td><td>Experimental, questions only</td></tr></tbody></table></div>
+  <p class="small">Offline speech needs a voice pack of about 203 MB for each language. The voice model licences have not been reviewed by a person yet, so ordinary packs cannot be installed.</p>
+</section>
+
+<section id="forecasts">
+  <h2>Forecasts on the phone</h2>
+  <p class="lead">System A reads the entries already on the phone and works in the background, so a sale never waits for it.</p>
+  <div id="pipea"></div>
+  <div class="facts"><div><strong data-count="1176">1,176</strong><p>of 1,176 comparisons match the training notebook, first model</p></div><div><strong data-count="720">720</strong><p>of 720 comparisons match the training notebook, second model</p></div></div>
+  <p class="small">These figures show that the phone gives the same answers as the notebook. They do not show how accurate a forecast is. The models were trained on practice data, and accuracy in a real shop is unknown.</p>
+</section>
+
+<section id="barcodes">
+  <h2>Barcodes, batches and dates</h2>
+  <p class="lead">System C reads a barcode, suggests a name from <strong data-count="22008">22,008</strong> Indian products kept on the phone, and helps sell the nearest date first.</p>
+  <div id="pipec"></div>
+  <div id="fefo"></div>
+  <p class="small">Contains data from <a href="https://openfoodfacts.org">Open Food Facts</a>, available under the Open Database License (ODbL 1.0). Camera scanning has not been tried on a real phone yet.</p>
+</section>
+
+<section id="routing">
+  <h2>Pages and endpoints</h2>
+  <p class="lead">Most pages call no server at all. Choose one to see its code, its storage and any calls it makes.</p>
+  <div id="routes"><div class="rhead"><div class="seg" role="group" aria-label="Show"></div><label>Find <input type="search" placeholder="stock, login, sync"></label></div><div class="rbody"><div class="rlist"></div><div class="rout" aria-live="polite"></div></div></div>
+</section>
+
+<section id="testing">
+  <h2>What has been tested</h2>
+  <p class="lead">Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size.</p>
+  <div class="facts big"><div><strong data-count="1312">1,312</strong><p>unit and backend tests passed, none failed, 21 skipped</p></div><div><strong data-count="20">20</strong><p>browser and API test scripts passed</p></div><div><strong data-count="33">33</strong><p>API contract checks passed</p></div><div><strong data-count="22">22</strong><p>checks with real voice model files passed</p></div><div><strong data-count="7">7</strong><p>voice failures where typing to Tara still worked</p></div></div>
+  <figure class="chart"><figcaption>Words the offline speech model got wrong, 15 public news-style clips for each language. This is not shop speech.</figcaption>
+    <div class="bar" style="--v:11.14"><span>Hindi</span><i></i><b>11.14%</b></div><div class="bar" style="--v:11.63"><span>Bengali</span><i></i><b>11.63%</b></div></figure>
+  <div class="limits"><h3>Not proven yet</h3><ul><li>Nothing has been run on a physical Android phone, including the camera and voice.</li><li>The voice model licences need a person to review them.</li><li>With raw audio, 6 of 8 reference sentences match exactly. The strict test asks for 8 and fails on purpose.</li><li>No real shop has used Tarazu, so forecast accuracy and daily use are unknown.</li><li>Hindi and Bengali wording has not been checked by a native speaker.</li></ul></div>
+</section>
+</main>
+<footer><p>Tarazu was built for Hack the Heights 2026, problem statement 3. This page is separate from the app. It has no login, sends nothing and holds no real shop data.</p><p><a href="https://github.com/Piyush5525/Tarazu-Hackathon#readme">README</a> <a href="https://github.com/Piyush5525/Tarazu-Hackathon/tree/main/docs/architecture">Architecture guides</a> <a href="THIRD_PARTY.txt">Third-party notices</a></p></footer>
+<button type="button" id="motion" class="btn">Pause motion</button>
+<noscript><p class="noscript">The simulations need JavaScript. The same information is in the README and the architecture guides.</p></noscript>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

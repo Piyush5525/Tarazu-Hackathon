@@ -1,0 +1,33 @@
+# Not active here. Copy to .github/workflows/showcase-pages.yml to use it.
+# Publishes docs/showcase (and nothing else) to GitHub Pages. It runs only when someone starts it from the Actions tab.
+# First set Settings > Pages > Source to "GitHub Actions". The published page is public.
+name: Showcase on GitHub Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the page
+        run: |
+          mkdir -p _site/src
+          cp docs/showcase/index.html docs/showcase/THIRD_PARTY.txt _site/
+          cp docs/showcase/src/styles.css _site/src/
+          cp -r docs/showcase/app docs/showcase/assets _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

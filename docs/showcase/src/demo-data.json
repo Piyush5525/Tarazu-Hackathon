@@ -1,0 +1,1421 @@
+{
+ "note": "Recorded by docs/showcase/tools/make-demo-data.mts from the real code. Fictional shop.",
+ "transactions": {
+  "cash": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 98,
+    "due": 1000,
+    "sales": 20
+   },
+   "events": [
+    {
+     "kind": "SALE",
+     "seq": 4,
+     "pay": "cash"
+    }
+   ],
+   "pending": 1,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 98,
+    "due": 1000,
+    "sales": 20
+   }
+  },
+  "upi": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 95,
+    "due": 1000,
+    "sales": 50
+   },
+   "events": [
+    {
+     "kind": "SALE",
+     "seq": 4,
+     "pay": "upi"
+    }
+   ],
+   "pending": 1,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 95,
+    "due": 1000,
+    "sales": 50
+   }
+  },
+  "udhaar": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 98,
+    "due": 1020,
+    "sales": 20
+   },
+   "events": [
+    {
+     "kind": "SALE",
+     "seq": 4,
+     "pay": "udhaar"
+    }
+   ],
+   "pending": 1,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 98,
+    "due": 1020,
+    "sales": 20
+   }
+  },
+  "repayment": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 100,
+    "due": 700,
+    "sales": 0
+   },
+   "events": [
+    {
+     "kind": "PAYMENT",
+     "seq": 4,
+     "pay": "cash"
+    }
+   ],
+   "pending": 1,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 100,
+    "due": 700,
+    "sales": 0
+   }
+  },
+  "stock": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 124,
+    "due": 1000,
+    "sales": 0
+   },
+   "events": [
+    {
+     "kind": "STOCK_IN",
+     "seq": 4,
+     "pay": null
+    }
+   ],
+   "pending": 1,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 124,
+    "due": 1000,
+    "sales": 0
+   }
+  },
+  "return": {
+   "before": {
+    "stock": 95,
+    "due": 1000,
+    "sales": 50
+   },
+   "after": {
+    "stock": 97,
+    "due": 1000,
+    "sales": 30
+   },
+   "events": [
+    {
+     "kind": "REVERSAL",
+     "seq": 5,
+     "pay": null
+    },
+    {
+     "kind": "SALE",
+     "seq": 6,
+     "pay": "cash"
+    }
+   ],
+   "pending": 2,
+   "helperBefore": {
+    "stock": 95,
+    "due": 1000,
+    "sales": 50
+   },
+   "helperAfter": {
+    "stock": 97,
+    "due": 1000,
+    "sales": 30
+   }
+  },
+  "barcode": {
+   "before": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "after": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "events": [
+    {
+     "kind": "PRODUCT_SAVED",
+     "seq": 4,
+     "pay": null
+    },
+    {
+     "kind": "BARCODE_LINKED",
+     "seq": 5,
+     "pay": null
+    },
+    {
+     "kind": "STOCK_IN",
+     "seq": 6,
+     "pay": null
+    }
+   ],
+   "pending": 3,
+   "helperBefore": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "helperAfter": {
+    "stock": 100,
+    "due": 1000,
+    "sales": 0
+   },
+   "scan": {
+    "code": "8901491002905",
+    "symbology": "EAN13",
+    "status": "public",
+    "suggestion": {
+     "name": "Kurkure",
+     "brand": ""
+    }
+   }
+  }
+ },
+ "sync": {
+  "online": [
+   {
+    "what": "Both phones reach the shop computer and show the same book.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner sells 10 packets on udhaar. It is saved on her phone first.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": true,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "Her phone pushes the entry to the shop computer.",
+    "packets": [
+     "owner>server"
+    ],
+    "server": true,
+    "stored": 4,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper's phone pulls it. Both books agree.",
+    "packets": [
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 4,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "conflicts": []
+   }
+  ],
+  "helperOffline": [
+   {
+    "what": "The helper's phone has no connection.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "He still sells 20 packets for cash. The entry waits on his phone.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 1,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner sells 10 on udhaar and her entry reaches the shop computer.",
+    "packets": [
+     "owner>server"
+    ],
+    "server": true,
+    "stored": 4,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 1,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper reconnects: his entry goes up and hers comes down.",
+    "packets": [
+     "helper>server",
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner's phone pulls his sale. Both books agree.",
+    "packets": [
+     "server>owner"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "conflicts": []
+   }
+  ],
+  "ownerOffline": [
+   {
+    "what": "The owner's phone has no connection.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "She still sells 10 packets on udhaar. The entry waits on her phone.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper sells 20 for cash and his entry reaches the shop computer.",
+    "packets": [
+     "helper>server"
+    ],
+    "server": true,
+    "stored": 4,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner reconnects: her entry goes up and his comes down.",
+    "packets": [
+     "owner>server",
+     "server>owner"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper's phone pulls her sale. Both books agree.",
+    "packets": [
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "conflicts": []
+   }
+  ],
+  "bothOffline": [
+   {
+    "what": "Neither phone has a connection.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner sells 10 packets on udhaar.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper sells 20 packets for cash.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 1,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "Ramesh pays the helper ₹300. Each phone keeps its own correct book, but they differ until they meet.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 2,
+     "stock": 80,
+     "due": 700,
+     "sales": 200
+    },
+    "conflicts": []
+   }
+  ],
+  "reconnect": [
+   {
+    "what": "Both phones worked offline and hold entries the other has not seen.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 2,
+     "stock": 80,
+     "due": 700,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner's phone reconnects and pushes first.",
+    "packets": [
+     "owner>server"
+    ],
+    "server": true,
+    "stored": 4,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 2,
+     "stock": 80,
+     "due": 700,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper's phone pushes two entries and pulls hers.",
+    "packets": [
+     "helper>server",
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 6,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 800,
+     "sales": 300
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner's phone pulls his. Both books agree.",
+    "packets": [
+     "server>owner"
+    ],
+    "server": true,
+    "stored": 6,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 800,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 800,
+     "sales": 300
+    },
+    "conflicts": []
+   },
+   {
+    "what": "Syncing again changes nothing. An entry is never counted twice.",
+    "packets": [
+     "owner>server",
+     "helper>server"
+    ],
+    "server": true,
+    "stored": 6,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 800,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 800,
+     "sales": 300
+    },
+    "conflicts": []
+   }
+  ],
+  "serverDown": [
+   {
+    "what": "The shop computer is switched off. Both phones keep working.",
+    "packets": [],
+    "server": false,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "Both sell. The entries wait on each phone.",
+    "packets": [],
+    "server": false,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": false,
+     "pending": 1,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The shop computer is back on.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": true,
+     "pending": 1,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 1,
+     "stock": 80,
+     "due": 1000,
+     "sales": 200
+    },
+    "conflicts": []
+   },
+   {
+    "what": "Both phones push what was waiting.",
+    "packets": [
+     "owner>server",
+     "helper>server",
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 90,
+     "due": 1100,
+     "sales": 100
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner's phone pulls the last entry. Both books agree.",
+    "packets": [
+     "server>owner"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 70,
+     "due": 1100,
+     "sales": 300
+    },
+    "conflicts": []
+   }
+  ],
+  "conflict": [
+   {
+    "what": "Both phones are offline and both people count the shelf.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The owner counts 98 packets.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 98,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The helper counts 97 packets.",
+    "packets": [],
+    "server": true,
+    "stored": 3,
+    "owner": {
+     "online": false,
+     "pending": 1,
+     "stock": 98,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": false,
+     "pending": 1,
+     "stock": 97,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "After syncing, both counts stay side by side. The book keeps the last agreed figure, 100.",
+    "packets": [
+     "owner>server",
+     "helper>server",
+     "server>owner",
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": [
+     {
+      "kind": "value",
+      "entity": "stock",
+      "proposals": [
+       {
+        "by": "Raju",
+        "value": 97
+       },
+       {
+        "by": "Meena",
+        "value": 98
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "what": "Only the owner can decide. She chooses 97, and that decision is a new entry.",
+    "packets": [],
+    "server": true,
+    "stored": 5,
+    "owner": {
+     "online": true,
+     "pending": 1,
+     "stock": 97,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   },
+   {
+    "what": "The decision reaches the helper. Both books agree and the history is kept.",
+    "packets": [
+     "owner>server",
+     "server>helper"
+    ],
+    "server": true,
+    "stored": 6,
+    "owner": {
+     "online": true,
+     "pending": 0,
+     "stock": 97,
+     "due": 1000,
+     "sales": 0
+    },
+    "helper": {
+     "online": true,
+     "pending": 0,
+     "stock": 97,
+     "due": 1000,
+     "sales": 0
+    },
+    "conflicts": []
+   }
+  ]
+ },
+ "tara": {
+  "complete": {
+   "turns": [
+    {
+     "said": "Ramesh ko 2 packet Maggi udhaar de do.",
+     "kind": "preview",
+     "wrote": 0,
+     "intent": "CREDIT_SALE",
+     "preview": {
+      "title": "credit sale",
+      "numbers": {
+       "customerName": "Ramesh",
+       "payMethod": "udhaar",
+       "payConfirmedBy": null,
+       "totalPaise": 2000,
+       "paidPaise": 0,
+       "creditPaise": 2000,
+       "dueBeforePaise": 100000,
+       "dueAfterPaise": 102000
+      },
+      "lines": [
+       {
+        "productId": "p_draft0001x",
+        "name": "Maggi",
+        "qtyBase": 2,
+        "linePaise": 2000,
+        "tracked": false,
+        "batches": [],
+        "noBatchRecord": 0
+       }
+      ],
+      "warnings": [
+       "p_draft0001x:SUGGESTION_INCLUDES_UNDATED_STOCK"
+      ],
+      "blocking": []
+     },
+     "canConfirm": true
+    }
+   ],
+   "saved": {
+    "first": "saved",
+    "second": "not_saved",
+    "wrote": 1,
+    "before": {
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "after": {
+     "stock": 98,
+     "due": 1020,
+     "sales": 20
+    }
+   }
+  },
+  "missingQty": {
+   "turns": [
+    {
+     "said": "Ramesh ko Maggi udhaar de do",
+     "kind": "question",
+     "wrote": 0,
+     "code": "missing_quantity",
+     "text": {
+      "en": "How much Maggi? Say the quantity with a unit.",
+      "hi": "Maggi कितना? इकाई के साथ मात्रा बताएँ।",
+      "hing": "Maggi kitna? Unit ke saath matra batayein."
+     },
+     "options": null
+    },
+    {
+     "said": "2 packet",
+     "kind": "preview",
+     "wrote": 0,
+     "intent": "CREDIT_SALE",
+     "preview": {
+      "title": "credit sale",
+      "numbers": {
+       "customerName": "Ramesh",
+       "payMethod": "udhaar",
+       "payConfirmedBy": null,
+       "totalPaise": 2000,
+       "paidPaise": 0,
+       "creditPaise": 2000,
+       "dueBeforePaise": 100000,
+       "dueAfterPaise": 102000
+      },
+      "lines": [
+       {
+        "productId": "p_draft0001x",
+        "name": "Maggi",
+        "qtyBase": 2,
+        "linePaise": 2000,
+        "tracked": false,
+        "batches": [],
+        "noBatchRecord": 0
+       }
+      ],
+      "warnings": [
+       "p_draft0001x:SUGGESTION_INCLUDES_UNDATED_STOCK"
+      ],
+      "blocking": []
+     },
+     "canConfirm": true
+    }
+   ],
+   "saved": {
+    "first": "saved",
+    "second": "not_saved",
+    "wrote": 1,
+    "before": {
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "after": {
+     "stock": 98,
+     "due": 1020,
+     "sales": 20
+    }
+   }
+  },
+  "missingMode": {
+   "turns": [
+    {
+     "said": "sell 2 Maggi",
+     "kind": "question",
+     "wrote": 0,
+     "code": "missing_payment_mode",
+     "text": {
+      "en": "Cash, UPI or udhaar?",
+      "hi": "नकद, UPI या उधार?",
+      "hing": "Cash, UPI ya udhaar?"
+     },
+     "options": null
+    },
+    {
+     "said": "cash",
+     "kind": "preview",
+     "wrote": 0,
+     "intent": "CREATE_SALE",
+     "preview": {
+      "title": "cash sale",
+      "numbers": {
+       "customerName": null,
+       "payMethod": "cash",
+       "payConfirmedBy": null,
+       "totalPaise": 2000,
+       "paidPaise": 2000,
+       "creditPaise": 0,
+       "dueBeforePaise": null,
+       "dueAfterPaise": null
+      },
+      "lines": [
+       {
+        "productId": "p_draft0001x",
+        "name": "Maggi",
+        "qtyBase": 2,
+        "linePaise": 2000,
+        "tracked": false,
+        "batches": [],
+        "noBatchRecord": 0
+       }
+      ],
+      "warnings": [
+       "p_draft0001x:SUGGESTION_INCLUDES_UNDATED_STOCK"
+      ],
+      "blocking": []
+     },
+     "canConfirm": true
+    }
+   ],
+   "saved": {
+    "first": "saved",
+    "second": "not_saved",
+    "wrote": 1,
+    "before": {
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "after": {
+     "stock": 98,
+     "due": 1000,
+     "sales": 20
+    }
+   }
+  },
+  "twoPeople": {
+   "turns": [
+    {
+     "said": "Mohan ko 2 packet Maggi udhaar de do",
+     "kind": "question",
+     "wrote": 0,
+     "code": "ambiguous_customer",
+     "text": {
+      "en": "Which customer: Mohan Lal / Mohan Singh?",
+      "hi": "कौन सा ग्राहक: Mohan Lal / Mohan Singh?",
+      "hing": "Kaun sa customer: Mohan Lal / Mohan Singh?",
+      "bn": "কোন গ্রাহক?"
+     },
+     "options": [
+      {
+       "id": "cust-mohanlal",
+       "label": "Mohan Lal"
+      },
+      {
+       "id": "cust-mohansingh",
+       "label": "Mohan Singh"
+      }
+     ]
+    },
+    {
+     "said": "Mohan Lal",
+     "kind": "preview",
+     "wrote": 0,
+     "intent": "CREDIT_SALE",
+     "preview": {
+      "title": "credit sale",
+      "numbers": {
+       "customerName": "Mohan Lal",
+       "payMethod": "udhaar",
+       "payConfirmedBy": null,
+       "totalPaise": 2000,
+       "paidPaise": 0,
+       "creditPaise": 2000,
+       "dueBeforePaise": 0,
+       "dueAfterPaise": 2000
+      },
+      "lines": [
+       {
+        "productId": "p_draft0001x",
+        "name": "Maggi",
+        "qtyBase": 2,
+        "linePaise": 2000,
+        "tracked": false,
+        "batches": [],
+        "noBatchRecord": 0
+       }
+      ],
+      "warnings": [
+       "p_draft0001x:SUGGESTION_INCLUDES_UNDATED_STOCK"
+      ],
+      "blocking": []
+     },
+     "canConfirm": true
+    }
+   ],
+   "saved": {
+    "first": "saved",
+    "second": "not_saved",
+    "wrote": 1,
+    "before": {
+     "stock": 100,
+     "due": 1000,
+     "sales": 0
+    },
+    "after": {
+     "stock": 98,
+     "due": 1000,
+     "sales": 20
+    }
+   }
+  },
+  "question": {
+   "turns": [
+    {
+     "said": "Ramesh ka kitna baaki hai",
+     "kind": "answer",
+     "wrote": 0,
+     "intent": "GET_BALANCE",
+     "data": {
+      "title": "balance",
+      "numbers": {
+       "customer": {
+        "customerId": "cust-ramesh01",
+        "name": "Ramesh",
+        "duePaise": 100000,
+        "advancePaise": 0,
+        "disputed": false,
+        "lastPaymentAt": null,
+        "lastSaleAt": null
+       }
+      },
+      "warnings": [],
+      "blocking": []
+     }
+    }
+   ],
+   "saved": null
+  },
+  "refused": {
+   "turns": [
+    {
+     "said": "don't sell 2 packets of Maggi for cash",
+     "kind": "refusal",
+     "wrote": 0,
+     "code": "NEGATED_INSTRUCTION",
+     "text": {
+      "en": "You said not to do this. Nothing was changed.",
+      "hi": "आपने यह न करने को कहा। कुछ नहीं बदला गया।",
+      "hing": "Aapne yeh na karne ko kaha. Kuch nahi badla gaya."
+     }
+    }
+   ],
+   "saved": null
+  },
+  "bengaliRead": {
+   "turns": [
+    {
+     "said": "রমেশের কত বাকি",
+     "kind": "answer",
+     "wrote": 0,
+     "intent": "GET_BALANCE",
+     "data": {
+      "title": "who owes",
+      "numbers": {
+       "owing": [
+        {
+         "customerId": "cust-ramesh01",
+         "name": "Ramesh",
+         "duePaise": 100000,
+         "advancePaise": 0,
+         "disputed": false,
+         "lastPaymentAt": null,
+         "lastSaleAt": null
+        }
+       ],
+       "totalDuePaise": 100000
+      },
+      "warnings": [],
+      "blocking": []
+     }
+    }
+   ],
+   "saved": null
+  },
+  "bengaliWrite": {
+   "turns": [
+    {
+     "said": "রমেশকে ২ প্যাকেট ম্যাগি বাকিতে দাও",
+     "kind": "question",
+     "wrote": 0,
+     "code": "bengali_writes_disabled",
+     "text": {
+      "en": "Changing the books by Bengali voice is not switched on yet. Nothing was changed. Use the screen, or say it in Hindi or English.",
+      "hi": "बंगाली में बोलकर हिसाब बदलना अभी चालू नहीं है। कुछ नहीं बदला। स्क्रीन से करें, या हिंदी या अंग्रेज़ी में बोलें।",
+      "hing": "Bangla mein bolkar hisaab badalna abhi chalu nahi hai. Kuch nahi badla. Screen se karein, ya Hindi ya English mein bolein.",
+      "bn": "বাংলায় বলে হিসাব বদলানো এখনও চালু নেই। কিছু বদলানো হয়নি। পর্দা থেকে করুন, অথবা হিন্দি বা ইংরেজিতে বলুন।"
+     },
+     "options": null
+    }
+   ],
+   "saved": null
+  }
+ },
+ "fefo": {
+  "asOf": "2026-12-23",
+  "asked": 8,
+  "lots": [
+   {
+    "lot": "A",
+    "qty": 6,
+    "expiry": "2026-12-26"
+   },
+   {
+    "lot": "B",
+    "qty": 10,
+    "expiry": "2026-12-30"
+   },
+   {
+    "lot": "C",
+    "qty": 4,
+    "expiry": "2026-12-20"
+   }
+  ],
+  "suggested": [
+   {
+    "lot": "A",
+    "qty": 6,
+    "date": "2026-12-26"
+   },
+   {
+    "lot": "B",
+    "qty": 2,
+    "date": "2026-12-30"
+   }
+  ],
+  "excluded": [
+   {
+    "lot": "C",
+    "qty": 4,
+    "reason": "EXPIRED"
+   }
+  ]
+ }
+}

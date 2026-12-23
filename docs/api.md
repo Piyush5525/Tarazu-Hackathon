@@ -1,5 +1,7 @@
 # API summary
 
+> **Older summary.** `/api/shop/join` and `/api/shop/invite` below no longer exist. Helpers now log in with a password. The current list is in [architecture/API_ROUTING.md](architecture/API_ROUTING.md).
+
 Machine-readable contract: [openapi.yaml](openapi.yaml). Verified against the real server by `npm run test:api` (34 checks).
 
 | Method and path | Auth | Purpose |
