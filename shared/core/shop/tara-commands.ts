@@ -174,7 +174,10 @@ const HANDLERS: { [K in CommandName]: (c: Ctx, i: z.output<(typeof SCHEMAS)[K]>)
     return { preview: { title: "lookup", numbers: out as never, warnings: [], blocking: [] } };
   },
   async "customer.balance"(c, i) {
-    const row = (cid: string) => { const cu = c.book.customers.get(cid)!, d = c.book.due.get(cid); let lastPay: number | null = null, lastSale: number | null = null; for (const e of c.book.events) { if (e.data.k === "PAYMENT" && e.data.customerId === cid && !c.book.reversedBy.has(e.id)) lastPay = e.at; if (e.data.k === "SALE" && e.data.customerId === cid && !c.book.reversedBy.has(e.id)) lastSale = e.at; } return { customerId: cid, name: cu.name, duePaise: d?.value ?? 0, advancePaise: Math.max(0, -(d?.value ?? 0)), disputed: !!d?.disputed, lastPaymentAt: lastPay, lastSaleAt: lastSale }; };
+    // one pass over the entries, not one per customer
+    const lastPay = new Map<string, number>(), lastSale = new Map<string, number>();
+    for (const e of c.book.events) { const x = e.data; if ((x.k !== "PAYMENT" && x.k !== "SALE") || !x.customerId || c.book.reversedBy.has(e.id)) continue; (x.k === "PAYMENT" ? lastPay : lastSale).set(x.customerId, e.at); }
+    const row = (cid: string) => { const cu = c.book.customers.get(cid)!, d = c.book.due.get(cid); return { customerId: cid, name: cu.name, duePaise: d?.value ?? 0, advancePaise: Math.max(0, -(d?.value ?? 0)), disputed: !!d?.disputed, lastPaymentAt: lastPay.get(cid) ?? null, lastSaleAt: lastSale.get(cid) ?? null }; };
     if (i.customerId) { if (!c.book.customers.has(i.customerId)) return refuse("customer.balance", "not_found"); return { preview: { title: "balance", numbers: { customer: row(i.customerId) } as never, warnings: [], blocking: [] } }; }
     if (i.query) { const m = findCustomers(c.book, i.query); return { preview: { title: "balance", numbers: { matches: m.map((x) => row(x.customerId)) } as never, warnings: m.length > 1 ? ["AMBIGUOUS"] : [], blocking: [] } }; }
     // the total is over EVERY customer who owes; only the list is cut short

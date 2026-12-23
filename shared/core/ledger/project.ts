@@ -289,7 +289,7 @@ export function extendProjection(prev: Projection, e: Ev): Projection | null {
 }
 
 function walk(entity: string, list: Contrib[], byId: Map<string, Ev>, status: Map<string, EvStatus>, effects: Map<string, Effect[]>, conflicts: Conflict[]): EntityState {
-  const order = (a: Contrib, b: Contrib) => byOrder(a.ev, b.ev);
+  const order = (a: Contrib, b: Contrib) => byOrder(a.ev, b.ev), firstOwn = conflicts.length; // each entity is walked once: its conflicts are the ones added below
   list.sort(order);
   const abs = list.filter((c): c is Extract<Contrib, { t: "abs" }> => c.t === "abs");
   const deltas = list.filter((c): c is Extract<Contrib, { t: "delta" }> => c.t === "delta");
@@ -418,7 +418,7 @@ function walk(entity: string, list: Contrib[], byId: Map<string, Ev>, status: Ma
     }
   }
 
-  const openIds = conflicts.filter((x) => x.entity === entity && x.open).map((x) => x.id);
+  const openIds = conflicts.slice(firstOwn).filter((x) => x.open).map((x) => x.id);
   void byId;
   return { value, disputed: openIds.length > 0, conflictIds: openIds.length ? openIds : ids };
 }
