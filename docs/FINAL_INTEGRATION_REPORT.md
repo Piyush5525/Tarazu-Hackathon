@@ -11,7 +11,8 @@ This report covers how the redesigned app on `main` was joined with the work on 
 | Backend and systems commit | `c522eb2` Integrate Systems A/B/C, speech front end and the refund rule into main's backend |
 | Frontend commit | `d199568` Connect the redesigned frontend to the ledger-backed Tara, payment modes and Systems A/C |
 | Follow-up | `7717d28` Report and Tara: do not show undated items as expiring, or "nothing to order" in a new shop |
-| Docs | the commit that adds this file |
+| Docs | `9201102` (this report, demo guide, README) |
+| Teammate's commit merged in | `d03a2d4` (layout tidy, images moved to `public/images`, root docs moved into `docs/`), merged in `de39628`; all checks below were run again on the merged tree |
 | Backup taken first | `E:\Project 2\Tarazu-Backups\20261223-150221\` (`all-refs.bundle` with every branch, `worktree.tar`, `HASHES.txt`) |
 
 ## 2. What changed
@@ -87,7 +88,7 @@ Legend:
 | `npm run test:https` | pass |
 | A1 parity (`check.mjs` in V1 and V2) | V1 1,176, V2 720, all pass |
 | `npm run test:system-a` | 247 passed |
-| `npm run audit:ui` (390 px, en/hi/bn) | no overflow, clipped text or small targets. 62 "untranslated" flags, all of them shop, item, people and phone names, a masked email, and the name "Tara" |
+| `npm run audit:ui` (390 px, en/hi/bn) | no overflow, clipped text or small targets. 60 "untranslated" flags, all of them shop, item, people and phone names, a masked email, and the name "Tara" |
 
 **Test changes, so nobody is surprised:**
 - The e2e scripts used the old login screen ("Start my shop", short passwords). They now use the redesign's ("Create account", 15+ characters), through shared helpers in `e2e/lib.mjs`.
