@@ -68,6 +68,43 @@ async function typedTaraWorks(page) {
   await page.getByRole("textbox", { name: "Tara" }).fill("sold 2 packets of Maggi for cash"); await page.getByRole("button", { name: "send" }).click();
   await panel(page).getByText(/Is this right\?/).waitFor({ timeout: 20000 }); await panel(page).getByRole("button", { name: /^No$/ }).click(); await page.keyboard.press("Escape");
 }
+/** the typed Tara fallback in full, for a voice failure state: Tara opens; a typed read is answered from the ledger; a typed sale gives a
+ *  preview; nothing is saved while the preview waits, nor after No; stock and sales are unchanged; every request stays on this shop's own
+ *  server and none goes to a model or a speech service. Returns the stock answer so callers can compare across states. */
+async function typedFallback(page, ctx, label, { stock = /\b100\b/ } = {}) {
+  const reqs = []; const rec = (r) => reqs.push(r.url()); ctx.on("request", rec);
+  const replies = () => panel(page).locator("div.tz-msg:not(.tz-me)"); // the empty-chat examples are tz-msg buttons, not replies
+  const ask = async (text, want) => {
+    const n = await replies().count();
+    await page.getByRole("textbox", { name: "Tara" }).fill(text); await page.getByRole("button", { name: "send" }).click();
+    for (let i = 0; i < 100; i++) { if ((await replies().count()) > n) { const t = (await replies().last().innerText()).replace(/\s+/g, " "); if (want.test(t)) return t; } await sleep(200); }
+    throw new Error(`${label}: no answer to "${text}" matching ${want}: ` + (await panel(page).innerText()).replace(/\s+/g, " ").slice(-300));
+  };
+  try {
+    const sales0 = await saleCount(page);
+    await page.goto(BASE + "/counter"); await openTara(page);
+    const read1 = await ask("how many packets of maggi are left", /Maggi/i);
+    if (!stock.test(read1)) throw new Error(`${label}: stock read wrong: ${read1}`);
+    // a valid typed sale: preview with the right numbers; leave it unanswered and check nothing was written
+    const pv = await ask("sold 4 packets of Maggi for cash", /Is this right\?/);
+    if (!/4 packet/.test(pv) || !/₹40/.test(pv) || !/cash/i.test(pv)) throw new Error(`${label}: preview wrong: ${pv}`);
+    expectEq(`${label}: nothing saved while the preview waits`, await saleCount(page), sales0);
+    // again, and this time No
+    await page.goto(BASE + "/counter"); await openTara(page); await ask("sold 4 packets of Maggi for cash", /Is this right\?/);
+    await panel(page).getByRole("button", { name: /^No$/ }).click(); await panel(page).getByText(/not saved/).last().waitFor({ timeout: 10000 });
+    await page.keyboard.press("Escape"); expectEq(`${label}: nothing saved after No`, await saleCount(page), sales0);
+    await page.goto(BASE + "/counter"); await openTara(page); const read2 = await ask("how many packets of maggi are left", /Maggi/i); await page.keyboard.press("Escape");
+    // compare the figure itself (the answer also names the last sync time, which moves)
+    const qty = (t) => (t.match(/Maggi:\s*(\d+)\s*packet/i) ?? [])[1] ?? "unreadable: " + t;
+    expectEq(`${label}: Maggi stock unchanged (ledger intact)`, qty(read2), qty(read1));
+    const origin = new URL(BASE).origin, away = reqs.filter((u) => !u.startsWith("data:") && !u.startsWith("blob:") && new URL(u).origin !== origin);
+    expectEq(`${label}: requests to anywhere but this shop's server`, away.length, 0);
+    const speechOrModel = reqs.filter((u) => /\/api\/tara|transcri|\/asr|\/stt|\/speech(?!-packs\/)/i.test(u));
+    expectEq(`${label}: requests to a model or speech service`, speechOrModel.length, 0);
+    expectEq(`${label}: browser (cloud) speech recogniser started`, await page.evaluate(() => window.__tarazuCloudRec ?? 0), 0);
+    return read1;
+  } finally { ctx.off("request", rec); }
+}
 /** operate on the pack's files in the browser's private storage (OPFS), as a damaged phone or an evicting browser would */
 const opfs = (page, op, rel) => page.evaluate(async ([op, rel]) => {
   let d = await navigator.storage.getDirectory(); const parts = ["tarazu-speech", ...rel.split("/")], name = parts.pop();
@@ -129,6 +166,8 @@ if (!failed) {
   const linkDir = path.join(path.dirname(path.resolve(PACKS)), ".tarazu-e2e-mismatch-" + process.pid);
   try {
     const { ctx, page } = await phone(browser, "owner"); await ctx.grantPermissions(["microphone"], { origin: BASE });
+    // count any use of the browser's own speech recogniser (in Chrome it sends audio to a cloud service): it must never start
+    await ctx.addInitScript(() => { for (const k of ["SpeechRecognition", "webkitSpeechRecognition"]) { const C = window[k]; if (!C) continue; window[k] = class extends C { constructor(...a) { super(...a); window.__tarazuCloudRec = (window.__tarazuCloudRec ?? 0) + 1; } }; } });
     const ranges = []; ctx.on("request", (r) => { if (/model\.onnx$/.test(r.url())) ranges.push(r.headers()["range"] ?? "none"); });
     await signup(page, { shop: "Failure Kirana", name: "Meena" }); await addMaggi(page);
 
@@ -149,6 +188,9 @@ if (!failed) {
     for (let i = 0; i < 600 && ranges.length < 4; i++) await sleep(50); cut = true;
     await page.getByText(/The download stopped/).waitFor({ timeout: 60000 }); console.log(`  ok  interrupted download (connection cut after ${ranges.length} requests): clear message, part kept`);
     await card(page).getByText(/Half downloaded/).waitFor({ timeout: 30000 }); await ctx.unroute(/model\.onnx$/, cutter);
+    await page.goto(BASE + "/counter"); await openTara(page); expectEq("interrupted install: no microphone offered", await panel(page).getByRole("button", { name: "Speak" }).count(), 0); await page.keyboard.press("Escape");
+    await typedFallback(page, ctx, "interrupted install"); console.log("  ok  interrupted install: typed Tara read, preview, no write, ledger unchanged, no cloud");
+    await page.goto(BASE + "/devices"); await card(page).getByText(/Half downloaded/).waitFor({ timeout: 30000 });
     const before = ranges.length; await btn(page, /^Refresh$/).click();
     await card(page).getByRole("button", { name: /^Continue download$/ }).waitFor({ timeout: 30000 });
     await install(page); const resumedFirst = ranges[before] ?? "";
@@ -161,12 +203,17 @@ if (!failed) {
     await card(page).getByText("Damaged").waitFor(); await typedTaraWorks(page); console.log("  ok  damaged pack: typing still works");
     // delete + reinstall
     await page.goto(BASE + "/devices"); await card(page).getByRole("button", { name: "Delete" }).click(); await card(page).getByRole("button", { name: /^Install$/ }).waitFor({ timeout: 30000 });
+    await page.goto(BASE + "/counter"); await openTara(page); expectEq("deleted pack: no microphone offered", await panel(page).getByRole("button", { name: "Speak" }).count(), 0); await page.keyboard.press("Escape");
+    await typedFallback(page, ctx, "after delete"); console.log("  ok  after delete: typed Tara read, preview, no write, ledger unchanged, no cloud");
     await install(page); expectEq("reinstalled after delete", await checkFiles(page), "All files are correct.");
+    await page.goto(BASE + "/counter"); await openTara(page); await panel(page).getByRole("button", { name: "Speak" }).waitFor({ timeout: 20000 }); await page.keyboard.press("Escape");
+    await typedFallback(page, ctx, "after reinstall"); console.log("  ok  after reinstall: microphone back; typed Tara read, preview, no write, ledger unchanged, no cloud");
 
     // a missing runtime file (the engine binary inside the pack)
     await page.reload(); await opfs(page, "remove", `packs/${PACK}/ort-wasm-simd-threaded.wasm`);
     await page.goto(BASE + "/devices"); await card(page).getByText("Damaged").waitFor({ timeout: 30000 }); console.log("  ok  missing runtime file: pack shown as Damaged, not usable");
     await page.goto(BASE + "/counter"); await openTara(page); expectEq("no microphone offered with a damaged pack", await panel(page).getByRole("button", { name: "Speak" }).count(), 0); await page.keyboard.press("Escape");
+    await typedFallback(page, ctx, "missing engine file"); console.log("  ok  missing engine file: typed Tara read, preview, no write, ledger unchanged, no cloud");
     await page.goto(BASE + "/devices"); await card(page).getByRole("button", { name: "Delete" }).click(); await card(page).getByRole("button", { name: /^Install$/ }).waitFor({ timeout: 30000 }); await install(page);
 
     // the browser evicts the site's storage for voice packs (the whole private folder disappears)
