@@ -165,3 +165,7 @@ html[data-dw] :is(.tz-hand, .tz-pic, .tz-count button) { color: #8df0cd; } html[
 @keyframes dw-swing { entry 0% { opacity: 0.25; transform: perspective(1000px) translateY(66px) rotateX(-24deg) scale(0.92); } entry 90% { opacity: 1; transform: none; } exit 25% { opacity: 1; transform: none; } exit 100% { opacity: 0.25; transform: perspective(1000px) translateY(-22px) rotateX(20deg) scale(0.92); } }
 .tz-lite .dw-sky :is(i, b, span) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dw-sky :is(b, span) { animation: none; } .dw-sky span { display: none; } .dw-side, .dw-side *, .dw-top, html[data-dw] .tz-main, .dw-find > div, .dw-arc, .dw-needle { transition: none !important; animation: none !important; } }
+/* the round and pill buttons look the same, but the area that takes a press is 48 px high (touch laptops, unsteady hands) */
+.dw-fold, .dw-more, .dw-seg button { position: relative; }
+.dw-fold::after, .dw-more::after, .dw-seg button::after { content: ""; position: absolute; }
+.dw-fold::after { inset: -9px; } .dw-more::after { inset: -4px; } .dw-seg button::after { inset: -6px 0; }

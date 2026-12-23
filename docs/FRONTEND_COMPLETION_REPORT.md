@@ -55,7 +55,7 @@ Computer layouts (1024 px and wider): Mac gets the frosted glass design (`compon
 
 ## 4. Limits
 
-- **UPI refunds.** The refund record in the ledger knows only `cash`. A UPI refund is stored with that method and the words "given back by UPI" in its reason. A real `upi` method needs a schema change on every phone at once: an older phone would skip the entry and its balances would differ.
+- **UPI refunds (updated 24 December 2026).** The shopkeeper must now choose cash or UPI, and History shows it. See [the overnight report](OVERNIGHT_ENGINEERING_REPORT.md#refunds). Before: The refund record in the ledger knows only `cash`. A UPI refund is stored with that method and the words "given back by UPI" in its reason. A real `upi` method needs a schema change on every phone at once: an older phone would skip the entry and its balances would differ.
 - **UPI check answers.** Two different answers on one payment stay as "Two answers"; the backend has no way to replace one. The owner can still cancel the entry.
 - **After a part return** the smaller bill is a new entry, so a check made on the first bill is shown in its history but the smaller bill waits to be checked again. The screen shows the first amount, which is what the bank will list.
 - **A failed UPI sale** is cancelled whole. If the customer kept the goods, the owner writes the bill again as udhaar from a filled-in sheet, at today's prices.
