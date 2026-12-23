@@ -1,14 +1,13 @@
 // Full user journeys at 390px in Hindi: sale (cash), sale (udhaar), payment, credit, stock in; checks numbers and read-back text, saves screenshots.
 import fs from "node:fs";
-import { btn, expectEq, keys, launch, phone, sleep, startServer, BASE } from "./lib.mjs";
+import { btn, expectEq, keys, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
 const OUT = "docs/screenshots/journey"; fs.mkdirSync(OUT, { recursive: true });
 const server = await startServer(), browser = await launch(); let failed = false;
 try {
   const { page, ctx } = await phone(browser, "journey");
   await ctx.addInitScript(() => { try { const f = sessionStorage.getItem("force-lang"); if (f) localStorage.setItem("tarazu-lang", f); } catch {} });
   page.on("console", (m) => { if (m.type() === "error") console.log("  console error:", m.text().slice(0, 150)); });
-  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await signup(page, { shop: "Test Kirana", name: "Meena" });
   await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
   await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await page.getByText(/Ramesh/).first().waitFor();
@@ -19,15 +18,15 @@ try {
   const addMaggi = async (n) => { await btn(page, /सामान जोड़ो/).click(); await page.locator('[class*="z-[70]"] button').filter({ hasText: /Maggi/ }).first().click(); await keys(page, n); await btn(page, /^जोड़ो/).click(); };
 
   // 1. cash sale of 2
-  await page.goto(BASE + "/counter"); await tile("sale").click(); await addMaggi("2"); await btn(page, /आगे: पैसे/).click(); await btn(page, /पूरे पैसे मिल गए/).click(); await btn(page, /आगे: जाँचो/).click();
+  await page.goto(BASE + "/counter"); await tile("sale").click(); await addMaggi("2"); await btn(page, /आगे: पैसे/).click(); await btn(page, /^नकद$/).click(); await btn(page, /आगे: जाँचो/).click();
   console.log("  read-back (cash sale):", (await page.locator("p.text-xl").first().innerText())); await save("1-sale-cash");
   // 2. udhaar sale of 3 to Ramesh
-  await tile("sale").click(); await addMaggi("3"); await btn(page, /आगे: पैसे/).click(); await btn(page, /पूरा उधार/).click();
+  await tile("sale").click(); await addMaggi("3"); await btn(page, /आगे: पैसे/).click(); await btn(page, /^उधार$/).click();
   await page.locator('[class*="z-[70]"] button').filter({ hasText: /ग्राहक|Customer|चुनो/ }).first().click().catch(() => {});
   await page.locator('[class*="z-[70]"] button').filter({ hasText: /Ramesh/ }).first().click().catch(() => {});
   await btn(page, /आगे: जाँचो/).click(); console.log("  read-back (udhaar sale):", await page.locator("p.text-xl").first().innerText()); await save("2-sale-udhaar");
   // 3. payment 20
-  await tile("payment").click(); await page.locator('[class*="z-[70]"] button').filter({ hasText: /Ramesh/ }).first().click(); await keys(page, "20"); await btn(page, /आगे: जाँचो/).click();
+  await tile("payment").click(); await page.locator('[class*="z-[70]"] button').filter({ hasText: /Ramesh/ }).first().click(); await keys(page, "20"); await btn(page, /^नकद$/).click(); await btn(page, /आगे: जाँचो/).click();
   console.log("  read-back (payment):", await page.locator("p.text-xl").first().innerText()); await save("3-payment");
   // 4. credit 50
   await tile("credit").click(); await page.locator('[class*="z-[70]"] button').filter({ hasText: /Ramesh/ }).first().click(); await keys(page, "50"); await btn(page, /आगे: जाँचो/).click();

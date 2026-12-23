@@ -1,12 +1,11 @@
 // Excel/CSV import through the real UI, production build, real server. Offline after load. Re-import must not double-post.
-import { btn, expectEq, launch, phone, sleep, startServer, BASE } from "./lib.mjs";
+import { btn, expectEq, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
 import path from "node:path";
 const fx = (n) => path.resolve("e2e/fixtures", n);
 const server = await startServer(), browser = await launch(); let failed = false;
 try {
   const { page, ctx } = await phone(browser, "import");
-  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await signup(page, { shop: "Test Kirana", name: "Meena" });
   await page.goto(BASE + "/stock"); await sleep(600);
   await page.getByRole("link", { name: /Bring in Excel/ }).click(); await page.waitForURL("**/import");
   await ctx.setOffline(true); // everything below must work with the network off

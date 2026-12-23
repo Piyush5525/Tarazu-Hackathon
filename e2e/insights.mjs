@@ -1,13 +1,12 @@
 // "Report" page against 12 days of real entries made through the UI with the phone clock moved back (display clock only; causality never uses it).
-import { btn, expectEq, keys, launch, phone, sleep, startServer, BASE } from "./lib.mjs";
+import { btn, expectEq, keys, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
 const server = await startServer(), browser = await launch(); let failed = false;
 const DAY = 86_400_000, NOW = Date.now();
 try {
   const { page } = await phone(browser, "insights");
   const at = (d) => page.clock.setFixedTime(NOW - d * DAY);
   await at(12);
-  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await signup(page, { shop: "Test Kirana", name: "Meena" });
   for (const [n, r, c] of [["Maggi", "10", "40"], ["Biscuit", "5", "40"]]) {
     await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
     await page.getByLabel("Item name").fill(n); await page.getByLabel(/Selling price/).fill(r); await page.getByLabel(/How many do you have now/).fill(c); await btn(page, /Save item/).click(); await page.getByText(new RegExp(c + " ")).first().waitFor();
@@ -16,7 +15,7 @@ try {
   const sell = async (item, n) => {
     await page.goto(BASE + "/counter"); await page.locator('[data-tara="sale"]').click();
     await btn(page, /Add item/).click(); await page.locator('[class*="z-[70]"] button').filter({ hasText: new RegExp(item) }).first().click(); await keys(page, String(n)); await btn(page, /^Add$/).click();
-    await btn(page, /Next: payment/).click(); await btn(page, /All paid now/).click(); await btn(page, /Next: check/).click(); await btn(page, /Yes, save/).click(); await sleep(500);
+    await btn(page, /Next: payment/).click(); await btn(page, /^Cash$/).click(); await btn(page, /Next: check/).click(); await btn(page, /Yes, save/).click(); await sleep(500);
   };
   await at(11); await sell("Biscuit", 2);
   for (let d = 10; d >= 1; d--) { await at(d); await sell("Maggi", 3); }

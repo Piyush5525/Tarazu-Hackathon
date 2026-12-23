@@ -12,15 +12,15 @@ let apiCalls = 0;
 try {
   const O = await phone(browser, "owner"), H = await phone(browser, "helper");
   for (const P of [O, H]) await P.ctx.route((u) => u.pathname.startsWith("/api/"), (r) => { apiCalls++; console.log("  API CALL BLOCKED:", r.request().url()); return r.abort(); });
-  const go = async (P, path) => { await P.page.locator(`a[href="${path}"]`).first().dispatchEvent("click"); await P.page.waitForURL("**" + path); await sleep(250); };
+  const go = async (P, path) => { const l = P.page.locator(`a[href="${path}"]`); if (!(await l.count())) await P.page.locator("nav[aria-label=Main] button[aria-expanded]").dispatchEvent("click"); await sleep(200); /* Udhaar and Phones sit under More */ await l.first().dispatchEvent("click"); await P.page.waitForURL("**" + path); await sleep(250); };
   const stockOf = async (P) => { await go(P, "/stock"); await waitText(P.page, /Maggi/); const t = await P.page.locator("button", { hasText: "Maggi" }).first().innerText(); return Number(/(-?\d+) packet/.exec(t)?.[1]); };
   const dueOf = async (P) => { await go(P, "/customers"); await waitText(P.page, /Ramesh/); const t = await P.page.locator("button", { hasText: "Ramesh" }).first().innerText(); return Number(/₹([\d,]+)/.exec(t)?.[1].replace(/,/g, "")); };
   const text = (P, id) => P.page.getByTestId(id).first().inputValue();
   const bump = async (P) => { /* let async IndexedDB writes and link traffic settle */ await sleep(1500); };
 
   // ---- owner starts a shop on THIS phone: no computer ----
-  await O.page.goto(BASE + "/"); await btn(O.page, /Start my shop/).click();
-  await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
+  await O.page.goto(BASE + "/"); await O.page.locator("#lg-shop").waitFor();
+  await O.page.locator("#lg-shop").fill("Gupta Kirana"); await O.page.locator("#lg-name").fill("Meena"); await btn(O.page, /Name this phone/).click(); await O.page.locator("#lg-dev").fill("Owner phone");
   await O.page.getByTestId("start-local").click(); await O.page.waitForURL("**/counter");
   await go(O, "/stock"); await btn(O.page, /^Item/).click();
   await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("10"); await O.page.getByLabel(/How many do you have now/).fill("100");
@@ -55,9 +55,9 @@ try {
     if (customer) { await btn(P.page, /Customer/).click(); await btn(P.page, /Ramesh/).click(); }
     await btn(P.page, how).click(); await btn(P.page, /Next: check/).click(); await btn(P.page, /Yes, save/).click(); await waitText(P.page, /Saved on this phone/);
   };
-  await sale(O, "10", true, /All on udhaar/);
-  await sale(H, "20", false, /All paid now/);
-  await go(H, "/counter"); await btn(H.page, /Payment received/).click(); await btn(H.page, /Ramesh/).click(); await keys(H.page, "300"); await btn(H.page, /Next: check/).click(); await btn(H.page, /Yes, save/).click(); await waitText(H.page, /Saved on this phone/);
+  await sale(O, "10", true, /^Udhaar$/);
+  await sale(H, "20", false, /^Cash$/);
+  await go(H, "/counter"); await btn(H.page, /Payment received/).click(); await btn(H.page, /Ramesh/).click(); await keys(H.page, "300"); await btn(H.page, /^Cash$/).click(); await btn(H.page, /Next: check/).click(); await btn(H.page, /Yes, save/).click(); await waitText(H.page, /Saved on this phone/);
   expectEq("unlinked owner stock", await stockOf(O), 90); expectEq("unlinked owner due", await dueOf(O), 1100);
   expectEq("unlinked helper stock", await stockOf(H), 80); expectEq("unlinked helper due", await dueOf(H), 700);
 
@@ -106,7 +106,7 @@ try {
   await O.page.reload(); await sleep(1200 + 800);
   expectEq("after owner restart: stock", await stockOf(O), 69);
   await H.page.reload(); await sleep(800 + 800);
-  await go(O, "/counter"); await sale(O, "1", false, /All paid now/);
+  await go(O, "/counter"); await sale(O, "1", false, /^Cash$/);
   await relink();
   expectEq("restarted owner serves the same helper again (token still valid): stock", await stockOf(H), 68);
   await go(O, "/devices"); await O.page.getByText(/Helper phone/).first().waitFor();

@@ -11,6 +11,7 @@ import { useShop } from "@/core/ledger/client";
 import { ReadBack, Sheet, Field, inputCls } from "@/components/retail/primitives";
 import { saveMessage } from "@/components/retail/forms";
 import type { Ev } from "@/core/ledger/types";
+import { refundBlockedLocally } from "@/core/shop/policy";
 import { PageHero, Reveal, StageChip } from "@/components/motion";
 
 const REVERSIBLE = new Set(["SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT"]);
@@ -73,7 +74,10 @@ export default function HistoryPage() {
           </article>);
       })}
       <Sheet open={!!rv} onClose={() => setRv(null)} title={t({ en: "Cancel this entry?", hi: "यह एंट्री रद्द करें?", bn: "এই এন্ট্রি বাতিল?" })}>
-        {rv && <ReadBack say={t({ en: `Cancel: ${describe(rv, book, lang, nd).title}. Everything it changed (stock, balance, cash) is undone once. The original stays in history.`, hi: `रद्द करना है: ${describe(rv, book, lang, nd).title}। इसने जो बदला था (माल, बाकी, नकद) वो एक बार वापस होगा। असली एंट्री हिसाब में बनी रहेगी।`, bn: `বাতিল: ${describe(rv, book, lang, nd).title}` })} busy={busy} error={err} onNo={() => setRv(null)}
+        {rv && refundBlockedLocally(book, role === "owner" ? "owner" : "helper", { k: "REVERSAL", targetId: rv.id }) ? <div className="grid gap-3">
+          <p role="alert" className="rounded-2xl bg-terracotta/10 p-4 text-lg font-semibold text-terracotta">{t({ en: "Cancelling a paid sale gives money back. Only the owner can do this. Please ask the owner.", hi: "पैसे मिली बिक्री रद्द करने से पैसे वापस जाते हैं। यह सिर्फ़ मालिक कर सकता है। मालिक से कहो।", bn: "টাকা পাওয়া বিক্রি বাতিল করলে টাকা ফেরত যায়। এটা শুধু মালিক করতে পারেন। মালিককে বলো।" })}</p>
+          <button type="button" className="btn btn-ghost btn-xl" onClick={() => setRv(null)}>{t({ en: "OK", hi: "ठीक है", bn: "ঠিক আছে" })}</button></div>
+        : rv && <ReadBack say={t({ en: `Cancel: ${describe(rv, book, lang, nd).title}. Everything it changed (stock, balance, cash) is undone once. The original stays in history.`, hi: `रद्द करना है: ${describe(rv, book, lang, nd).title}। इसने जो बदला था (माल, बाकी, नकद) वो एक बार वापस होगा। असली एंट्री हिसाब में बनी रहेगी।`, bn: `বাতিল: ${describe(rv, book, lang, nd).title}। এটা যা বদলেছিল (মাল, বাকি, নগদ) একবার ফেরত যাবে। আসল এন্ট্রি হিসাবে থেকে যাবে।` })} busy={busy} error={err} onNo={() => setRv(null)}
           onYes={async () => { setBusy(true); try { await command({ k: "REVERSAL", targetId: rv.id }, { opId: nonce + rv.id.slice(0, 8), reason: why || undefined }); setRv(null); } catch (x) { setErr(saveMessage(x, t)); } setBusy(false); }}>
           <Field label={t({ en: "Why? (helps the owner)", hi: "क्यों? (मालिक को समझने में मदद)", bn: "কেন?" })}><input className={inputCls} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></ReadBack>}
       </Sheet>

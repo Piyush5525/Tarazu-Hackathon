@@ -11,7 +11,7 @@ try {
   const log = (p) => p.page.locator("#log").innerText();
   await O.page.fill("#base", BASE); await H.page.fill("#base", BASE);
   await click(O, "pairOwner");
-  await click(O, "invite"); const lg = await log(O); const code = /\(15 min, once\): (\S+)/.exec(lg)?.[1]; if (!code) throw new Error("no invite code; log: " + lg); console.log("  invite code", code);
+  await click(O, "invite"); const lg = await log(O); const code = /log in as (\S+)/.exec(lg)?.[1]; if (!code) throw new Error("no helper login; log: " + lg); console.log("  helper login", code); // password login: the harness takes login/password in the code box
   await H.page.fill("#code", code); await click(H, "pairHelper");
   await click(O, "seedCatalog"); await click(O, "cloudSync"); await click(H, "cloudSync");
   expectEq("helper sees the catalogue", /events 2/.test(await H.page.locator("#book").innerText()), true);

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
+import { CheckCircle2, Database, Download, KeyRound, MicOff, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import InstallCard from "@/components/retail/InstallCard";
 import { HelperConnect, OwnerConnect } from "@/components/retail/PeerConnect";
@@ -56,13 +56,18 @@ export default function Devices() {
           {creds.mode === "hub" && <><OwnerConnect newHelper={false} /><OwnerConnect newHelper /></>}
           {creds.mode !== "hub" && <AddHelper />}
           <p className="text-sm text-ink-3">{t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
-      <Reveal><MyLogin /></Reveal>
+      {creds.mode !== "hub" && creds.mode !== "peer" && <Reveal><MyLogin /></Reveal>}{/* no shop computer in these modes: there is no account to show */}
       <InstallCard />
       {role === "owner" && <section className="card grid gap-2 p-4"><h2 className="text-xl font-semibold">{t({ en: "Backup", hi: "बैकअप", bn: "ব্যাকআপ" })}</h2>
         <button className="btn btn-ink" onClick={backup}><Download size={20} />{t({ en: "Save a backup file", hi: "बैकअप फ़ाइल सेव करो", bn: "ব্যাকআপ ফাইল সেভ" })}</button>
         <label className="btn btn-ghost cursor-pointer"><Upload size={20} />{t({ en: "Restore from a backup file", hi: "बैकअप फ़ाइल से वापस लाओ", bn: "ব্যাকআপ থেকে ফেরাও" })}<input type="file" tabIndex={-1} accept="application/json" className="sr-only" onChange={(e) => restore(e.target.files?.[0])} /></label></section>}
       <section className="card p-4"><h2 className="text-xl font-semibold">{t({ en: "Numbers", hi: "अंक", bn: "সংখ্যা" })}</h2>
         <div className="mt-2 grid grid-cols-2 gap-2">{(["latin", "native"] as const).map((d) => <button key={d} onClick={() => setDigits(d)} aria-pressed={digits === d} className={`min-h-14 rounded-2xl border-2 font-bold ${digits === d ? "border-verdigris bg-verdigris/10" : "border-line bg-white"}`}>{d === "latin" ? "1 2 3" : "१ २ ३"}</button>)}</div></section>
+      <section className="card grid gap-2 p-4"><h2 className="flex items-center gap-2 text-xl font-semibold"><MicOff size={22} className="text-ink-3" />{t({ en: "Voice", hi: "आवाज़", bn: "কণ্ঠ" })}</h2>
+        <p className="text-ink-2">{t({ en: "Speaking to Tara needs an offline voice pack. None is installed on this phone yet, and Tarazu never downloads one by itself. You can type to Tara, and every screen has a Listen button.", hi: "Tara से बोलकर बात करने के लिए ऑफ़लाइन वॉइस पैक चाहिए। अभी इस फ़ोन में कोई नहीं है, और तराज़ू खुद कभी डाउनलोड नहीं करता। आप Tara को लिख सकते हो, और हर स्क्रीन पर सुनो बटन है।", bn: "Tara-র সাথে কথা বলতে অফলাইন ভয়েস প্যাক লাগে। এখনো এই ফোনে নেই, আর তারাজু নিজে কখনো ডাউনলোড করে না। Tara-কে লিখতে পারো, আর প্রতিটি স্ক্রিনে শোনো বোতাম আছে।" })}</p></section>
+      <section className="card grid gap-2 p-4"><h2 className="flex items-center gap-2 text-xl font-semibold"><Database size={22} className="text-ink-3" />{t({ en: "About the product list", hi: "सामान की सूची के बारे में", bn: "জিনিসের তালিকা সম্পর্কে" })}</h2>
+        <p className="text-ink-2">{t({ en: "When you scan a packet that is not in your shop yet, Tarazu may suggest its name from a product list stored on this phone. You always check it before it is saved. Prices, stock and dates never come from this list.", hi: "जब आप ऐसा पैकेट स्कैन करते हो जो अभी दुकान में नहीं है, तराज़ू फ़ोन में रखी सूची से उसका नाम सुझा सकता है। सेव होने से पहले आप हमेशा जाँचते हो। भाव, माल और तारीख़ इस सूची से कभी नहीं आते।", bn: "দোকানে নেই এমন প্যাকেট স্ক্যান করলে তারাজু ফোনে রাখা তালিকা থেকে নাম সাজেস্ট করতে পারে। সেভের আগে তুমি সবসময় দেখে নাও। দাম, মাল আর তারিখ এই তালিকা থেকে আসে না।" })}</p>
+        <p className="text-sm text-ink-3">Contains data from Open Food Facts (openfoodfacts.org), available under the Open Database License (ODbL 1.0). Individual contents: Database Contents License (DbCL 1.0). Snapshot via PackSense India, 2026-12-03, filtered and reduced to lookup fields.</p></section>
       {msg && <p role="status" className="rounded-2xl bg-ink p-3 text-center font-semibold text-ivory">{msg}</p>}
     </div>
   );

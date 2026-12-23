@@ -28,3 +28,19 @@ export async function keys(page, digits) { for (const d of digits) await page.lo
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function waitText(page, re, ms = 15000) { await page.getByText(re).first().waitFor({ timeout: ms }); }
 export const expectEq = (label, got, want) => { if (got !== want) throw new Error(`FAIL ${label}: got ${got}, want ${want}`); console.log(`  ok  ${label}: ${got}`); };
+
+// ---- the redesigned login screen (frontend/src/app/page.tsx): signup is the first card, a password must be 15+ characters ----
+export const STRONG_PW = "kirana-test-ledger-2026";
+export async function signup(page, { shop = "Test Kirana", name = "Meena", login, device } = {}) {
+  await page.goto(BASE + "/"); await page.locator("#lg-shop").waitFor({ timeout: 30000 });
+  await page.locator("#lg-shop").fill(shop); await page.locator("#lg-name").fill(name);
+  if (device) { await page.getByRole("button", { name: /Name this phone/ }).click(); await page.locator("#lg-dev").fill(device); }
+  await page.locator("#lg-login").fill(login ?? "u" + Math.random().toString(36).slice(2) + "@mail.com");
+  await page.locator("#lg-pw").fill(STRONG_PW);
+  await page.locator("button.lg-submit").click(); await page.waitForURL("**/counter", { timeout: 30000 });
+}
+export async function login(page, loginId, password) {
+  await page.goto(BASE + "/"); await page.locator(".lg-switch button").click(); await page.locator("#lg-login").waitFor();
+  await page.locator("#lg-login").fill(loginId); await page.locator("#lg-pw").fill(password);
+  await page.locator("button.lg-submit").click(); await page.waitForURL("**/counter", { timeout: 30000 });
+}

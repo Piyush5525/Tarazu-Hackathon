@@ -1,6 +1,6 @@
 // Real-browser judge scenario: two isolated browser profiles (separate IndexedDB), a real production server with SQLite, real offline mode.
 // Run:  npm run build && node e2e/judge.mjs
-import { btn, expectEq, keys, launch, phone, sleep, startServer, waitText, BASE } from "./lib.mjs";
+import { btn, expectEq, keys, launch, phone, sleep, startServer, waitText, BASE, signup, login } from "./lib.mjs";
 
 const server = await startServer(); const browser = await launch();
 const t0 = Date.now(); const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
@@ -10,9 +10,7 @@ try {
   const dueOf = async (P) => { await P.page.goto(BASE + "/customers"); await waitText(P.page, /Ramesh/); const t = await P.page.locator("button", { hasText: "Ramesh" }).first().innerText(); return Number(/₹([\d,]+)/.exec(t)?.[1].replace(/,/g, "")); };
 
   // ---- owner creates the shop, item and customer through the real UI ----
-  await O.page.goto(BASE + "/"); await btn(O.page, /Start my shop/).click();
-  await O.page.getByLabel("Shop name").fill("Gupta Kirana"); await O.page.getByLabel("Your name").fill("Meena"); await O.page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await O.page.getByLabel(/Make a password/).fill("secret12"); await O.page.getByLabel("Name of this phone").fill("Owner phone");
-  await btn(O.page, /Continue/).click(); await O.page.waitForURL("**/counter");
+  await signup(O.page, { shop: "Gupta Kirana", name: "Meena", device: "Owner phone" });
   await O.page.goto(BASE + "/stock"); await btn(O.page, /^Item/).click();
   await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("10"); await O.page.getByLabel(/How many do you have now/).fill("100");
   await btn(O.page, /Save item/).click(); await waitText(O.page, /100 packet/);
@@ -24,9 +22,7 @@ try {
   await O.page.goto(BASE + "/devices");
   await O.page.getByLabel("Helper's name").fill("Raju"); await O.page.getByLabel(/Helper's email or mobile/).fill("raju@mail.com"); await O.page.getByLabel(/Password for the helper/).fill("raju-pass");
   await btn(O.page, /Save helper/).click(); await waitText(O.page, /can now log in/);
-  await H.page.goto(BASE + "/");
-  await H.page.getByLabel(/Email or mobile number/).fill("raju@mail.com"); await H.page.getByLabel(/^Password/).fill("raju-pass");
-  await btn(H.page, /^Log in$/).click(); await H.page.waitForURL("**/counter");
+  await login(H.page, "raju@mail.com", "raju-pass");
   const replay = await H.page.evaluate(async () => (await fetch("/api/shop/join", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status);
   expectEq("old invite/join route is gone (404)", replay, 404);
   await sleep(2500);
@@ -46,9 +42,9 @@ try {
     if (customer) { await btn(P.page, /Customer/).click(); await btn(P.page, /Ramesh/).click(); }
     await btn(P.page, how).click(); await btn(P.page, /Next: check/).click(); await btn(P.page, /Yes, save/).click(); await waitText(P.page, /Saved on this phone/);
   };
-  await sale(O, "10", true, /All on udhaar/);
-  await sale(H, "20", false, /All paid now/);
-  await H.page.goto(BASE + "/counter"); await btn(H.page, /Payment received/).click(); await btn(H.page, /Ramesh/).click(); await keys(H.page, "300"); await btn(H.page, /Next: check/).click(); await btn(H.page, /Yes, save/).click(); await waitText(H.page, /Saved on this phone/);
+  await sale(O, "10", true, /^Udhaar$/);
+  await sale(H, "20", false, /^Cash$/);
+  await H.page.goto(BASE + "/counter"); await btn(H.page, /Payment received/).click(); await btn(H.page, /Ramesh/).click(); await keys(H.page, "300"); await btn(H.page, /^Cash$/).click(); await btn(H.page, /Next: check/).click(); await btn(H.page, /Yes, save/).click(); await waitText(H.page, /Saved on this phone/);
   expectEq("offline owner stock", await stockOf(O), 90); expectEq("offline owner due", await dueOf(O), 1100);
   expectEq("offline helper stock", await stockOf(H), 80); expectEq("offline helper due", await dueOf(H), 700);
 

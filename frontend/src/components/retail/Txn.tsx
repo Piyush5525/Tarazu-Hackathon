@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Plus, Trash2, UserPlus, PackagePlus } from "lucide-react";
+import { ArrowRight, Banknote, BookOpen, Check, Plus, Smartphone, Trash2, UserPlus, PackagePlus, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { useT } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
 import { useBook, useRole } from "@/core/ledger/hooks";
 import { parseRupees, toBase } from "@/core/ledger/money";
 import type { Projection } from "@/core/ledger/project";
-import type { ProductData } from "@/core/ledger/types";
+import type { PayInfo, ProductData } from "@/core/ledger/types";
 import { Keypad, ReadBack, SearchBox, Sheet } from "./primitives";
 import { NewCustomerForm, ProductForm, saveMessage } from "./forms";
 
@@ -126,6 +126,25 @@ function Amount({ label, value, onChange, quick, max }: { label: string; value: 
   );
 }
 
+type Via = "cash" | "upi";
+/** UPI is recorded on the shopkeeper's word only after he says the money arrived. This is not bank verification. */
+function payOf(paidPaise: number, via: Via | undefined): PayInfo { return paidPaise === 0 ? { method: "udhaar" } : via === "upi" ? { method: "upi", source: "shopkeeper_attested" } : { method: "cash" }; }
+function UpiCheck({ ok, onAnswer }: { ok: boolean | undefined; onAnswer: (v: boolean) => void }) {
+  const t = useT();
+  return (
+    <div className="grid gap-2 rounded-2xl border-2 border-gold/60 bg-gold-2/15 p-3">
+      <p className="text-lg font-bold">{t({ en: "Did the money arrive in your UPI app?", hi: "क्या पैसे आपके UPI ऐप में आ गए?", bn: "টাকা কি আপনার UPI অ্যাপে এসেছে?" })}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => onAnswer(false)} aria-pressed={ok === false} className="btn btn-no min-h-12"><X size={22} />{t({ en: "No, not yet", hi: "नहीं, अभी नहीं", bn: "না, এখনো না" })}</button>
+        <button type="button" onClick={() => onAnswer(true)} aria-pressed={ok === true} className="btn btn-yes min-h-12"><Check size={22} />{t({ en: "Yes, it came", hi: "हाँ, आ गए", bn: "হ্যাঁ, এসেছে" })}</button>
+      </div>
+      {ok === false && <p role="alert" className="font-semibold text-terracotta">{t({ en: "Then it is not paid yet. Choose Udhaar, or wait until the money shows in your app.", hi: "तो अभी पैसे नहीं मिले। उधार चुनो, या ऐप में पैसे दिखने तक रुको।", bn: "তাহলে এখনো টাকা পাওয়া যায়নি। বাকি বেছে নাও, বা অ্যাপে টাকা আসা পর্যন্ত অপেক্ষা করো।" })}</p>}
+      <p className="text-sm text-ink-3">{t({ en: "Tarazu writes down what you say. It does not check with the bank.", hi: "तराज़ू वही लिखता है जो आप बताते हो। बैंक से जाँच नहीं करता।", bn: "তারাজু আপনি যা বলেন তা-ই লেখে। ব্যাংকের সাথে যাচাই করে না।" })}</p>
+    </div>
+  );
+}
+const viaLabel = (via: Via | undefined, t: ReturnType<typeof useT>) => (via === "upi" ? "UPI" : t({ en: "cash", hi: "नकद", bn: "নগদ" }));
+
 export function TxnHost() {
   const { cur, close, flash } = useTxn();
   const t = useT();
@@ -150,6 +169,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
   const [productId, setProductId] = useState(draft.productId), [qtyBase, setQtyBase] = useState(draft.qtyBase);
   const [amount, setAmount] = useState(draft.amountPaise ? String(draft.amountPaise / 100).replace(/\.0+$/, "") : "");
   const [cost, setCost] = useState("");
+  const [via, setVia] = useState<Via | undefined>(draft.paid !== undefined && draft.paid !== "none" ? "cash" : undefined), [upiOk, setUpiOk] = useState<boolean | undefined>();
   const [step, setStep] = useState<"a" | "b" | "c">(draft.confirm ? "c" : "a");
   const [picking, setPicking] = useState<"product" | "qty" | "customer" | "partial" | null>(null);
   const [qProd, setQProd] = useState<string | undefined>();
@@ -173,6 +193,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
     const total = typeof priced === "string" ? 0 : priced.totalPaise;
     const paidP = paid === "full" ? total : paid === "none" ? 0 : paid ?? null;
     const built = paidP !== null && lines.length ? buildSale(book, { customerId, lines, paid: paidP }) : null;
+    const upiPending = paidP !== null && paidP > 0 && via === "upi" && upiOk !== true;
     if (picking === "product") return <ProductPicker book={book} onPick={(id) => { setQProd(id); setPicking("qty"); }} />;
     if (picking === "qty" && qProd) return <QtyEntry product={book.products.get(qProd)!} onDone={(q) => { setLines((l) => [...l, { productId: qProd, qtyBase: q }]); setPicking(null); setQProd(undefined); }} />;
     if (picking === "customer") return <CustomerPicker book={book} value={customerId} optional onPick={(id) => { setCustomerId(id); setPicking(null); }} />;
@@ -207,23 +228,28 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
             <UserPlus size={24} className="text-ink-3" /><span className="flex-1"><span className="block text-sm font-bold text-ink-3">{t({ en: "Customer", hi: "ग्राहक", bn: "গ্রাহক" })}</span><span className="text-lg font-bold">{cust?.name ?? t({ en: "No name (cash)", hi: "बिना नाम (नकद)", bn: "নামহীন (নগদ)" })}</span></span>
           </button>
           <p className="text-sm font-bold text-ink-2">{t({ en: "How did he pay?", hi: "पैसे कैसे दिए?", bn: "টাকা কীভাবে দিল?" })} · {money(total)}</p>
-          <button type="button" onClick={() => setPaid("full")} aria-pressed={paid === "full"} className={`btn btn-xl ${paid === "full" ? "btn-yes" : "btn-ghost"}`}>{t({ en: "All paid now", hi: "पूरे पैसे मिल गए", bn: "পুরো টাকা পেয়েছি" })}</button>
-          <button type="button" onClick={() => { setPaid("none"); }} aria-pressed={paid === "none"} className={`btn btn-xl ${paid === "none" ? "btn-gold" : "btn-ghost"}`}>{t({ en: "All on udhaar", hi: "पूरा उधार", bn: "পুরোটা বাকি" })}</button>
-          <button type="button" onClick={() => { if (typeof paid !== "number") setPaid(0); setPicking("partial"); }} aria-pressed={typeof paid === "number"} className={`btn btn-xl ${typeof paid === "number" ? "btn-gold" : "btn-ghost"}`}>{typeof paid === "number" ? t({ en: `Part paid: ${money(paid)}`, hi: `कुछ दिए: ${money(paid)}`, bn: `কিছু দিল: ${money(paid)}` }) : t({ en: "Part paid, rest udhaar", hi: "कुछ दिए, बाकी उधार", bn: "কিছু দিল, বাকি বাকি" })}</button>
+          <div className="grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => { setVia("cash"); setUpiOk(undefined); if (typeof paid !== "number") setPaid("full"); }} aria-pressed={via === "cash" && paid !== "none"} className={`btn min-h-16 flex-col !gap-1 ${via === "cash" && paid !== "none" ? "btn-yes" : "btn-ghost"}`}><Banknote size={24} />{t({ en: "Cash", hi: "नकद", bn: "নগদ" })}</button>
+            <button type="button" onClick={() => { setVia("upi"); setUpiOk(undefined); if (typeof paid !== "number") setPaid("full"); }} aria-pressed={via === "upi" && paid !== "none"} className={`btn min-h-16 flex-col !gap-1 ${via === "upi" && paid !== "none" ? "btn-yes" : "btn-ghost"}`}><Smartphone size={24} />UPI</button>
+            <button type="button" onClick={() => { setPaid("none"); setVia(undefined); setUpiOk(undefined); }} aria-pressed={paid === "none"} className={`btn min-h-16 flex-col !gap-1 ${paid === "none" ? "btn-gold" : "btn-ghost"}`}><BookOpen size={24} />{t({ en: "Udhaar", hi: "उधार", bn: "বাকি" })}</button>
+          </div>
+          {via && paid !== "none" && <button type="button" onClick={() => { if (typeof paid === "number") { setPaid("full"); return; } setPaid(0); setPicking("partial"); }} aria-pressed={typeof paid === "number"} className={`btn min-h-14 ${typeof paid === "number" ? "btn-gold" : "btn-ghost"}`}>{typeof paid === "number" ? t({ en: `Part paid by ${viaLabel(via, t)}: ${money(paid)}, rest udhaar`, hi: `कुछ ${viaLabel(via, t)} में दिए: ${money(paid)}, बाकी उधार`, bn: `কিছু ${viaLabel(via, t)}-এ দিল: ${money(paid)}, বাকিটা বাকি` }) : t({ en: "Only part paid? Rest on udhaar", hi: "कुछ ही दिए? बाकी उधार", bn: "কিছুটা দিল? বাকিটা বাকি" })}</button>}
+          {via === "upi" && paidP !== null && paidP > 0 && <UpiCheck ok={upiOk} onAnswer={setUpiOk} />}
           {needsCust && <p role="alert" className="rounded-xl bg-terracotta/10 p-3 font-semibold text-terracotta">{t({ en: "Udhaar needs a customer name. Tap Customer above.", hi: "उधार के लिए ग्राहक का नाम चाहिए। ऊपर ग्राहक दबाओ।", bn: "বাকির জন্য গ্রাহকের নাম লাগবে। ওপরে গ্রাহক চাপো।" })}</p>}
-          <button className="btn btn-gold btn-xl" disabled={paidP === null || needsCust || typeof built === "string"} onClick={() => setStep("c")}>{t({ en: "Next: check", hi: "आगे: जाँचो", bn: "পরে: দেখো" })}<ArrowRight size={24} /></button>
+          <button className="btn btn-gold btn-xl" disabled={paidP === null || (paidP > 0 && !via) || needsCust || upiPending || typeof built === "string"} onClick={() => setStep("c")}>{t({ en: "Next: check", hi: "आगे: जाँचो", bn: "পরে: দেখো" })}<ArrowRight size={24} /></button>
           <button className="btn btn-ghost" onClick={() => setStep("a")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button>
         </div>
       );
     }
     // confirm
     if (!built || typeof built === "string") return <div className="grid gap-3"><p className="font-semibold text-terracotta">{t({ en: "Something is missing in this bill.", hi: "इस बिल में कुछ कम है।", bn: "এই বিলে কিছু বাকি আছে।" })}</p><button className="btn btn-ghost" onClick={() => setStep("a")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button></div>;
-    const d = built.data, ch = dueAfter(book, customerId, built.creditPaise);
+    if (upiPending) return <div className="grid gap-3"><UpiCheck ok={upiOk} onAnswer={setUpiOk} /><button className="btn btn-ghost" onClick={() => setStep("b")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button></div>;
+    const d = { ...built.data, pay: payOf(built.data.paidPaise, via) }, ch = dueAfter(book, customerId, built.creditPaise), vl = viaLabel(via, t);
     const items = d.lines.map((l) => `${qtyOf(l.productId, l.qtyBase)} ${name(l.productId)}`).join(", ");
     const say = t({
-      en: `Sell ${items}${cust ? ` to ${cust.name}` : ""}. Total ${money(d.totalPaise)}. ${built.creditPaise === 0 ? "Paid in full." : `${money(d.paidPaise)} paid, ${money(built.creditPaise)} on udhaar.`} Is this right?`,
-      hi: `${cust ? cust.name + " को " : ""}${items} बेचना है। कुल ${money(d.totalPaise)}। ${built.creditPaise === 0 ? "पूरे पैसे मिले।" : `${money(d.paidPaise)} मिले, ${money(built.creditPaise)} उधार।`} सही है?`,
-      bn: `${cust ? cust.name + "-কে " : ""}${items} বিক্রি। মোট ${money(d.totalPaise)}। ${built.creditPaise === 0 ? "পুরো টাকা পেয়েছি।" : `${money(d.paidPaise)} পেয়েছি, ${money(built.creditPaise)} বাকি।`} ঠিক আছে?`,
+      en: `Sell ${items}${cust ? ` to ${cust.name}` : ""}. Total ${money(d.totalPaise)}. ${built.creditPaise === 0 ? `Paid in full by ${vl}.` : d.paidPaise > 0 ? `${money(d.paidPaise)} paid by ${vl}, ${money(built.creditPaise)} on udhaar.` : `All ${money(built.creditPaise)} on udhaar.`} Is this right?`,
+      hi: `${cust ? cust.name + " को " : ""}${items} बेचना है। कुल ${money(d.totalPaise)}। ${built.creditPaise === 0 ? `पूरे पैसे ${vl} में मिले।` : d.paidPaise > 0 ? `${money(d.paidPaise)} ${vl} में मिले, ${money(built.creditPaise)} उधार।` : `पूरे ${money(built.creditPaise)} उधार।`} सही है?`,
+      bn: `${cust ? cust.name + "-কে " : ""}${items} বিক্রি। মোট ${money(d.totalPaise)}। ${built.creditPaise === 0 ? `পুরো টাকা ${vl}-এ পেয়েছি।` : d.paidPaise > 0 ? `${money(d.paidPaise)} ${vl}-এ পেয়েছি, ${money(built.creditPaise)} বাকি।` : `পুরো ${money(built.creditPaise)} বাকি।`} ঠিক আছে?`,
     });
     return (
       <ReadBack say={say} busy={busy} error={err} onNo={() => setStep("b")} onYes={() => save(d, saved)}>
@@ -231,6 +257,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
           {d.lines.map((l) => <div key={l.productId} className="flex justify-between gap-2"><span>{name(l.productId)} × {qtyOf(l.productId, l.qtyBase)}</span><span className="num">{money(l.linePaise)}</span></div>)}
           {ch && built.creditPaise > 0 && <div className="mt-1 flex justify-between border-t border-line pt-2 font-bold"><span>{cust?.name} {t({ en: "owes", hi: "का बाकी", bn: "-এর বাকি" })}</span><span className="num">{money(ch.before)} → {money(ch.after)}</span></div>}
           {disputed && <p className="mt-1 text-sm font-semibold text-terracotta">{t({ en: "This customer's balance is under review by the owner.", hi: "इस ग्राहक का हिसाब मालिक की जाँच में है।", bn: "এই গ্রাহকের হিসাব মালিক যাচাই করছে।" })}</p>}
+          {d.pay.method === "upi" && <p className="mt-1 text-sm font-semibold">{t({ en: "UPI is recorded on your word. The bank has not confirmed it.", hi: "UPI आपके कहने पर लिखा जा रहा है। बैंक ने पुष्टि नहीं की है।", bn: "UPI আপনার কথায় লেখা হচ্ছে। ব্যাংক নিশ্চিত করেনি।" })}</p>}
         </div>
       </ReadBack>
     );
@@ -256,7 +283,7 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
   const isPay = kind === "payment";
   if (!customerId) return <CustomerPicker book={book} onPick={setCustomerId} />;
   const amt = amount ? parseRupees(amount) : null;
-  const ready = step === "c" && amt && amt > 0;
+  const ready = step === "c" && amt && amt > 0 && (!isPay || via === "cash" || (via === "upi" && upiOk === true));
   if (!ready) {
     return (
       <div className="grid gap-3">
@@ -264,17 +291,24 @@ function Flow({ kind, draft, done }: { kind: TxnKind; draft: Draft; done: (msg: 
           <span className={`num font-bold ${dueNow > 0 ? "text-bahi" : "text-ink-3"}`}>{dueNow > 0 ? t({ en: "owes ", hi: "बाकी ", bn: "বাকি " }) + money(dueNow) : dueNow < 0 ? t({ en: "advance ", hi: "एडवांस ", bn: "অগ্রিম " }) + money(-dueNow) : t({ en: "nothing due", hi: "कुछ बाकी नहीं", bn: "বাকি নেই" })}</span></button>
         <Amount label={isPay ? t({ en: "How much did he give?", hi: "कितने पैसे मिले?", bn: "কত টাকা পেলে?" }) : t({ en: "How much udhaar?", hi: "कितना उधार?", bn: "কত বাকি?" })} value={amount} onChange={setAmount}
           quick={isPay && dueNow > 0 ? [{ label: t({ en: `All: ${money(dueNow)}`, hi: `पूरा: ${money(dueNow)}`, bn: `পুরো: ${money(dueNow)}` }), value: String(dueNow / 100) }] : undefined} />
-        <button className="btn btn-gold btn-xl" disabled={!amt || amt <= 0} onClick={() => setStep("c")}>{t({ en: "Next: check", hi: "आगे: जाँचो", bn: "পরে: দেখো" })}<ArrowRight size={24} /></button>
+        {isPay && <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => { setVia("cash"); setUpiOk(undefined); }} aria-pressed={via === "cash"} className={`btn min-h-14 ${via === "cash" ? "btn-yes" : "btn-ghost"}`}><Banknote size={22} />{t({ en: "Cash", hi: "नकद", bn: "নগদ" })}</button>
+          <button type="button" onClick={() => { setVia("upi"); setUpiOk(undefined); }} aria-pressed={via === "upi"} className={`btn min-h-14 ${via === "upi" ? "btn-yes" : "btn-ghost"}`}><Smartphone size={22} />UPI</button>
+        </div>}
+        {isPay && via === "upi" && <UpiCheck ok={upiOk} onAnswer={setUpiOk} />}
+        <button className="btn btn-gold btn-xl" disabled={!amt || amt <= 0 || (isPay && (!via || (via === "upi" && upiOk !== true)))} onClick={() => setStep("c")}>{t({ en: "Next: check", hi: "आगे: जाँचो", bn: "পরে: দেখো" })}<ArrowRight size={24} /></button>
       </div>
     );
   }
-  const data = buildMoney(book, isPay ? "PAYMENT" : "CREDIT_GIVEN", customerId, amt!, draft.note);
+  const built0 = buildMoney(book, isPay ? "PAYMENT" : "CREDIT_GIVEN", customerId, amt!, draft.note);
+  const data = typeof built0 !== "string" && built0.k === "PAYMENT" ? { ...built0, pay: payOf(amt!, via) } : built0;
   const after = dueNow + (isPay ? -amt! : amt!);
   const say = isPay
-    ? t({ en: `${cust!.name} paid ${money(amt!)}. The balance goes from ${money(dueNow)} to ${after < 0 ? money(-after) + " advance" : money(after)}. Is this right?`, hi: `${cust!.name} से ${money(amt!)} मिले। बाकी ${money(dueNow)} से ${after < 0 ? money(-after) + " एडवांस" : money(after)} हो जाएगा। सही है?`, bn: `${cust!.name} ${money(amt!)} দিল। বাকি ${money(dueNow)} থেকে ${after < 0 ? money(-after) + " অগ্রিম" : money(after)} হবে। ঠিক আছে?` })
+    ? t({ en: `${cust!.name} paid ${money(amt!)} by ${viaLabel(via, t)}. The balance goes from ${money(dueNow)} to ${after < 0 ? money(-after) + " advance" : money(after)}. Is this right?`, hi: `${cust!.name} से ${money(amt!)} ${viaLabel(via, t)} में मिले। बाकी ${money(dueNow)} से ${after < 0 ? money(-after) + " एडवांस" : money(after)} हो जाएगा। सही है?`, bn: `${cust!.name} ${money(amt!)} ${viaLabel(via, t)}-এ দিল। বাকি ${money(dueNow)} থেকে ${after < 0 ? money(-after) + " অগ্রিম" : money(after)} হবে। ঠিক আছে?` })
     : t({ en: `Give ${cust!.name} ${money(amt!)} on udhaar. The balance goes from ${money(dueNow)} to ${money(after)}. Is this right?`, hi: `${cust!.name} को ${money(amt!)} उधार देना है। बाकी ${money(dueNow)} से ${money(after)} हो जाएगा। सही है?`, bn: `${cust!.name}-কে ${money(amt!)} ধার। বাকি ${money(dueNow)} থেকে ${money(after)} হবে। ঠিক আছে?` });
   return (
     <ReadBack say={say} busy={busy} error={err} onNo={() => setStep("a")} onYes={() => typeof data !== "string" && save(data, saved)}>
+      {isPay && via === "upi" && <p className="rounded-xl bg-gold-2/30 p-3 text-sm font-semibold">{t({ en: "UPI is recorded on your word. The bank has not confirmed it.", hi: "UPI आपके कहने पर लिखा जा रहा है। बैंक ने पुष्टि नहीं की है।", bn: "UPI আপনার কথায় লেখা হচ্ছে। ব্যাংক নিশ্চিত করেনি।" })}</p>}
       {isPay && after < 0 && <p className="rounded-xl bg-gold-2/30 p-3 font-semibold">{t({ en: "This is more than the balance. The extra is kept as advance.", hi: "यह बाकी से ज़्यादा है। ज़्यादा रकम एडवांस में रहेगी।", bn: "এটা বাকির চেয়ে বেশি। বাড়তি টাকা অগ্রিম থাকবে।" })}</p>}
       {disputed && <p className="rounded-xl bg-terracotta/10 p-3 text-sm font-semibold text-terracotta">{t({ en: "This customer's balance is under review by the owner.", hi: "इस ग्राहक का हिसाब मालिक की जाँच में है।", bn: "এই গ্রাহকের হিসাব মালিক যাচাই করছে।" })}</p>}
     </ReadBack>

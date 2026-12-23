@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo } from "react";
-import { Ban, CalendarClock, Flame, HandCoins, PackageMinus, TrendingDown, TrendingUp } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Ban, Banknote, BookOpen, CalendarClock, Flame, HandCoins, PackageMinus, Smartphone, TrendingDown, TrendingUp } from "lucide-react";
 import { Speak } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { productName, useFmt } from "@/core/ledger/fmt";
@@ -9,12 +10,17 @@ import { useBook } from "@/core/ledger/hooks";
 import { insights, SLOW_DAYS } from "@/core/ledger/insights";
 import { PageHero } from "@/components/motion";
 import SalesChart from "@/components/tarazu/SalesChart";
+import { paymentSummary } from "@/core/shop/payments";
+
+// System A runs in a Web Worker; its code is only fetched when this page opens.
+const SystemAPanel = dynamic(() => import("@/components/tarazu/SystemA"), { ssr: false });
 
 const DAY = 86_400_000;
 export default function Insights() {
   const t = useT(), book = useBook(), { money, qty, nd, lang } = useFmt();
   const i = useMemo(() => (book ? insights(book, Date.now()) : null), [book]);
-  if (!book || !i) return null;
+  const pm = useMemo(() => { if (!book) return null; const d = new Date(); d.setHours(0, 0, 0, 0); return paymentSummary(book, d.getTime()); }, [book]);
+  if (!book || !i || !pm) return null;
   const name = (id: string) => productName(book.products.get(id), lang);
   const cust = (id: string) => book.customers.get(id)?.name ?? "?";
   const ago = (at: number | null) => { if (at === null) return t({ en: "never", hi: "कभी नहीं", bn: "কখনো না" }); const d = Math.max(0, Math.floor((Date.now() - at) / DAY)); return d === 0 ? t({ en: "today", hi: "आज", bn: "আজ" }) : t({ en: `${d} days ago`, hi: `${nd(String(d))} दिन पहले`, bn: `${nd(String(d))} দিন আগে` }); };
@@ -36,6 +42,16 @@ export default function Insights() {
           {wkChange !== null && <p className={`flex items-center gap-1 text-sm font-bold ${wkChange >= 0 ? "text-verdigris" : "text-terracotta"}`}>{wkChange >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}{t({ en: `${Math.abs(wkChange)}% ${wkChange >= 0 ? "more" : "less"} than the week before`, hi: `पिछले हफ़्ते से ${nd(String(Math.abs(wkChange)))}% ${wkChange >= 0 ? "ज़्यादा" : "कम"}`, bn: `আগের সপ্তাহের চেয়ে ${nd(String(Math.abs(wkChange)))}% ${wkChange >= 0 ? "বেশি" : "কম"}` })}</p>}</div>
       </div>
 
+      <section className="card grid gap-2 p-4" aria-label="money today">
+        <h2 className="text-xl font-semibold">{t({ en: "Money today, by how it came", hi: "आज के पैसे, किस तरह आए", bn: "আজকের টাকা, কীভাবে এলো" })}</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {[{ I: Banknote, l: t({ en: "Cash", hi: "नकद", bn: "নগদ" }), v: pm.cashPaise + pm.repaidCashPaise }, { I: Smartphone, l: "UPI", v: pm.upiPaise + pm.repaidUpiPaise }, { I: BookOpen, l: t({ en: "Udhaar on bills", hi: "बिल पर उधार", bn: "বিলে বাকি" }), v: pm.udhaarGivenPaise }].map(({ I, l, v }) => (
+            <div key={l} className="rounded-2xl border border-line bg-white p-3"><p className="flex items-center gap-1 text-sm font-bold text-ink-3"><I size={16} />{l}</p><p className="num mt-1 text-xl font-bold">{money(v)}</p></div>))}
+        </div>
+        {pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise > 0 && <p className="text-sm text-ink-3">{t({ en: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} was written before cash or UPI was asked, so it is not in either box.`, hi: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} नकद/UPI पूछे जाने से पहले लिखा गया, इसलिए किसी डिब्बे में नहीं।`, bn: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} নগদ/UPI জিজ্ঞেস করার আগে লেখা, তাই কোনো ঘরে নেই।` })}</p>}
+        {pm.upiPaise + pm.repaidUpiPaise > 0 && <p className="text-sm text-ink-3">{t({ en: "UPI is as told by the person at the counter; the bank has not confirmed it.", hi: "UPI काउंटर पर बताए अनुसार है; बैंक ने पुष्टि नहीं की।", bn: "UPI কাউন্টারে বলা অনুযায়ী; ব্যাংক নিশ্চিত করেনি।" })}</p>}
+      </section>
+
       <SalesChart />
 
       {!i.enough && <p className="rounded-2xl bg-gold-2/25 p-4 text-lg font-semibold">{t({ en: "Guesses about the future need a few days of sales. Keep entering sales; this page gets smarter after about 3 days and 5 bills.", hi: "आगे का अंदाज़ा लगाने के लिए कुछ दिन की बिक्री चाहिए। बिक्री लिखते रहो; करीब 3 दिन और 5 बिल के बाद यह पन्ना काम का अंदाज़ा देगा।", bn: "ভবিষ্যতের আন্দাজের জন্য কয়েক দিনের বিক্রি লাগে। বিক্রি লিখতে থাকো; প্রায় ৩ দিন আর ৫টি বিলের পর এখানে আন্দাজ পাবে।" })}</p>}
@@ -52,6 +68,8 @@ export default function Insights() {
           <Link key={x.productId} href="/stock" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-terracotta/30 bg-terracotta/5 px-4 py-2"><div className="min-w-0 flex-1"><p className="truncate text-lg font-bold">{name(x.productId)}</p><p className="text-sm text-ink-2">{t({ en: `${qty(x.stockBase, book.products.get(x.productId))} left · about ${x.daysLeft} days`, hi: `${qty(x.stockBase, book.products.get(x.productId))} बचा · करीब ${nd(String(x.daysLeft))} दिन`, bn: `${qty(x.stockBase, book.products.get(x.productId))} আছে · প্রায় ${nd(String(x.daysLeft))} দিন` })}</p></div>
             {x.suggestBase > 0 && <span className="shrink-0 text-right text-sm font-bold text-verdigris">{t({ en: "Order ", hi: "मँगाओ ", bn: "আনো " })}{qty(x.suggestBase, book.products.get(x.productId))}</span>}</Link>))}
       </section>
+
+      <SystemAPanel />
 
       <section className="card grid gap-2 p-4"><H icon={Ban}>{t({ en: `Not selling (${SLOW_DAYS}+ days)`, hi: `नहीं बिक रहा (${nd(String(SLOW_DAYS))}+ दिन)`, bn: `বিক্রি হচ্ছে না (${nd(String(SLOW_DAYS))}+ দিন)` })}</H>
         {i.slow.length === 0 ? <p className="text-ink-3">{i.spanDays >= SLOW_DAYS ? t({ en: "Everything in stock has sold recently.", hi: "गोदाम का हर सामान हाल में बिका है।", bn: "মজুতের সব জিনিস সম্প্রতি বিক্রি হয়েছে।" }) : t({ en: `Shown after ${SLOW_DAYS} days of history.`, hi: `${nd(String(SLOW_DAYS))} दिन का हिसाब होने पर दिखेगा।`, bn: `${nd(String(SLOW_DAYS))} দিনের হিসাব হলে দেখাবে।` })}</p> : i.slow.map((x) => (

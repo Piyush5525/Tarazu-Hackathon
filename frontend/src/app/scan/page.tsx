@@ -10,6 +10,7 @@ import { useTxn } from "@/components/retail/Txn";
 import { useT } from "@/lib/i18n";
 import { command, getCore, useShop } from "@/core/ledger/client";
 import { cleanBarcode, findByBarcode } from "@/core/ledger/barcode";
+import type { PublicProduct } from "@/core/shop/catalogue";
 import { buildStockIn } from "@/core/ledger/commands";
 import { uid } from "@/core/ledger/device";
 import { productName, unitWord, useFmt } from "@/core/ledger/fmt";
@@ -66,6 +67,9 @@ export default function Scan() {
     if (id) got(book.products.get(id)!); else { beep(false); setQ(""); setHit(null); setErr(null); setFresh(code); }
   }, [book, got]);
   // kept stable: a sheet takes the cursor back whenever its close action changes
+  // an unknown code: look it up in the public product list on this phone (a suggestion only; the person decides)
+  const [pub, setPub] = useState<{ code: string; p: PublicProduct | null } | null>(null);
+  useEffect(() => { if (!fresh) return; let live = true; setPub(null); import("@/lib/catalogue").then((m) => m.publicMatch(fresh)).then((p) => { if (live) setPub({ code: fresh, p }); }).catch(() => live && setPub({ code: fresh, p: null })); return () => { live = false; }; }, [fresh]);
   const closeHand = useCallback(() => { setHand(false); setQ(""); }, []), closeMaking = useCallback(() => setMaking(false), []), closeCheck = useCallback(() => setCheck(false), []);
   const items = useMemo(() => {
     if (!book) return [];
@@ -119,6 +123,12 @@ export default function Scan() {
             <p className="tz-soft">{t({ en: "Choose once. Tarazu will know it next time.", hi: "एक बार चुनो। अगली बार Tarazu पहचान लेगा।", bn: "একবার বেছে নাও। পরের বার Tarazu চিনে নেবে।" })} <span className="num">{fresh}</span></p>
             <SearchBox value={q} onChange={setQ} placeholder={t({ en: "Search item", hi: "सामान खोजो", bn: "জিনিস খোঁজো" })} />
             {err && <p role="alert" className="mt-2 font-semibold text-terracotta">{err}</p>}
+            {pub?.code === fresh && pub.p && <div className="my-2 rounded-2xl border-2 border-gold/60 bg-gold-2/15 p-3">
+              <p className="text-sm font-bold text-ink-3">{t({ en: "The public product list says this may be:", hi: "सार्वजनिक सामान सूची के अनुसार यह हो सकता है:", bn: "পাবলিক জিনিসের তালিকা বলছে এটা হতে পারে:" })}</p>
+              <p className="text-lg font-bold">{pub.p.name}{pub.p.brand ? ` · ${pub.p.brand}` : ""}</p>
+              <p className="text-sm text-ink-3">{t({ en: "Check the packet. You set the price; nothing is saved until you press Save.", hi: "पैकेट देख लो। भाव आप लिखोगे; सेव दबाने तक कुछ सेव नहीं होगा।", bn: "প্যাকেট দেখে নাও। দাম তুমি লিখবে; সেভ চাপার আগে কিছু সেভ হবে না।" })}</p>
+              <button type="button" className="btn btn-yes mt-2 w-full" onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "Yes, make it a new item", hi: "हाँ, नया सामान बनाओ", bn: "হ্যাঁ, নতুন জিনিস বানাও" })}</button>
+              <p className="mt-1 text-xs text-ink-3">Open Food Facts · ODbL</p></div>}
             <button type="button" className="btn btn-gold my-2 w-full" onClick={() => setMaking(true)}><PackagePlus size={22} />{t({ en: "It is a new item", hi: "यह नया सामान है", bn: "এটা নতুন জিনিস" })}</button>
             {pick((p) => void link(p.productId))}
             <button type="button" className="tz-skip" onClick={() => { setFresh(null); setQ(""); }}>{t({ en: "Skip this one", hi: "इसे छोड़ो", bn: "এটা বাদ দাও" })}</button>
@@ -150,7 +160,7 @@ export default function Scan() {
         </form>
       </Sheet>
       <Sheet open={making} onClose={closeMaking} title={t({ en: "New item", hi: "नया सामान", bn: "নতুন জিনিস" })}>
-        {making && <ProductForm onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
+        {making && <ProductForm initialName={pub?.code === fresh && pub.p ? [pub.p.brand, pub.p.name].filter(Boolean).join(" ").slice(0, 80) : undefined} onDone={(id) => { setMaking(false); void link(id, getCore()?.book.products.get(id)); }} />}
       </Sheet>
       <Sheet open={check} onClose={closeCheck} title={t({ en: "Stock in", hi: "माल आया", bn: "মাল এলো" })}>
         <ReadBack say={t({ en: `Add to stock: ${list}. Is this right?`, hi: `माल में जोड़ना है: ${list}। सही है?`, bn: `মালে যোগ হবে: ${list}। ঠিক আছে?` })} onYes={saveStock} onNo={() => setCheck(false)} busy={busy} error={err} />

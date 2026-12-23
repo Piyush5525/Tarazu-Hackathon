@@ -48,9 +48,9 @@ const KINDS: { id: BaseUnit; en: string; hi: string; bn: string; per: { en: stri
   { id: "ml", en: "Liquid (litre)", hi: "तरल (लीटर)", bn: "তরল (লিটার)", per: { en: "per litre", hi: "प्रति लीटर", bn: "প্রতি লিটার" } },
 ];
 
-export function ProductForm({ existing, onDone }: { existing?: ProductData; onDone: (productId: string) => void }) {
+export function ProductForm({ existing, onDone, initialName }: { existing?: ProductData; onDone: (productId: string) => void; /** a suggestion the person can change (e.g. from the public product list) */ initialName?: string }) {
   const t = useT(), role = useRole();
-  const [name, setName] = useState(existing?.name ?? ""), [nameHi, setNameHi] = useState(existing?.nameHi ?? "");
+  const [name, setName] = useState(existing?.name ?? initialName ?? ""), [nameHi, setNameHi] = useState(existing?.nameHi ?? "");
   const [aliases, setAliases] = useState((existing?.aliases ?? []).join(", "));
   const [kind, setKind] = useState<BaseUnit>(existing?.baseUnit ?? "pc");
   const [label, setLabel] = useState(existing?.unitLabel ?? "packet");

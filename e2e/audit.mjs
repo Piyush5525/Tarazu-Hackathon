@@ -1,6 +1,6 @@
 // UI sweep: every route + every counter flow, en/hi/bn, 390px. Reports overflow, tiny targets, clipped text, glitch strings, console errors, untranslated text.
 import fs from "node:fs";
-import { btn, launch, phone, sleep, startServer, BASE } from "./lib.mjs";
+import { btn, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
 const OUT = process.env.AUDIT_OUT || "docs/screenshots/audit"; fs.mkdirSync(OUT, { recursive: true });
 const server = await startServer(), browser = await launch();
 const issues = []; const note = (k, m) => { if (!issues.some((i) => i.k === k && i.m === m)) issues.push({ k, m }); };
@@ -14,8 +14,7 @@ try {
   page.on("response", (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) note("http" + r.status(), `${ctxName}: ${r.url().slice(0, 100)}`); });
   // seed
   ctxName = "setup";
-  await page.goto(BASE + "/"); await btn(page, /Start my shop/).click();
-  await page.getByLabel("Shop name").fill("Test Kirana"); await page.getByLabel("Your name").fill("Meena"); await page.getByLabel(/Email or mobile/).fill("u"+Math.random().toString(36).slice(2)+"@mail.com"); await page.getByLabel(/Make a password/).fill("secret12"); await btn(page, /Continue/).click(); await page.waitForURL("**/counter");
+  await signup(page, { shop: "Test Kirana", name: "Meena" });
   await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
   await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await page.getByText(/Ramesh/).first().waitFor();

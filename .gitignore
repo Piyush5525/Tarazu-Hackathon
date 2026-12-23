@@ -20,6 +20,8 @@ docs/ollama-*.log
 docs/ollama-*.err
 docs/screenshots/audit/
 frontend/public/ocr/
+frontend/public/vendor/
+frontend/public/data/
 ml/tara/data/mass.jsonl
 ml/tara/out_std*.txt
 # handwriting datasets, checkpoints and exported models are large or private: keep the folders, not the contents
@@ -38,3 +40,34 @@ ml/handwriting/reports/**/*.png
 __pycache__/
 !ml/handwriting/**/.gitkeep
 native/harness/www/harness.js
+
+# python / notebook / training caches and large model weights (System B trains on Colab; weights are published as release artifacts, not committed)
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.cache/
+*.pyc
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.pt
+coverage/
+.DS_Store
+# any other env file; the template stays
+.env.*
+!.env.example
+
+# demo media (kept out of the app build and the repo)
+/media/
+
+# B3.6.1 local ASR: model files, recordings and evaluation output are supplied/produced outside git
+tools/asr/out/
+tools/asr/models/
+tools/asr/**/*.wav
+tools/asr/**/*.onnx
+**/tarazu_b3_4_gateway_*.zip
+
+# screenshots written by the e2e scripts (test output, not source)
+docs/screenshots/
