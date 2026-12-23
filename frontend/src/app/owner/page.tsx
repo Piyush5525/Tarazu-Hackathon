@@ -32,7 +32,7 @@ export default function Owner() {
   if (role !== "owner") return <p className="mx-auto max-w-xl rounded-2xl bg-ivory-2 p-4 text-lg font-semibold">{t({ en: "This page is for the owner only.", hi: "यह पन्ना सिर्फ़ मालिक के लिए है।", bn: "এই পাতা শুধু মালিকের জন্য।" })}</p>;
   const say = t({ en: `Sales ${money(s.salesPaise)}. Money received, cash and UPI, ${money(s.cashInPaise)}, of which ${money(s.collectedPaise)} was old udhaar paid back. New udhaar given ${money(s.newCreditPaise)}. Customers owe you ${money(s.outstandingPaise)} in all.`, hi: `बिक्री ${money(s.salesPaise)}। नकद और UPI मिलाकर ${money(s.cashInPaise)} मिले, जिसमें ${money(s.collectedPaise)} पुराना उधार वापस आया। नया उधार ${money(s.newCreditPaise)}। कुल ${money(s.outstandingPaise)} ग्राहकों से लेना है।`, bn: `বিক্রি ${money(s.salesPaise)}। নগদ ও UPI মিলিয়ে ${money(s.cashInPaise)} পাওয়া।` });
   const Card = ({ icon: I, label, v, sub, tone = "" }: { icon: typeof Banknote; label: string; v: string; sub?: string; tone?: string }) => (
-    <div className="card min-w-0 p-4 max-[359px]:p-3"><p className="flex items-center gap-2 text-sm font-bold text-ink-3"><I size={18} />{label}</p><p className={`num mt-1 text-3xl font-bold max-[389px]:text-2xl max-[359px]:text-xl ${tone}`}>{v}</p>{sub && <p className="text-sm text-ink-3">{sub}</p>}</div>
+    <div className="card min-w-0 p-4 max-[359px]:p-3"><p className="flex items-center gap-2 text-sm font-bold text-ink-3"><I size={18} />{label}</p><p className={`num mt-1 text-3xl font-bold max-[429px]:text-2xl max-[359px]:text-xl ${tone}`}>{v}</p>{sub && <p className="text-sm text-ink-3">{sub}</p>}</div>
   );
   return (
     <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
