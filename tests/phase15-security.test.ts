@@ -71,8 +71,9 @@ describe("closed gap: a relay cannot burn an origin phone's next sequence number
 describe("view permissions: the server pull path", () => {
   it("by default a helper gets no cost data and no placeholder leaks content", () => {
     expect(JSON.stringify(pulled(helper))).not.toContain("costPaise");
-    expect(holds(pulled(helper), "650")).toBe(false);
-    expect(holds(pulled(owner), "650")).toBe(true); // the detector itself works
+    // payloads only, whole values: random hex in signatures and ids can contain "650" by chance
+    expect(holds(pulled(helper).map((e) => e.data), "650")).toBe(false);
+    expect(holds(pulled(owner).map((e) => e.data), "650")).toBe(true); // the detector itself works
   });
   it("view_customers off: customer entries are not sent and the customer list is refused", () => {
     store.setPermissions(owner.a, memberId, ["view_customers"], []);
@@ -233,8 +234,8 @@ describe("business modules: suppliers, purchases, categories, variants, units", 
     const ok = helper.make({ k: "PURCHASE", supplierId: "sup-nestle", lines: [{ productId: "prod-maggi", qtyBase: 5 }] });
     expect(store.push(helper.a, [wire(ok)]).acks[0].status).toBe("accepted");
     owner.make({ k: "PURCHASE", supplierId: "sup-nestle", lines: [{ productId: "prod-maggi", qtyBase: 1, lineCostPaise: 777 }], totalPaise: 777 }); owner.sync();
-    expect(holds(pulled(helper), "777")).toBe(false);
-    expect(holds(pulled(owner), "777")).toBe(true);
+    expect(holds(pulled(helper).map((e) => e.data), "777")).toBe(false);
+    expect(holds(pulled(owner).map((e) => e.data), "777")).toBe(true);
     const hv = store.catalog(helper.a);
     expect(hv.suppliers[0].owedPaise).toBeNull();
     expect(hv.purchases.every((p) => p.totalPaise === null)).toBe(true);
@@ -246,7 +247,7 @@ describe("business modules: suppliers, purchases, categories, variants, units", 
     expect(verifyEvent(p, pubOf(owner.id.seed))).toBe(true);
     const { redactFor } = await import("@/core/ledger/schema");
     const view = redactFor("helper", p);
-    expect(holds(view, "777")).toBe(false);
+    expect(holds(view.data, "777")).toBe(false);
     expect(verifyEvent(view, owner.id.pub)).toBe(true);
   });
   it("same events in any order give the same suppliers and stock (deterministic)", () => {

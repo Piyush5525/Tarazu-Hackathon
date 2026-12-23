@@ -13,7 +13,7 @@ try {
   const ok = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r?.active; }); expectEq("service worker active", ok, true);
   await ctx.setOffline(true); await page.goto(BASE + "/counter"); await sleep(1500);
   const txt = await page.locator("body").innerText(); expectEq("loads offline (no dino page)", txt.length > 20 && !/ERR_|No internet/i.test(txt), true);
-  for (const f of ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"]) { const r = await page.evaluate((u) => fetch(u).then((x) => x.status), f); expectEq("asset " + f, r, 200); }
+  for (const f of ["/images/icon-192.png", "/images/icon-512.png", "/images/icon-maskable-512.png", "/images/apple-touch-icon.png"]) { const r = await page.evaluate((u) => fetch(u).then((x) => x.status), f); expectEq("asset " + f, r, 200); }
   console.log("\nINSTALL CHECK PASSED");
 } catch (e) { failed = true; console.error("\nINSTALL CHECK FAILED:", e.message); } finally { await browser.close(); server.stop(); }
 process.exit(failed ? 1 : 0);

@@ -31,4 +31,4 @@ Scope done: C4 (batch/expiry ledger) and C5 (scanner + catalogue integration), p
 
 ## Licensing
 
-The C3 catalogue is Open Food Facts data, ODbL-1.0. Source, attribution and licence ship with it (`LICENSE_AND_SOURCE.txt`, copied to `frontend/public/data/` by `npm run prep:barcode`, and the manifest repeats the attribution). The UI must show the attribution somewhere reachable (FRONTEND_HANDOVER.md).
+The C3 catalogue is Open Food Facts data, ODbL-1.0. Source, attribution and licence ship with it (`LICENSE_AND_SOURCE.txt`, copied to `frontend/public/data/` by `npm run prep:barcode`, and the manifest repeats the attribution). The UI must show the attribution somewhere reachable (SYSTEM_AC_FRONTEND_HANDOVER.md).

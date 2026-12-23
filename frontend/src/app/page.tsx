@@ -44,7 +44,7 @@ export default function Home() {
     try { localStorage.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
     if (!celebrating.current) router.replace("/counter");
   }, [phase, router]);
-  if (phase === "boot" || (phase === "ready" && !celebrating.current)) return <div className="grid min-h-[60vh] place-items-center"><Image src="/assets/logo-tarazu.svg" alt="" width={72} height={72} /></div>;
+  if (phase === "boot" || (phase === "ready" && !celebrating.current)) return <div className="grid min-h-[60vh] place-items-center"><Image src="/images/logo-tarazu.svg" alt="" width={72} height={72} /></div>;
 
   const card: CardProps = { draft, set: (p) => setDraft((d) => ({ ...d, ...p })), go: setView, celebrate: (on) => { celebrating.current = on; }, done: () => router.replace("/counter") };
   return (
@@ -66,7 +66,6 @@ export default function Home() {
           {!naming && <button type="button" className="lg-pill" onClick={() => setNaming(true)}>{t({ en: "Name this phone", hi: "इस फ़ोन को नाम दो", bn: "এই ফোনের নাম দাও" })}</button>}
         </div>}
         {view === "login" && <div className="lg-under"><button type="button" className="lg-pill" onClick={() => setView("forgot")}>{t({ en: "Forgot password?", hi: "पासवर्ड भूल गए?", bn: "পাসওয়ার্ড ভুলে গেছ?" })}</button></div>}
-        {(view === "signup" || view === "login") && <p className="lg-foot">{t({ en: "First setup needs the shop computer once (same Wi-Fi). After that this phone works with no internet at all.", hi: "पहली बार दुकान के कंप्यूटर से एक बार जुड़ना है (एक ही वाई-फ़ाई)। उसके बाद यह फ़ोन बिना इंटरनेट के चलेगा।", bn: "প্রথমবার একবার দোকানের কম্পিউটারের সাথে যুক্ত হতে হবে (একই ওয়াই-ফাই)। তারপর এই ফোন ইন্টারনেট ছাড়াই চলবে।" })}</p>}
       </div>
     </div>
   );

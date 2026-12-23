@@ -1,6 +1,6 @@
 // Phone-to-phone synchronisation that needs NO server and NO particular radio: it is a protocol over any byte pipe
 // (Nearby Connections, Bluetooth, Wi-Fi Direct, a local socket, a WebRTC channel). Pure functions over a DeviceCore, so it is tested
-// without hardware. Radio hardware is NOT verified by these tests (see docs/BLUETOOTH_INTEGRATION.md).
+// without hardware. Radio hardware is NOT verified by these tests (see docs/backend/BLUETOOTH_INTEGRATION.md).
 //
 // Trust rules:
 //  - an entry is accepted from a nearby phone only if its ORIGIN phone is in the shop directory, not removed, and its signature checks

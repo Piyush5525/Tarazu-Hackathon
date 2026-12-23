@@ -26,7 +26,7 @@ daily sales, returns (reversal netting), in-stock exposure, receipts, batch quan
 ## Worker protocol (`worker.ts`, headless)
 To worker: `init {shopId, viewer, tzOffsetMin?, events, closedDates?}`, `events {events}`, `refresh {asOf, nowTs?}`, `analytics {asOf, nowTs?}`, `invalidate {e}`, `viewer {viewer}`.
 From worker: `ready {events}`, `refreshed {asOf, recomputed, reused, changed, quality, alerts…}`, `analytics {analysis, cached, ms}`, `error {message}`.
-`worker-entry.ts` is the browser wiring (`self.onmessage`). The frontend has to instantiate it (FRONTEND_HANDOVER.md).
+`worker-entry.ts` is the browser wiring (`self.onmessage`). The frontend has to instantiate it (SYSTEM_AC_FRONTEND_HANDOVER.md).
 
 ## Reconciliation (scenario 6)
 Revenue, cash, credit, collections, due, voided sales and stock reported by A equal the ledger totals (tests/shop/system-a-live.test.ts).

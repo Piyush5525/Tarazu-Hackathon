@@ -176,7 +176,7 @@ UDHAAR is `sale.credit` and needs a customer. These are the **only** three modes
 
 ## 7. Inventory, barcode scanner, batches and expiry
 
-These are already specified in detail in `docs/reports/FRONTEND_HANDOVER.md`. Use that file; it is not repeated here. It covers:
+These are already specified in detail in `docs/reports/SYSTEM_AC_FRONTEND_HANDOVER.md`. Use that file; it is not repeated here. It covers:
 
 - the scanner lifecycle (`Scanner`, `CameraController`, `ScanSession`);
 - `cmd.scan()` lookup states;

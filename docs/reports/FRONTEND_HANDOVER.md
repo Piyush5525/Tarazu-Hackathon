@@ -1,103 +1,65 @@
-# Frontend handover (no UI was changed by this work)
+# Frontend handover (Phase 1 and 1.5)
 
-All logic is headless. Import from `shared/core/shop/*`. Every user-visible string the UI shows for a problem code or quality code must go through `useT()` (en/hi/bn). CLAUDE.md UI rules apply (48 px targets, Listen button, read-back before every save, green yes / red no).
+No presentation file was changed in Phase 1 or 1.5. **Phase 1.5 additions are in section 7 at the end** (read it: some items below are superseded). Everything below is for the frontend developer to wire up. Backend behaviour is already there and tested.
 
-## Assets
-`npm run prep:barcode` (also run by `dev` and `build`) writes `frontend/public/vendor/zxing_reader.wasm`, `frontend/public/data/india_catalogue.json.gz`, `LICENSE_AND_SOURCE.txt`, `catalogue.manifest.json`. These folders are git-ignored. **The service worker generator (`gen-sw.mjs`) precaches everything in `public/` except `/ocr/`**, so the wasm and catalogue will be precached (about 1.4 MB). If that is too heavy for first install, exclude `/vendor/` and `/data/` in `gen-sw.mjs` the same way `/ocr/` is handled and fetch on first use. Decision for the frontend owner.
-**Show the ODbL attribution** (text in the manifest `note` and `LICENSE_AND_SOURCE.txt`) somewhere reachable, e.g. settings → About.
+## Files you can import (no UI inside)
+`shared/sdk/tarazu-api.ts` (typed API client), `shared/core/sync/crypto.ts` (keys, signing, sealing), `shared/core/sync/nearby.ts` (nearby exchange and relay), `shared/core/ledger/permissions.ts` (ability names), `shared/core/ledger/reports.ts` (report type), `shared/core/ledger/hub.ts` (owner phone as server).
 
-## Setup on the phone
+## 1. Sign every event and register the phone's key (needed for relay and nearby sync)
+At pairing (after `create`/`join`):
 ```ts
-import { clientSink } from "shared/core/shop/client-sink";
-import { ShopCommands } from "shared/core/shop/commands";
-import { IdbCatalogue } from "shared/core/shop/catalogue";
-const cat = new IdbCatalogue();                       // DB "tarazu-public-catalogue"
-// first run: const bytes = new Uint8Array(await (await fetch("/data/india_catalogue.json.gz")).arrayBuffer()); await cat.install(bytes);
-const cmd = new ShopCommands(clientSink(), cat, { tzOffsetMin: 330 });
+const id = newIdentity();                       // keep id.seed secret on the phone (IndexedDB), never send it
+await api.registerKey(id.pub);                  // once; cannot be replaced
 ```
-`install` is transactional; same hash is a no-op; a corrupt or foreign file throws `CatalogueError` (`not_gzip_or_json | wrong_schema | missing_attribution | bad_rows | unsorted | bad_field_layout`) and the old catalogue stays. `cat.verify()` and `cat.count()` exist for a health screen.
+When saving an event in `command()` (`shared/core/ledger/client.ts`): `const signed = signEvent(ev, id.seed)` and store/send `signed`. Unsigned events still sync directly with the phone's token; they can **not** be relayed or accepted from a nearby phone. Phones already paired before this change have no key: register one the next time they connect, existing events stay unsigned and travel directly only.
 
-## Scanner lifecycle
+## 2. Show who can do what
+`GET /api/v1/members` (owner) and `POST /api/v1/members/permissions {memberId, denied}`. A screen can offer a switch per ability in `PERMISSIONS`. A switched-off ability is refused by the server: the event comes back `rejected` with a reason. Hide the buttons **and** expect refusals. View abilities ARE now enforced: see section 7.
+
+## 3. Reports and conflicts
+`api.report(from, to)` (owner: complete; helper: no cost, valuation or profit: `profit === null`). `api.conflicts()` returns the same conflict objects the phone computes. Phones keep computing from local events; the server report is for the owner's dashboard when online and for Phase 2.
+
+## 4. Sync status words (map to your design)
+`delivery` per entry: `local` (saved on this phone), `synced` (the server has it), `rejected`, `quarantined`. Add your own "linked to a nearby phone" flag when a nearby or relay exchange succeeded. "Pending" = `local` count; "conflict" = `book.conflicts` with `open`. Never show "all synced" when the last attempt had no channel (`syncOnce` returns `offline`).
+
+## 5. Wiring a nearby/relay session (when a native transport exists)
 ```ts
-const engine = zxingEngine(() => import("zxing-wasm/reader"), { url: "/vendor/zxing_reader.wasm" });   // lazy, no CDN
-const scanner = new Scanner(engine);            // DEFAULT_SCAN: preview 640 px, 120 ms min gap, retry every 1200 ms, max 2 retries/attempt, max 16 MP
-const camera = new CameraController(adapter);  // adapter.open({facing, ideal}) => {stop(), setTorch?()}
-camera.on(state => ...)   // idle | starting | scanning | paused | denied | unavailable | in_use | error
-await camera.start();  camera.stop();  camera.onVisibility(document.hidden);   // pauses and RELEASES the camera when hidden
+// both phones, after the radio link is open and the pairing code confirmed:
+send(makeSummary(core, shopId));                                     // peer replies with theirs
+send(envelopesFor(core, theirSummary, { serverKey: directory.serverKey }));
+const r = acceptFromPeer(core, received, { directory });             // persist r.accepted via your IndexedDB writer; keep r.rejected for review
+// the phone that has internet:
+const up = await api.relayPush(relayBatch(held, myDeviceId));        // held = accepted envelopes you stored
+const proven = verifyAcks(shopId, up.acks, up.serverKey);            // send `proven` back over the link
+const page = await api.relayPull(offlineDeviceId, offlineCursor);    // send `page` over the link
+acceptRelayedPage(core, page, { seed, serverKey, shopId });          // on the offline phone
 ```
-Per frame: `const out = await scanner.scanFrame({data,width,height})` → `{skipped?: "too_soon"|"busy"|"same_frame"|"retry_budget", stage: 0|1|2, codes: Decoded[], ms}`. Call `scanner.newAttempt()` when the shopkeeper aims at a new pack. Stage 2 (bounded high-resolution retry) only runs after stage 1 misses. Only EAN-13, EAN-8, UPC-A, UPC-E, QR, DataMatrix are read; anything else is not reported as a product.
-Then: `res = cmd.scan({text, format, symbologyId?})` and `session.add([{code, res}], Date.now())`. Never open a URL found in a QR code. Digital Link hosts are ignored.
+Refresh the directory (`api.directory()`) whenever online and cache it with its time; it is what a phone uses to trust another with no server.
+Events the native module should expose: `peerFound`, `linkOpened`, `linkClosed`, `bytesReceived`, `error`. Methods: `startDiscovery`, `stopDiscovery`, `connect`, `send`, `close` (see BLUETOOTH_INTEGRATION.md).
 
-## ScanSession
-`add(resolved[], nowMs) → SessionView`, `bump(gtin14, by)`, `setQty(gtin14, n)` (explicit quantity; repeated frames do not add), `remove`, `dismiss(code, gtin14?)`, `clear`, `view()`.
-`SessionView = {lines: DraftLine[], review: Review[], ignoredDuplicates}`.
-`Review.code`: `MULTIPLE_CODES_IN_FRAME | INVALID_CODE | UNSUPPORTED_CODE | CONFLICTING_IDENTITIES | RESTRICTED_NUMBER | UNKNOWN_PRODUCT | NEEDS_CONFIRMATION`. Anything in `review` must be shown for a person to decide; none of it is auto-accepted. A bare manual-entry fallback is `cmd.scan({text: digits, format: "EAN13"})`.
+## 6. Things that behave differently now
+- New routes under `/api/v1/*`; the old `/api/*` paths are unchanged.
+- Rate limit: 429 `rate_limited` after 600 requests a minute per token. The 15-second poll is far below that.
+- Server database now has a schema version and automatic snapshots (every 6 hours and on clean stop); nothing to change in the UI.
 
-## Lookup (response of `cmd.scan(...)`: `{symbology, lookup, gs1?, dates?, lot?, warnings}`)
-| `lookup.status` | Meaning | UI |
-|---|---|---|
-| `shop` | known shop product (`productId`, `origin`, `publicHint`) | add to bill |
-| `public` | in the public catalogue; `suggestion`, `needsConfirmation: true` | confirm name/unit/price, then `setupProduct` |
-| `unknown` | nowhere | manual `setupProduct` |
-| `invalid` | `reason` (bad check digit, length, characters, `unsupported_payload`) | ask to rescan or type |
-| `restricted` | in-store number (prefix 02/04/2x); never matched to the catalogue | link manually |
-| `conflict` | two products claim this code (`productIds`) | owner resolves |
-`dates` read from GS1 codes are **unverified**, source `barcode`; show them as "from the pack, please check".
+## 7. Phase 1.5 additions
 
-## Commands (all `Promise<{ok:true, events, ...} | {ok:false, problem, detail?}>`)
-IDs: `draftId`, `saleId`, `returnId`, `countId`, `opId` must match `/^[A-Za-z0-9_-]{6,48}$/`. Generate one per screen visit and **reuse it on retry** (idempotency); a new id means a new transaction.
-| Method | Input | Extra result |
-|---|---|---|
-| `setupProduct` | `{draftId, name, baseUnit, unitLabel, ratePaise, rateBase, gtin14?, origin?, category?, shelfLifeDays?, expiryTracked?, aliases?, costPaise? (owner)}` | `productId` |
-| `linkBarcode` | `{draftId, productId, gtin14, symbology?, origin?, catalogueRef?}` | |
-| `receive` | `{draftId, productId, qtyBase, costPaise?, supplier?, batch?: {mode:"existing",batchId} \| {mode:"new", lot?, expiry?, bestBefore?, manufactured?, noDate?, receivedOn?} \| {mode:"none"}}` (`DateIn = {raw, source?, verified?}`) | `batchId?`, `needsVerification[]` |
-| `previewSale` | `lines:[{productId, qtyBase}]` | per line `fefo` suggestion, `tracked`, `totalPaise` (read-only) |
-| `completeSale` | `{saleId, customerId?, paid: "full"\|"none"\|paise, lines:[{productId, qtyBase, alloc?:[{batchId,qty}]}], allowUnbatched?, overrideBatchIds?, reason?}` | `totalPaise`, `creditPaise` |
-| `refundSale` | `{returnId, saleEventId, returns:[{productId, qtyBase}]}` | `refundPaise`, `dueChangePaise` |
-| `returnToStock` | `{returnId, productId, qtyBase, batchId?}` | |
-| `recountProduct` / `recountBatches` | `{countId, productId, countedBase}` / `{countId, productId, counts:[{batchId, counted}]}` | `deltas` |
-| `writeOff` | `{opId, productId, batchId, qtyBase, why: "write_off"\|"expired"\|"damaged", reason?}` | |
-| `correctDate` | `{opId, productId, batchId, which: "expiry"\|"best_before"\|"manufacture", date: DateIn\|null, reason?}` | `needsVerification` |
-| `reserve`, `setBatchStatus` | see types in `commands.ts` | |
-| `planOpeningLots` / `applyOpeningLots` | none (owner) | see BATCH_LEDGER_MIGRATION.md |
+**Rights.** `api.setPermissions(memberId, denied, granted)`.
+* `denied` (switched OFF; default is on): write abilities `sell stock_in stock_adjust stock_count give_credit receive_payment set_balance reverse edit_product edit_customer edit_supplier record_purchase`, and view abilities `view_customers view_balances view_inventory`.
+* `granted` (switched ON; default off): `view_costs view_profit export_records`.
+* `api.me()` returns `{ role, denied, granted, view: {customers, balances, inventory, costs, profit, export} }`: use it to hide controls. The server refuses regardless (403 `not_allowed`, or the entry comes back `rejected`). Entries a person may not see are simply not delivered (cloud) or arrive as empty placeholders (nearby); your projection must tolerate stock/customer data being absent (`WITHHELD` entries; `describe()` already has a sentence for them).
+* Once a phone has called `registerKey`, **every** entry it pushes must be signed (`signEvent`); unsigned entries are refused. Phones that never registered a key keep working unsigned.
 
-Sale flow: `scan` → `previewSale` (shows FEFO batches, warnings) → person edits/confirms read-back → `completeSale` with the confirmed `alloc`. A scan never writes.
+**New business entries** (all in `EventData`, all offline, all synced, signed, audited): `SUPPLIER_SAVED`, `PURCHASE` (lines with `qtyBase`, optional `unit`/`unitQty`; `lineCostPaise`, `totalPaise`, `paidPaise` are owner-only unless `view_costs` is granted), `SUPPLIER_PAYMENT` (owner only), `CATEGORY_SAVED`, `UNIT_CONVERSION` (1 carton = 24 pc; never guessed), and on `PRODUCT_SAVED`: `categoryId`, `variantOf`, `variantLabel` (a variant is a product with its own stock). A purchase adds stock automatically in `project()`; a `REVERSAL` of it removes it. Build lists with `buildCatalog(book, withMoney)` from `shared/core/ledger/catalog.ts` on the phone, or `api.catalog()` online.
 
-## Problem codes
-`no_lines, bad_qty, unknown_product, unknown_customer, unknown_batch, bad_amount, credit_needs_customer, paid_too_much, batch_not_enough, batch_not_sellable, allocation_too_big, allocation_incomplete, batch_belongs_to_other_product, invalid_date, date_before_receipt_warning, owner_only, name_needed, bad_rate, barcode_invalid, barcode_taken, draft_needed, sale_not_found, sale_already_reversed, return_too_big, nothing_to_open, stock_disputed, new_batch_needs_choice`. Each needs a three-language message and a plain next step.
+**Read models (online):** `api.summary()` (cheap daily totals), `api.customers()`, `api.inventory()`, `api.catalog()`, `api.exportRecords()`, `api.report()` (cached per newest entry).
 
-## Permissions
-- Owner only: `BATCH_OPEN` (opening lots), `RESOLUTION`, any cost field. Helper calls return `owner_only`; if a forged helper event reaches the server it is rejected by `allowed()`.
-- Helper reads: `cmd.batches("helper")` and `LiveSystemA.setViewer("helper")` give cost 0 / no cost data. Do not render cost for the helper.
-- Server `redactFor` still strips helper costs on sync.
+**Live updates instead of polling.** `const stop = api.watch(cursor, (c) => syncOnce(...), { onState })`. States: `live` (SSE), `long-poll`, `polling`, `offline`, `revoked`. The notice carries only a cursor number; call your normal `syncOnce` on it. Keep the old 15 s poll as a fallback only when `onState` reports `polling`/`offline`. Measured: about 23 ms from "server accepted" to the other phone's notice on a PC (`tests/phase15-http.test.ts`, see PHASE_1_5_REPORT.md).
 
-## Conflicts to display
-`projectBatches(book).conflicts: ShopConflict[]` with `kind: batch_date | batch_oversold | barcode_identity | batch_exceeds_stock`, `open`, `entity`. Show them side by side. Owner closes with the existing resolve flow: a `RESOLUTION` ack for entity `batch:<id>` or `product-batches:<pid>` (oversold / exceeds), or an owner `correctDate` that covers all competing proposals (dates). Never auto-pick.
+**Nearby sync.** `shared/sdk/nearby-bridge.ts`: `nearbySync(plugin, { core, shopId, shopTag: await shopTagOf(shopId), identity, directory, onProgress })`. `onProgress.stage`: `permissions searching found connecting syncing done failed`. Result fields in BLUETOOTH_INTEGRATION.md. Persist `result.receivedNew` entries through your normal writer (the session merges into the `DeviceCore`; save its `events`), keep `result.relayHeld` for upload via `api.relayPush` when online. Refresh `api.directory()` whenever online; cache it. `chooseRoute()` tells you what to try. Replaces the hand-wired steps of section 5.
 
-## System A
-Instantiate `Tarazu_ML/System_A/live/worker-entry.ts` as a Web Worker, post `init` then `events` and `refresh` messages (SYSTEM_A_LIVE_INTEGRATION.md). Show each product's `quality` codes beside its number.
+**Owner phone as server (hub).** `hub.setPermissions(memberId, denied, granted)`, `hub.directory()`, and a `{op:"key", token, publicKey}` request now exist; the hub enforces signatures, rights and views like the cloud.
 
-## Remaining native / device work
-Bluetooth HID scanner entry, real camera adapter (`getUserMedia` → `CameraAdapter`, `ImageCapture` for stage 2), torch UI, attribution screen, i18n strings for all codes above, physical tests (OFFLINE_DEVICE_TESTING_GUIDE.md).
+**SDK note.** `TarazuApi` now defaults to `fetch` correctly in browsers (it previously threw "Illegal invocation" when `fetch` was not passed in).
 
----
-
-# Addendum (stabilization): what changed for the frontend
-
-No presentation file was touched. These are the new headless pieces the UI will call.
-
-## Service worker and offline assets
-`gen-sw.mjs` now keeps `/vendor/` (decoder) and `/data/` (catalogue) **out of the per-build shell cache**. They live in `tarazu-assets-v1`, keyed by content hash, and survive app updates. The worker syncs them on activation and when it receives the message `"sync-assets"`; it replies `{type:"assets", report:[{url, action:"kept"|"downloaded"|"failed", error?}]}`. The app should post `"sync-assets"` once after start when online and show a "scanner not ready" state if a report entry says `failed`. A partial or corrupt download never replaces a good copy.
-
-## Catalogue install and update (`shared/core/shop/catalogue-update.ts`)
-```ts
-const r = await updateCatalogue({ fetch, store: idbCatalogue, parts: new IdbParts(Dexie), net: {online, saveData, effectiveType}, allowLarge?: boolean, onProgress? });
-// r = { plan: {action:"none"|"wait"|"download", reason, bytes, resumeFrom?}, installed: boolean, error?: string }
-```
-`plan.action === "wait"` with `reason: "slow_connection_needs_yes"` means ask the person ("download 411 KB?") and call again with `allowLarge: true`. `reason: "offline"`: try later. When already current only the ~500 byte manifest is read.
-
-## Refunds are structured
-`REVERSAL.refund` = `{amountPaise, method:"cash"|"none", dueChangePaise, originalTotalPaise, originalPaidPaise, keptTotalPaise, keptPaidPaise, lines, keptSaleOpId?}`. Read with `refundsOf(book)`; check with `auditAccounts(book)` (`shared/core/shop/accounting.ts`). Older reversals have no `refund` and are listed with `structured:false`; show them as "older entry, no refund detail".
-
-## Tara commands (`shared/core/shop/tara-commands.ts`)
-See SYSTEM_AC_STABILIZATION_REPORT.md for the full contract. The UI owns the confirmation: show `preview`, and only when the person presses the green button call again with `confirmation: {previewHash}`.
+**Test page.** `native/harness/` and `/harness/` (server with `TARAZU_HARNESS=1`): copy its calls (`pair`, `seed`, `cloudSync`, `nearby`, `watch`) as working examples.
