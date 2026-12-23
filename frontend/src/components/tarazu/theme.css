@@ -65,12 +65,12 @@ html [role="dialog"].bg-paper\/95 > .border-b { border-color: transparent; }
 .tz-logo { position: relative; display: block; flex: none; border-radius: 28%; background: #0f4f40; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3); }
 .tz-logo i { position: absolute; inset: 0; display: block; background-size: 100% 100%; }
 .tz-logo > i { inset: 4%; }
-.tz-stand { background-image: url("/tarazu/logo-stand.webp"); }
+.tz-stand { background-image: url("/images/logo-stand.webp"); }
 .tz-beam { transform-origin: 50% 21.41%; animation: tz-beam 6.2s linear infinite; }
-.tz-bar { background-image: url("/tarazu/logo-beam.webp"); }
+.tz-bar { background-image: url("/images/logo-beam.webp"); }
 .tz-pan { animation: tz-pan 6.2s linear infinite; }
-.tz-pan-l { background-image: url("/tarazu/logo-pan-left.webp"); transform-origin: 23.75% 29.018%; }
-.tz-pan-r { background-image: url("/tarazu/logo-pan-right.webp"); transform-origin: 76.25% 29.018%; }
+.tz-pan-l { background-image: url("/images/logo-pan-left.webp"); transform-origin: 23.75% 29.018%; }
+.tz-pan-r { background-image: url("/images/logo-pan-right.webp"); transform-origin: 76.25% 29.018%; }
 
 /* ---------- coloured band with the turning 3D object ---------- */
 .tz-band { position: relative; height: 244px; margin: -17px -12px -14px; background: var(--tz-band); color: var(--tz-fg); overflow: clip;
@@ -88,10 +88,10 @@ html [role="dialog"].bg-paper\/95 > .border-b { border-color: transparent; }
 .tz-big[data-long="1"] { font-size: 36px; } .tz-big[data-long="2"] { font-size: 28px; }
 .tz-sub { max-width: 180px; font-size: 15px; line-height: 1.35; }
 .tz-obj { position: absolute; right: 0; top: -14px; width: 250px; height: 250px; background-size: 1500px 1000px; background-repeat: no-repeat; transform-origin: 88% 4%; }
-.tz-obj[data-tone="counter"] { background-image: url("/tarazu/scale.webp"); }
-.tz-obj[data-tone="stock"] { background-image: url("/tarazu/stock.webp"); }
-.tz-obj[data-tone="udhaar"] { background-image: url("/tarazu/book.webp"); }
-.tz-obj[data-tone="report"] { background-image: url("/tarazu/report.webp"); }
+.tz-obj[data-tone="counter"] { background-image: url("/images/scale.webp"); }
+.tz-obj[data-tone="stock"] { background-image: url("/images/stock.webp"); }
+.tz-obj[data-tone="udhaar"] { background-image: url("/images/book.webp"); }
+.tz-obj[data-tone="report"] { background-image: url("/images/report.webp"); }
 @media (min-width: 640px) and (max-width: 1023px) { .tz-band { margin-left: calc(-1 * max(24px, env(safe-area-inset-left))); margin-right: calc(-1 * max(24px, env(safe-area-inset-right))); } .tz-words { left: 28px; } .tz-obj { right: 10px; } .tz-page > .mx-auto { max-width: none; } }
 @media (min-width: 1024px) { .tz-band { margin: 0 0 4px; border-radius: 32px; height: 230px; -webkit-mask: none; mask: none; } .tz-pin { position: absolute; inset: 0 0 auto; } }
 
@@ -120,7 +120,7 @@ html [role="status"].fixed.bottom-24 { bottom: calc(100px + var(--tz-home)); }
 .tz-tara[data-open] { z-index: 62; }
 .tz-tara i { position: absolute; display: block; pointer-events: none; }
 .tz-float { inset: 0; animation: tz-float 3.9s ease-in-out infinite; }
-.tz-bot { inset: 0; background: url("/tarazu/tara.webp") -460px 0 / 736px 368px no-repeat; animation: tz-tara 10s step-end infinite; }
+.tz-bot { inset: 0; background: url("/images/tara.webp") -460px 0 / 736px 368px no-repeat; animation: tz-tara 10s step-end infinite; }
 .tz-tara[data-wave] .tz-bot { animation: tz-tara-wave 0.6s step-end infinite; }
 .tz-glow { left: 20px; top: 84px; width: 52px; height: 12px; background: radial-gradient(closest-side, rgb(240 165 26 / 0.55), transparent); animation: tz-glow 3.9s ease-in-out infinite; }
 .tz-ring { left: 10px; top: 4px; width: 72px; height: 72px; border: 3px solid #f6ab12; border-radius: 50%; opacity: 0; }

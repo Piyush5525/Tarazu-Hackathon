@@ -312,7 +312,6 @@ html:has(.lg) body::before { display: none; }
 .lg-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: #e9e0e4; font-size: 13px; font-weight: 500; line-height: 1.35; transition: background 0.2s; }
 .lg-pill:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
 .lg-pill:disabled { opacity: 0.5; cursor: default; }
-.lg-foot { max-width: 400px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--mute); }
 .lg-note { margin: -2px 0 18px; font-size: 13px; line-height: 1.45; color: var(--mute); }
 .lg-err { color: var(--bad); }
 /* a finger-sized touch area round the small text links */

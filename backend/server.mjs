@@ -26,6 +26,11 @@ const snap = () => { try { const f = backupDb(dataDir, process.env.TARAZU_DB || 
 if (!dev && !process.env.TARAZU_NO_BACKUP) { setTimeout(snap, 30_000).unref(); setInterval(snap, 6 * 3600_000).unref(); }
 // graceful stop: stop accepting, fold the write-ahead log into the main file, back up, then exit (hosts send SIGTERM before replacing a container)
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { srv.close(); try { globalThis.__tarazuStore?.db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch {} if (!dev && !process.env.TARAZU_NO_BACKUP) snap(); setTimeout(() => process.exit(0), 300).unref(); });
+srv.on("error", (e) => {
+  if (e.code !== "EADDRINUSE") throw e;
+  console.error(`Tarazu is already running on port ${port}. Use that window, or close it (Ctrl+C) and start again.`);
+  process.exit(1);
+});
 srv.listen(port, hostname, () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
   const proto = secure ? "https" : "http";

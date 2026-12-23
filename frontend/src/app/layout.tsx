@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "Tarazu — Shop Book",
   description: "A shop book for two phones that works without internet: sales, stock, udhaar and payments.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/assets/logo-tarazu.svg" }], apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/images/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/images/logo-tarazu.svg" }], apple: "/images/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Tarazu", statusBarStyle: "default" },
 };
 

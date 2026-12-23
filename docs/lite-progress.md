@@ -1,6 +1,6 @@
 # Tarazu Lite: progress (resumable)
 
-Spec: `TARAZU_LITE_MASTER_PROMPT.md` (supersedes earlier prompts). Updated 2026-12-20.
+Spec: `docs/reports/TARAZU_LITE_MASTER_PROMPT.md` (supersedes earlier prompts). Updated 2026-12-20.
 Branch `lite/cleanup-baseline`, forked from `ps3-kirana` @ `abadc14`. Rollback tag: `pre-lite-baseline`. Nothing pushed. Work so far is **uncommitted** in the working tree.
 
 ## Update 2026-12-20 (evening): strategy change

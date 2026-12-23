@@ -5,6 +5,7 @@ frontend/.next
 *.tsbuildinfo
 next-env.d.ts
 frontend/.next-prod
+frontend/.next-dev
 data/
 certs/
 *.sqlite
@@ -38,3 +39,7 @@ ml/handwriting/reports/**/*.png
 __pycache__/
 !ml/handwriting/**/.gitkeep
 native/harness/www/harness.js
+/.next/
+/public/
+.idea/
+archive/
