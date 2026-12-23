@@ -23,12 +23,12 @@ An owner and a helper run one kirana shop from two cheap Android phones. Both ca
 
 | | |
 |---|---|
-| **Counter** | Four big actions: Sale, Stock in, Gave credit, Payment received. Every save is read back first ("Is this right?") and listed in History. |
+| **Counter** | Four big actions: Sale, Stock in, Gave credit, Payment received. Every sale asks **Cash, UPI or Udhaar**; UPI asks "Did the money arrive?" and is recorded on the shopkeeper's word (never as a bank check); udhaar needs a customer. A repayment never counts as a sale or moves stock. Every save is read back first ("Is this right?") and listed in History. |
 | **Works offline** | Installable PWA, data in IndexedDB on the phone. Phones sync through the shop computer on the local network (no cloud). |
 | **Reconciles safely** | Immutable events, vector-clock causality, movements merge exactly once, competing counts are kept side by side, duplicate payments and oversold items are flagged (never silently fixed). |
-| **Tara Local** | Type or speak "Ramesh bhaiya ke khaate mein teen packet Maggi likh dena". A small local model (Ollama `qwen3:1.7b`) or on-phone rules understand it, you check a preview, and only then is it saved. The app works fully with the model off. |
-| **Scan a paper page** | Photograph a written or printed list; the phone reads it **offline** (Tesseract in WebAssembly, English, Hindi, Bengali), matches items to your stock and shows every line for you to fix before anything is saved. The photo never leaves the phone. |
-| **Report page** | Today and this week's sales, what sells, what does not, what may run out soon, who owes you most. Plain arithmetic on your own entries, labelled as estimates. |
+| **Tara** | Type "Ramesh ko do packet Maggi udhaar de do" or ask "Ramesh ka kitna baaki hai". Tara runs **on the phone, with no model and no network**: a safety check, then the ledger builds a preview (it asks one question if something is missing, such as cash, UPI or udhaar), and nothing is saved until you press Yes on that exact preview. A new sentence cancels an old preview. Questions about dues, stock, sales, profit (owner only), what to order and what is close to its date are answered from the book. Bengali can ask but not write yet. Voice: no offline voice pack is installed, so Tara says so; browser voice typing is off unless you allow it, and it only fills the box for you to check. |
+| **Scan barcodes** | Camera or typed barcode, read **offline** (ZXing in WebAssembly, EAN/UPC/Code 128/39/ITF). A code is linked to an item once and opens it next time. For an unknown packet, a product list kept on the phone (22,008 Indian products from Open Food Facts, ODbL) may **suggest** a name; you check it and set the price yourself. |
+| **Report page** | Today and this week's sales, money today by Cash / UPI / udhaar, what sells, what does not, who owes you most, plus **what to order** and **what is close to its date** from System A (forecast, reorder plan, expiry risk) running in a background worker on the phone. Every suggestion is labelled an estimate with its data-quality warnings; "not available" is never shown as zero. |
 | **Login** | Email or mobile + password (no codes). The owner creates the account, then adds each helper under Phones & backup. Passwords are salted scrypt hashes on the shop computer; 8 wrong tries lock that account for 5 minutes. (No-computer mode still pairs phones with a one-time connect code.) |
 | **While you were away** | Each phone is told what the other person added and who they are. |
 | **Languages** | Hindi, English, Bengali (Bengali is complete on the counter; see limitations). |
@@ -57,8 +57,8 @@ flowchart LR
 ### Every number goes through one safe path
 ```mermaid
 flowchart TD
-  A[Person speaks, types or taps] --> B{Tara Local<br/>rules or local model}
-  B -->|a sentence becomes a JSON parse only| C[Validate]
+  A[Person types or taps] --> B{Tara on the phone<br/>safety check, then rules}
+  B -->|a sentence becomes a checked request only| C[Validate]
   C --> D[Preview: Is this right?]
   D -->|green yes| E[Ledger builds the event<br/>integer paise and base units]
   D -->|red no| X[Nothing is written]
@@ -106,9 +106,9 @@ start-shop.cmd          # builds, makes certificates, starts the server, prints 
 ```
 On each phone (same hotspot/Wi-Fi): open the `https://…` address, install the certificate from `/ca.crt` once, then **More → Phones & backup → Install app**. Full steps: [docs/setup-windows.md](docs/setup-windows.md).
 
-The first time on a phone, **Scan page → Get scanner** downloads the reader (about 7 MB) from the shop computer; after that scanning needs no internet.
+The barcode reader (about 1 MB) and the product list (about 0.4 MB) are kept by the app on first visit; after that scanning needs no internet.
 
-Optional local model: `backend/scripts/setup-ollama.ps1`, then `ollama pull qwen3:1.7b` (~1.4 GB, kept out of Git).
+Optional, developer only: `/api/tara` can still turn a sentence into a parse with a local Ollama model on loopback (`backend/scripts/setup-ollama.ps1`). The app does not use it; Tara on the phone needs no model.
 
 ## Backend (shop computer)
 Ed25519-signed events, per-person rights enforced on the server, relay through a phone with internet, live updates (SSE with long-poll fallback), automatic SQLite snapshots with verified restore, schema migrations with a safety copy. Contract: [docs/openapi.yaml](docs/openapi.yaml). Nearby (Bluetooth / Wi-Fi) sync is implemented and simulated in tests; it has **not** been run between two physical phones yet.
@@ -119,25 +119,25 @@ Start: 100 Maggi at ₹10, Ramesh owes ₹1,000. Offline, owner sells 10 on cred
 ## Tests
 | Command | What it proves |
 |---|---|
-| `npm test` | 71 unit, property (random 3-device worlds), sync and **backend-over-HTTP** tests (63 without a build; `tests/backend-http.test.ts` starts the real server and needs `npm run build`): offline on both phones then reconnect, server killed and restarted, concurrent pushes, helper never sees cost, revoke. One suite, `tara-freehand`, is skipped: its data files were lost |
+| `npm test` | 1,195 tests (14 skipped) in 76 files: ledger, property tests (random 3-device worlds), sync, **backend over HTTP** (needs `npm run build` first), the hub's refund rule, Systems A/B/C, Tara's gateway and assistant, payment modes, speech front end. Skipped suites need files that are not in Git (for example real speech models) |
 | `npm run test:https` | private CA and server certificate: verification stays on, private keys are not downloadable (needs `npm run cert`) |
-| `npm run test:api` | 34 HTTP checks of every endpoint in [docs/openapi.yaml](docs/openapi.yaml), real server and SQLite, no browser |
-| `npm run test:e2e` | Real Chrome, two isolated profiles, real offline mode: judge scenario, Hindi user journey, installability |
-| `npm run test:e2e:tara` | Real `qwen3:1.7b`: preview, cancel writes nothing, confirm writes once, honest fallback when the model is off |
-| `node e2e/scan.mjs`, `node e2e/insights.mjs` | Photo of a list read offline and turned into a sale and a stock-in; the Report page against 12 days of entries |
+| `npm run test:api` | 33 HTTP checks of every endpoint in [docs/openapi.yaml](docs/openapi.yaml), real server and SQLite, no browser |
+| `npm run test:e2e` | Real Chrome, real offline mode: judge scenario (two phones, server restart), Hindi user journey, installability, barcode scan to cash sale offline, Report page, Excel import |
+| `npm run test:e2e:tara` | Tara on the phone: preview, No writes nothing, Yes writes once, a missing payment mode is asked, a new sentence voids the old preview, unsafe requests are refused, no network call |
+| `npm run test:peer` · `npm run test:offline-assets` · `npm run test:harness` | No-computer mode (owner phone as server, zero server calls); decoder and product list offline after a restart; device-test page with two browsers |
+| `npm run test:system-a` and the two `check.mjs` files in `Tarazu_ML/System_A/A1_Demand_Forecasting/V*/extracted` | System A (247 tests); forecast parity with the training notebooks: V1 1,176 / 1,176, V2 720 / 720 |
 | `npm run audit:ui` | Every screen at 390 px in en/hi/bn: overflow, clipped text, tap targets, glitch strings |
 
 ## Honest status
-Verified (2026-12-20, one Windows laptop, desktop Chrome at phone width): typecheck; 71 unit and backend tests; 34 API contract checks; HTTPS check; all six browser end-to-end scripts; and Tara with the real local `qwen3:1.7b` (`npm run test:model`, `npm run test:e2e:tara`).
+Verified on 2026-12-23 on one Windows laptop, desktop Chrome at phone width: typecheck, build, 1,195 unit and backend tests, 33 API contract checks, HTTPS check, every browser end-to-end script above, A1 parity and the UI audit (390 px, en/hi/bn: no overflow, clipping or small targets; the only flags are shop, item and people names, which are not translated). Details: [docs/FINAL_INTEGRATION_REPORT.md](docs/FINAL_INTEGRATION_REPORT.md).
 **Before a phone test:** create the firewall rule (`backend/scripts/firewall.ps1`, Administrator) and use the laptop's Mobile Hotspot, not a Public or campus Wi-Fi: see [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
-**Reading quality:** printed and neat block writing reads well; rough joined-up handwriting does not (see [docs/scan-accuracy.md](docs/scan-accuracy.md)). That is why every scanned line is checked by a person. Tested only with rendered text, never with a real paper photo yet.
-**Not yet verified on physical Android phones**, nor the HTTPS certificate flow on a phone. The checklist is [docs/two-phone-checklist.md](docs/two-phone-checklist.md).
-The model is *prompted, not fine-tuned*; LoRA training status is tracked in `docs/lite-progress.md`. Measured accuracy is in [docs/model-card.md](docs/model-card.md). Browser voice input may use the browser maker's cloud; typing never leaves the phone. Offline speech-to-text is not built. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
+**Not yet verified on physical Android phones**, nor the HTTPS certificate flow or the camera on a phone. Nearby (Bluetooth / Wi-Fi Direct) sync is simulated in tests only.
+**Forecasts** (System A) were trained on practice data, not on a real shop; they are suggestions and say so. **UPI** is what the person at the counter says; there is no bank check. **Voice:** no offline speech model is installed or bundled, so voice is unavailable by default; Tarazu never downloads one by itself. Bengali has had no native-speaker review. No field research was done ([docs/field-research.md](docs/field-research.md) is a kit, its hypotheses are untested).
 
 ## Developing
 Two developers can work in parallel: setup for each side is in [docs/dev-setup.md](docs/dev-setup.md), the API contract is [docs/openapi.yaml](docs/openapi.yaml) ([summary](docs/api.md)), branches and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). Tested on Node 24.19 (the server uses built-in `node:sqlite`); no Python or GPU. Copy `.env.example` to `.env` (optional). The database is a SQLite file created on first start, with no migration step.
 
-**Unavailable right now:** custom handwriting recognition is suspended (plan and findings: [docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)); the Scan page uses Tesseract and every line is checked by a person. The Tara model (Ollama) is optional.
+**Unavailable right now:** reading a photo of a paper list was removed with the redesign; custom handwriting recognition is suspended ([docs/handwriting-ml-suspended.md](docs/handwriting-ml-suspended.md)). The Ollama route is optional and unused by the app.
 
 ## Team
 
@@ -147,25 +147,28 @@ Two developers can work in parallel: setup for each side is in [docs/dev-setup.m
 | [**tanishq7410-ctrl**](https://github.com/tanishq7410-ctrl) | Project partner |
 
 ## Docs
-[Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
+[Final integration report](docs/FINAL_INTEGRATION_REPORT.md) · [Demo guide](docs/DEMO_GUIDE.md) · [Handover (Systems A/B/C)](docs/TARAZU_FINAL_HANDOVER/README.md) · [Architecture](docs/ps3-architecture.md) · [Audit of the starting repo](docs/ps3-audit.md) · [Progress and gaps](docs/ps3-progress.md) · [Model card](docs/model-card.md) · [Original work disclosure](docs/disclosure.md) · [Problem statement](docs/ps3-problem-statement.md)
 
 ## Layout
 ```
 frontend/          the app people see (a Next.js project; build with `npm run build`)
   src/app            pages and API routes          src/components   screens and UI parts
-  src/lib            i18n (en/hi/bn) and UI state  public/          icons, manifest, CSV templates, offline OCR pack
-  scripts/           service-worker generator, icon and OCR-pack builders
+  src/lib            i18n, UI state, System A worker client, product list  public/   icons, manifest, CSV templates, barcode decoder
+  scripts/           service-worker generator, icon builder, product-list copy (prep-barcode)
 backend/           the shop computer
   server.mjs         one persistent HTTPS server (app + sync API)
   src/               SQLite store, request guards, Ollama adapter
   scripts/           certificates, firewall rule, one-click start, Ollama setup
 shared/            pure TypeScript used by both sides (no UI, no server)
-  core/ledger        events, projection and conflicts, money, insights, sync client
+  core/ledger        events, projection and conflicts, money, insights, sync client, hub (owner phone as server)
+  core/shop          System C: barcodes (GS1), product list, batches and FEFO, refund rule, payment modes, Tara's commands
   core/import        Excel / CSV / XLSX reading, column mapping, staged rows
-  ai/tara            rules parser, guard, entity resolution    ai/scan  photo list -> items    ai/voice  speech in/out
+  ai/tara            safety check, gateway and assistant (b2), rules parser    ai/speech  offline speech front end (no model bundled)    ai/voice  read aloud
+Tarazu_ML/         System A (A1 forecast, A2 reorder, A3 expiry, A4 performance, live worker), System B and C research and results
+tools/asr/         speech model evaluation (models are not in Git)
 ml/                models and data (nothing here ships to phones)
   tara/              language model work: data/, results/, tools/ (eval, mass test), LoRA training, run_training.ps1
   handwriting/       datasets/{raw,processed,manifests}, preprocessing, training, evaluation, checkpoints, exported_models
 tests/             unit tests (+ bench/)        e2e/   browser tests (real Chrome)        docs/   architecture, progress, research kit
 ```
-Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, Ollama.
+Stack: Next.js 15, React 19, TypeScript 5, Tailwind 4, Dexie, SQLite (`node:sqlite`), zod, ZXing (WebAssembly). Optional: Ollama on loopback.

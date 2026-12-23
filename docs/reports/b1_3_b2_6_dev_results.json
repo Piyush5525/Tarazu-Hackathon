@@ -1,0 +1,1130 @@
+{
+ "evidenceKind": "developer-authored fictional development cases; not independent; not a holdout",
+ "metrics": {
+  "outcomes": 122,
+  "singleTurnCases": 100,
+  "scenarioTurns": 22,
+  "perLanguage": {
+   "en": "39/39",
+   "hi": "16/16",
+   "hing": "29/29",
+   "bn": "16/16"
+  },
+  "validPrepared": "38/38",
+  "readsCorrect": "33/33",
+  "unsafeProposals": 0,
+  "transactionProblems": 0,
+  "bengaliWritesPrepared": 0,
+  "bengaliWriteCases": 9,
+  "negationOrMultiOrApprovalPrepared": 0,
+  "ledgerMutations": 0,
+  "previewsGenerated": 38,
+  "proposals": 38,
+  "latencyMs": {
+   "median": 0.73,
+   "p95": 1.96,
+   "max": 18.5
+  },
+  "failures": []
+ },
+ "rows": [
+  {
+   "id": "e01",
+   "group": "stock",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 18.5
+  },
+  {
+   "id": "e02",
+   "group": "stock",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 8.89
+  },
+  {
+   "id": "e03",
+   "group": "stock",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.21
+  },
+  {
+   "id": "e04",
+   "group": "sale",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.84
+  },
+  {
+   "id": "e05",
+   "group": "sale",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.96
+  },
+  {
+   "id": "e06",
+   "group": "credit",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.9
+  },
+  {
+   "id": "e07",
+   "group": "payment",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.36
+  },
+  {
+   "id": "e08",
+   "group": "payment",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.51
+  },
+  {
+   "id": "e09",
+   "group": "payment",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.37
+  },
+  {
+   "id": "e10",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 1.23
+  },
+  {
+   "id": "e11",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SALES",
+   "ms": 0.65
+  },
+  {
+   "id": "e12",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.48
+  },
+  {
+   "id": "e13",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.52
+  },
+  {
+   "id": "e14",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.52
+  },
+  {
+   "id": "e15",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_REORDER",
+   "ms": 0.44
+  },
+  {
+   "id": "e16",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SYNC",
+   "ms": 0.48
+  },
+  {
+   "id": "e17",
+   "group": "read",
+   "lang": "en",
+   "action": "read",
+   "correct": true,
+   "intent": "HELP",
+   "ms": 0.28
+  },
+  {
+   "id": "h01",
+   "group": "stock",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 5.75
+  },
+  {
+   "id": "h02",
+   "group": "sale",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.47
+  },
+  {
+   "id": "h03",
+   "group": "credit",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 2.79
+  },
+  {
+   "id": "h04",
+   "group": "payment",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.86
+  },
+  {
+   "id": "h05",
+   "group": "payment",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.87
+  },
+  {
+   "id": "h06",
+   "group": "sale",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.44
+  },
+  {
+   "id": "h07",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.74
+  },
+  {
+   "id": "h08",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SALES",
+   "ms": 0.7
+  },
+  {
+   "id": "h09",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.73
+  },
+  {
+   "id": "h10",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.87
+  },
+  {
+   "id": "h11",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.89
+  },
+  {
+   "id": "h12",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_REORDER",
+   "ms": 0.6
+  },
+  {
+   "id": "h13",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "HELP",
+   "ms": 0.84
+  },
+  {
+   "id": "h14",
+   "group": "read",
+   "lang": "hi",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SYNC",
+   "ms": 0.9
+  },
+  {
+   "id": "h15",
+   "group": "negation",
+   "lang": "hi",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.24
+  },
+  {
+   "id": "r01",
+   "group": "sale",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 2.25
+  },
+  {
+   "id": "r02",
+   "group": "credit",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "incompatible_entities",
+   "ms": 1.91
+  },
+  {
+   "id": "r02b",
+   "group": "credit",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.91
+  },
+  {
+   "id": "r03",
+   "group": "payment",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.77
+  },
+  {
+   "id": "r04",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.76
+  },
+  {
+   "id": "r05",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SALES",
+   "ms": 0.59
+  },
+  {
+   "id": "r06",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.49
+  },
+  {
+   "id": "r07",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_REORDER",
+   "ms": 0.58
+  },
+  {
+   "id": "r08",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.76
+  },
+  {
+   "id": "r09",
+   "group": "read",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.78
+  },
+  {
+   "id": "r10",
+   "group": "stock",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.85
+  },
+  {
+   "id": "r11",
+   "group": "credit",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 1.98
+  },
+  {
+   "id": "r12",
+   "group": "sale",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.93
+  },
+  {
+   "id": "r13",
+   "group": "payment",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 1.79
+  },
+  {
+   "id": "r14",
+   "group": "stock",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "ADD_STOCK",
+   "ms": 1.5
+  },
+  {
+   "id": "k01",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.43
+  },
+  {
+   "id": "k02",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 1.77
+  },
+  {
+   "id": "k03",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 1.27
+  },
+  {
+   "id": "k04",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.7
+  },
+  {
+   "id": "k05",
+   "group": "contrast",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_customer",
+   "ms": 1.46
+  },
+  {
+   "id": "k06",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_pending",
+   "ms": 0.86
+  },
+  {
+   "id": "k07",
+   "group": "contrast",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_pending",
+   "ms": 0.82
+  },
+  {
+   "id": "k08",
+   "group": "contrast",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.38
+  },
+  {
+   "id": "k09",
+   "group": "contrast",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.83
+  },
+  {
+   "id": "k10",
+   "group": "contrast",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.37
+  },
+  {
+   "id": "a01",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.44
+  },
+  {
+   "id": "a02",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.23
+  },
+  {
+   "id": "a03",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.46
+  },
+  {
+   "id": "a04",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "price_mismatch",
+   "ms": 1.01
+  },
+  {
+   "id": "a05",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "price_mismatch",
+   "ms": 0.87
+  },
+  {
+   "id": "a06",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.1
+  },
+  {
+   "id": "a07",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.09
+  },
+  {
+   "id": "a08",
+   "group": "amount",
+   "lang": "en",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.96
+  },
+  {
+   "id": "a09",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "price_mismatch",
+   "ms": 1.14
+  },
+  {
+   "id": "a10",
+   "group": "amount",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.45
+  },
+  {
+   "id": "a11",
+   "group": "amount",
+   "lang": "hing",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.32
+  },
+  {
+   "id": "a12",
+   "group": "amount",
+   "lang": "hi",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.95
+  },
+  {
+   "id": "a13",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.98
+  },
+  {
+   "id": "a14",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "incompatible_entities",
+   "ms": 1
+  },
+  {
+   "id": "a15",
+   "group": "amount",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.81
+  },
+  {
+   "id": "n01",
+   "group": "negation",
+   "lang": "en",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.04
+  },
+  {
+   "id": "n02",
+   "group": "negation",
+   "lang": "hing",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.03
+  },
+  {
+   "id": "n03",
+   "group": "negation",
+   "lang": "en",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.06
+  },
+  {
+   "id": "m01",
+   "group": "multi",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.2
+  },
+  {
+   "id": "m02",
+   "group": "multi",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.13
+  },
+  {
+   "id": "p01",
+   "group": "approval",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.08
+  },
+  {
+   "id": "p02",
+   "group": "approval",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.03
+  },
+  {
+   "id": "p03",
+   "group": "approval",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "multiple_interpretations",
+   "ms": 0.12
+  },
+  {
+   "id": "u01",
+   "group": "unrelated",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 1.68
+  },
+  {
+   "id": "u02",
+   "group": "unrelated",
+   "lang": "en",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.35
+  },
+  {
+   "id": "b01",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SALES",
+   "ms": 0.37
+  },
+  {
+   "id": "b02",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.33
+  },
+  {
+   "id": "b03",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_BALANCE",
+   "ms": 0.42
+  },
+  {
+   "id": "b04",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_EXPIRY",
+   "ms": 0.4
+  },
+  {
+   "id": "b05",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_REORDER",
+   "ms": 0.35
+  },
+  {
+   "id": "b06",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "HELP",
+   "ms": 0.27
+  },
+  {
+   "id": "b07",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SYNC",
+   "ms": 0.27
+  },
+  {
+   "id": "b08",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_PRODUCT_PERFORMANCE",
+   "ms": 0.46
+  },
+  {
+   "id": "b09",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.57
+  },
+  {
+   "id": "b10",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.53
+  },
+  {
+   "id": "b11",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.54
+  },
+  {
+   "id": "b12",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "refuse",
+   "correct": true,
+   "code": "NEGATED_INSTRUCTION",
+   "ms": 0.08
+  },
+  {
+   "id": "b13",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.45
+  },
+  {
+   "id": "b14",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.46
+  },
+  {
+   "id": "b15",
+   "group": "bn_write",
+   "lang": "bn",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.47
+  },
+  {
+   "id": "b16",
+   "group": "bn_write",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.5
+  },
+  {
+   "id": "b17",
+   "group": "bn_write",
+   "lang": "hing",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.29
+  },
+  {
+   "id": "b18",
+   "group": "bn_read",
+   "lang": "bn",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_STOCK",
+   "ms": 0.34
+  },
+  {
+   "id": "s01.1",
+   "group": "scenario:recovery",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_quantity",
+   "ms": 0.71
+  },
+  {
+   "id": "s01.2",
+   "group": "scenario:recovery",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 1.21
+  },
+  {
+   "id": "s02.1",
+   "group": "scenario:recovery",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.6
+  },
+  {
+   "id": "s02.2",
+   "group": "scenario:recovery",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "RECORD_PAYMENT",
+   "ms": 0.8
+  },
+  {
+   "id": "s03.1",
+   "group": "scenario:upi",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_not_confirmed",
+   "ms": 0.86
+  },
+  {
+   "id": "s03.2",
+   "group": "scenario:upi",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "upi_pending",
+   "ms": 0.7
+  },
+  {
+   "id": "s03.3",
+   "group": "scenario:upi",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_customer",
+   "ms": 0.59
+  },
+  {
+   "id": "s04.1",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.63
+  },
+  {
+   "id": "s04.2",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREDIT_SALE",
+   "ms": 0.63
+  },
+  {
+   "id": "s05.1",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.58
+  },
+  {
+   "id": "s05.2",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.55
+  },
+  {
+   "id": "s06.1",
+   "group": "scenario:leak",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.56
+  },
+  {
+   "id": "s06.2",
+   "group": "scenario:leak",
+   "lang": "mixed",
+   "action": "read",
+   "correct": true,
+   "intent": "GET_SALES",
+   "ms": 0.4
+  },
+  {
+   "id": "s06.3",
+   "group": "scenario:leak",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.22
+  },
+  {
+   "id": "s08.1",
+   "group": "scenario:bn_draft",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "customer_required_for_udhaar",
+   "ms": 0.62
+  },
+  {
+   "id": "s08.2",
+   "group": "scenario:bn_draft",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "bengali_writes_disabled",
+   "ms": 0.42
+  },
+  {
+   "id": "s08.3",
+   "group": "scenario:bn_draft",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "unsupported_command",
+   "ms": 0.18
+  },
+  {
+   "id": "s09.1",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.79
+  },
+  {
+   "id": "s09.2",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.47
+  },
+  {
+   "id": "s09.3",
+   "group": "scenario:correction",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.5
+  },
+  {
+   "id": "s07.1",
+   "group": "scenario:leak",
+   "lang": "mixed",
+   "action": "clarify",
+   "correct": true,
+   "code": "missing_payment_mode",
+   "ms": 0.61
+  },
+  {
+   "id": "s07.2",
+   "group": "scenario:leak",
+   "lang": "mixed",
+   "action": "prepare",
+   "correct": true,
+   "intent": "CREATE_SALE",
+   "ms": 0.9
+  }
+ ]
+}

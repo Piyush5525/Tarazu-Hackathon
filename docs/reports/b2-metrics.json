@@ -1,0 +1,28 @@
+{
+  "note": "synthetic template set with gold labels by construction; not real-user data",
+  "cases": 336,
+  "spans": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "candidateRecall": 1,
+  "autoResolution": {
+    "resolved": 672,
+    "wrong": 0,
+    "adversarialWrong": 0
+  },
+  "completeCommandRate": 1,
+  "clarificationRate": 0,
+  "silentlyAssumedAmounts": 0,
+  "moneyNormalisation": {
+    "correct": 20,
+    "of": 20
+  },
+  "unitConversion": {
+    "correct": 12,
+    "of": 12,
+    "incompatibleCorrectlyRefused": 4,
+    "incompatibleOf": 4
+  }
+}

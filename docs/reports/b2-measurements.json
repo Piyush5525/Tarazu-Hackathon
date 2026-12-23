@@ -1,0 +1,151 @@
+{
+  "machine": {
+    "platform": "win32",
+    "node": "v24.19.0",
+    "note": "one Windows laptop; DESKTOP numbers only, not a phone"
+  },
+  "bySize": {
+    "100": {
+      "products": 100,
+      "customers": 100,
+      "indexBuild_ms": 7.13,
+      "incrementalUpdate_ms": 0.42,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 2.96,
+      "indexHeap_MB": 3.23,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.073,
+        "p95_ms": 0.115,
+        "max_ms": 1.345
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.167,
+        "p95_ms": 0.296,
+        "max_ms": 1.875
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 0.647,
+        "p95_ms": 1.131,
+        "max_ms": 1.826
+      }
+    },
+    "1000": {
+      "products": 1000,
+      "customers": 400,
+      "indexBuild_ms": 40.26,
+      "incrementalUpdate_ms": 1.28,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 35.33,
+      "indexHeap_MB": -5.62,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.123,
+        "p95_ms": 0.237,
+        "max_ms": 2.575
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.296,
+        "p95_ms": 0.543,
+        "max_ms": 2.15
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 2.364,
+        "p95_ms": 4.701,
+        "max_ms": 10.463
+      }
+    },
+    "5000": {
+      "products": 5000,
+      "customers": 400,
+      "indexBuild_ms": 146.66,
+      "incrementalUpdate_ms": 3.3,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 188.5,
+      "indexHeap_MB": 8.13,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.128,
+        "p95_ms": 0.263,
+        "max_ms": 4.259
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.296,
+        "p95_ms": 0.529,
+        "max_ms": 5.652
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 4.228,
+        "p95_ms": 7.9,
+        "max_ms": 10.795
+      }
+    },
+    "22000": {
+      "products": 20305,
+      "customers": 400,
+      "indexBuild_ms": 686.94,
+      "incrementalUpdate_ms": 12.66,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 653.25,
+      "indexHeap_MB": 72.22,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.119,
+        "p95_ms": 0.331,
+        "max_ms": 5.183
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.186,
+        "p95_ms": 0.405,
+        "max_ms": 0.61
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 14.675,
+        "p95_ms": 25.22,
+        "max_ms": 41.851
+      }
+    }
+  },
+  "publicCatalogue": {
+    "rows": 22008,
+    "suggest": {
+      "n": 300,
+      "p50_ms": 0.037,
+      "p95_ms": 0.043,
+      "max_ms": 0.12
+    }
+  },
+  "arbitration": {
+    "n": 5000,
+    "p50_ms": 0.014,
+    "p95_ms": 0.045,
+    "max_ms": 0.331
+  },
+  "numeric": {
+    "n": 2000,
+    "p50_ms": 0.037,
+    "p95_ms": 0.082,
+    "max_ms": 2.643
+  },
+  "coldFirstCall": 31.9,
+  "bundle": {
+    "how": "esbuild --bundle --minify --format=esm --platform=browser of gateway.ts + guarded.ts (B1.2)",
+    "minifiedBytes": 675465,
+    "gzipBytes": 161772,
+    "brotliBytes": 134353,
+    "of which": {
+      "zod (already in the app)": 454090,
+      "B2 modules": 78375,
+      "safety + arbiter + bridge + guarded + tok": 57271
+    }
+  },
+  "note_heap": "indexHeap_MB is a before/after process.memoryUsage().heapUsed difference and is noisy (GC); negative values are measurement noise, not a saving"
+}

@@ -1,0 +1,139 @@
+{
+  "machine": {
+    "platform": "win32",
+    "node": "v24.19.0",
+    "note": "one Windows laptop; DESKTOP numbers only, not a phone"
+  },
+  "bySize": {
+    "100": {
+      "products": 100,
+      "customers": 100,
+      "indexBuild_ms": 8.61,
+      "incrementalUpdate_ms": 0.38,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 2.92,
+      "indexHeap_MB": 3.23,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.075,
+        "p95_ms": 0.144,
+        "max_ms": 0.837
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.162,
+        "p95_ms": 0.337,
+        "max_ms": 0.772
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 0.576,
+        "p95_ms": 0.909,
+        "max_ms": 1.302
+      }
+    },
+    "1000": {
+      "products": 1000,
+      "customers": 400,
+      "indexBuild_ms": 39.89,
+      "incrementalUpdate_ms": 0.71,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 31.93,
+      "indexHeap_MB": -6.27,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.076,
+        "p95_ms": 0.179,
+        "max_ms": 1.919
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.173,
+        "p95_ms": 0.343,
+        "max_ms": 1.392
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 1.788,
+        "p95_ms": 3.219,
+        "max_ms": 4.086
+      }
+    },
+    "5000": {
+      "products": 5000,
+      "customers": 400,
+      "indexBuild_ms": 147.04,
+      "incrementalUpdate_ms": 2.53,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 132.27,
+      "indexHeap_MB": 6.57,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.091,
+        "p95_ms": 0.157,
+        "max_ms": 0.386
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.189,
+        "p95_ms": 0.347,
+        "max_ms": 0.821
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 3.868,
+        "p95_ms": 6.528,
+        "max_ms": 13.164
+      }
+    },
+    "22000": {
+      "products": 20305,
+      "customers": 400,
+      "indexBuild_ms": 601.24,
+      "incrementalUpdate_ms": 11.6,
+      "incrementalUsed": true,
+      "fullRebuildSameBook_ms": 554.41,
+      "indexHeap_MB": 5.64,
+      "findEntities": {
+        "n": 300,
+        "p50_ms": 0.086,
+        "p95_ms": 0.247,
+        "max_ms": 0.38
+      },
+      "bind": {
+        "n": 200,
+        "p50_ms": 0.171,
+        "p95_ms": 0.319,
+        "max_ms": 2.676
+      },
+      "safetyVerdict": {
+        "n": 200,
+        "p50_ms": 10.125,
+        "p95_ms": 14.834,
+        "max_ms": 60.184
+      }
+    }
+  },
+  "publicCatalogue": {
+    "rows": 22008,
+    "suggest": {
+      "n": 300,
+      "p50_ms": 0.021,
+      "p95_ms": 0.034,
+      "max_ms": 0.065
+    }
+  },
+  "arbitration": {
+    "n": 5000,
+    "p50_ms": 0.012,
+    "p95_ms": 0.028,
+    "max_ms": 0.273
+  },
+  "numeric": {
+    "n": 2000,
+    "p50_ms": 0.02,
+    "p95_ms": 0.036,
+    "max_ms": 1.703
+  },
+  "coldFirstCall": 16.4
+}
