@@ -56,7 +56,7 @@ const SCHEMAS = {
   "payment.record": z.object({ payment: payIn.optional(), customerId: id, amountPaise: paise, allowAdvance: z.boolean().optional(), note: z.string().max(60).optional() }).strict(),
   "payment.reconcile": z.object({ targetId: z.string().min(8).max(64), status: z.enum(["matched", "failed"]), ref: z.string().max(60).optional(), note: z.string().max(120).optional() }).strict(),
   "customer.balance": z.object({ customerId: id.optional(), query: z.string().min(1).max(80).optional(), top: z.number().int().min(1).max(50).optional() }).strict(),
-  "sale.return": z.object({ saleEventId: z.string().min(8).max(64), returns: z.array(lineIn).min(1).max(60) }).strict(),
+  "sale.return": z.object({ saleEventId: z.string().min(8).max(64), returns: z.array(lineIn).min(1).max(60), refundVia: z.enum(["cash", "upi"]).optional() }).strict(),
   "alerts.expiry": z.object({ maxRows: z.number().int().min(1).max(200).optional() }).strict(),
   "reorder.recommend": z.object({ maxRows: z.number().int().min(1).max(200).optional() }).strict(),
   "report.sales": z.object({ from: day, to: day, by: z.enum(["total", "day"]).default("total") }).strict(),
@@ -177,8 +177,9 @@ const HANDLERS: { [K in CommandName]: (c: Ctx, i: z.output<(typeof SCHEMAS)[K]>)
     const row = (cid: string) => { const cu = c.book.customers.get(cid)!, d = c.book.due.get(cid); let lastPay: number | null = null, lastSale: number | null = null; for (const e of c.book.events) { if (e.data.k === "PAYMENT" && e.data.customerId === cid && !c.book.reversedBy.has(e.id)) lastPay = e.at; if (e.data.k === "SALE" && e.data.customerId === cid && !c.book.reversedBy.has(e.id)) lastSale = e.at; } return { customerId: cid, name: cu.name, duePaise: d?.value ?? 0, advancePaise: Math.max(0, -(d?.value ?? 0)), disputed: !!d?.disputed, lastPaymentAt: lastPay, lastSaleAt: lastSale }; };
     if (i.customerId) { if (!c.book.customers.has(i.customerId)) return refuse("customer.balance", "not_found"); return { preview: { title: "balance", numbers: { customer: row(i.customerId) } as never, warnings: [], blocking: [] } }; }
     if (i.query) { const m = findCustomers(c.book, i.query); return { preview: { title: "balance", numbers: { matches: m.map((x) => row(x.customerId)) } as never, warnings: m.length > 1 ? ["AMBIGUOUS"] : [], blocking: [] } }; }
-    const rows = [...c.book.customers.keys()].map(row).filter((r) => r.duePaise > 0).sort((a, b) => b.duePaise - a.duePaise).slice(0, i.top ?? 10);
-    return { preview: { title: "who owes", numbers: { owing: rows, totalDuePaise: rows.reduce((a, r) => a + r.duePaise, 0) } as never, warnings: [], blocking: [] } };
+    // the total is over EVERY customer who owes; only the list is cut short
+    const owe = [...c.book.customers.keys()].map((id) => ({ id, due: c.book.due.get(id)?.value ?? 0 })).filter((r) => r.due > 0).sort((a, b) => b.due - a.due), rows = owe.slice(0, i.top ?? 10).map((r) => row(r.id));
+    return { preview: { title: "who owes", numbers: { owing: rows, totalDuePaise: owe.reduce((a, r) => a + r.due, 0), owingCount: owe.length } as never, warnings: [], blocking: [] } };
   },
   async "stock.receive"(c, i) {
     const p = c.book.products.get(i.productId); if (!p) return refuse("stock.receive", "not_found", "no such item");
@@ -222,9 +223,10 @@ const HANDLERS: { [K in CommandName]: (c: Ctx, i: z.output<(typeof SCHEMAS)[K]>)
     const dueChange = s.customerId ? (keptTotal - keptPaid) - (s.totalPaise - s.paidPaise) : 0, warnings: string[] = [];
     const rec = { amountPaise: refund, method: refund > 0 ? "cash" as const : "none" as const, dueChangePaise: dueChange, originalTotalPaise: s.totalPaise, originalPaidPaise: s.paidPaise, keptTotalPaise: keptTotal, keptPaidPaise: keptPaid, lines: [...back].map(([productId, qtyBase]) => ({ productId, qtyBase })) };
     if (refundBlockedLocally(c.book, c.role, { k: "REVERSAL", targetId: sale.id, refund: rec })) blocking.push("refund_not_allowed");
+    if (refund > 0 && !i.refundVia) blocking.push("refund_way_needed"); // how the money goes back is the shopkeeper's answer, never a default
     if (s.customerId && c.book.due.get(s.customerId)?.disputed) warnings.push("DUE_DISPUTED");
-    return { preview: { title: "return", numbers: { saleEventId: sale.id, originalTotalPaise: s.totalPaise, originalPaidPaise: s.paidPaise, keptTotalPaise: keptTotal, keptPaidPaise: keptPaid, refundPaise: refund, refundMethod: refund > 0 ? "cash" : "none", dueChangePaise: dueChange }, warnings, blocking: [...new Set(blocking)] },
-      opIds: ["op-rev_" + c.key], run: async () => { const r = await c.cmd.refundSale({ returnId: c.key, saleEventId: i.saleEventId, returns: i.returns }); return r.ok ? { events: r.events, result: { refundPaise: r.refundPaise, dueChangePaise: r.dueChangePaise, keptSaleId: r.keptSaleId ?? null } } : r; } };
+    return { preview: { title: "return", numbers: { saleEventId: sale.id, originalTotalPaise: s.totalPaise, originalPaidPaise: s.paidPaise, keptTotalPaise: keptTotal, keptPaidPaise: keptPaid, refundPaise: refund, refundMethod: refund > 0 ? i.refundVia ?? "not_said" : "none", dueChangePaise: dueChange }, warnings, blocking: [...new Set(blocking)] },
+      opIds: ["op-rev_" + c.key], run: async () => { const r = await c.cmd.refundSale({ returnId: c.key, saleEventId: i.saleEventId, returns: i.returns, refundVia: i.refundVia }); return r.ok ? { events: r.events, result: { refundPaise: r.refundPaise, dueChangePaise: r.dueChangePaise, keptSaleId: r.keptSaleId ?? null } } : r; } };
   },
   async "alerts.expiry"(c, i) {
     if (!c.env.analytics) return refuse("alerts.expiry", "analytics_unavailable", "System A is not running");
@@ -241,6 +243,14 @@ const HANDLERS: { [K in CommandName]: (c: Ctx, i: z.output<(typeof SCHEMAS)[K]>)
     const out: Record<string, unknown> = { ...pick(summarize(c.book, a.from, a.to)) };
     const refunds = refundsOf(c.book).filter((r) => r.at >= a.from && r.at < a.to && r.structured);
     out.refundsPaise = refunds.reduce((s, r) => s + (r.rec?.amountPaise ?? 0), 0); out.refundCount = refunds.length;
+    // money that came in, by how the shopkeeper said it came. Old entries with no way written are counted apart, never guessed into cash.
+    const by = { cash: 0, upi: 0, notWritten: 0 }; let udhaarBills = 0, udhaarPaise = 0;
+    for (const e of c.book.events) {
+      if (e.at < a.from || e.at >= a.to || c.book.reversedBy.has(e.id) || (e.data.k !== "SALE" && e.data.k !== "PAYMENT")) continue;
+      const got = e.data.k === "SALE" ? e.data.paidPaise : e.data.amountPaise; const how = e.data.pay?.method; by[how === "cash" || how === "upi" ? how : "notWritten"] += got;
+      if (e.data.k === "SALE" && e.data.totalPaise > e.data.paidPaise) { udhaarBills++; udhaarPaise += e.data.totalPaise - e.data.paidPaise; }
+    }
+    out.receivedCashPaise = by.cash; out.receivedUpiPaise = by.upi; out.receivedNotWrittenPaise = by.notWritten; out.udhaarSalesPaise = udhaarPaise; out.udhaarBills = udhaarBills;
     if (i.by === "day") { const days: Record<string, { salesPaise: number; bills: number }> = {}; for (const e of c.book.events) if (e.data.k === "SALE" && !c.book.reversedBy.has(e.id) && e.at >= a.from && e.at < a.to) { const d = (days[dayOf(e.at, c.tz)] ??= { salesPaise: 0, bills: 0 }); d.salesPaise += e.data.totalPaise; d.bills++; } out.days = days; }
     return { preview: { title: "sales report", numbers: out as never, warnings: c.book.conflicts.some((x) => x.open) ? ["OPEN_CONFLICTS_EXIST"] : [], blocking: [] } };
   },

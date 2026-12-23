@@ -229,13 +229,13 @@ export class ShopCommands {
   }
   /** Customer brings packs back and money goes back: the original sale is reversed and, if some items stay sold, re-recorded at the ORIGINAL prices,
    *  on the ORIGINAL day (it is the same sale, smaller) and with the ORIGINAL payment label, so no report counts it as a new sale and a UPI bill stays a UPI bill.
-   *  `refundVia` / `note` are kept in the reason text: the refund record itself knows only "cash" (see docs/FRONTEND_COMPLETION_REPORT.md). */
+   *  `refundVia` / `note` are kept in the reason text, which phones on an older version also accept; read it back with `refundVia(ev)` in returns.ts. */
   async refundSale(i: { returnId: string; saleEventId: string; returns: { productId: string; qtyBase: number }[]; refundVia?: "cash" | "upi"; note?: string }): Promise<Ok<{ refundPaise: number; dueChangePaise: number; keptSaleId?: string }> | Fail> {
     if (!okDraft(i.returnId)) return fail("draft_needed");
     const p = this.refundPlan(i); if (!p.ok) return p;
     if (p.blocked) return fail("refund_not_allowed", p.blocked);
     const { sale, s, keep, rec } = p;
-    const reason = [`return of sale ${sale.id.slice(0, 8)}; refund ${rec.amountPaise} paise`, rec.amountPaise > 0 && i.refundVia === "upi" ? "given back by UPI" : "", i.note?.trim().slice(0, 160) ?? ""].filter(Boolean).join("; ");
+    const reason = [`return of sale ${sale.id.slice(0, 8)}; refund ${rec.amountPaise} paise`, rec.amountPaise > 0 && i.refundVia ? (i.refundVia === "upi" ? "given back by UPI" : "given back in cash") : "", i.note?.trim().slice(0, 160) ?? ""].filter(Boolean).join("; ");
     const events: Ev[] = [await this.sink.create({ k: "REVERSAL", targetId: sale.id, refund: rec }, { opId: ID("op-rev", i.returnId), reason })];
     let keptSaleId: string | undefined;
     if (keep.length) {

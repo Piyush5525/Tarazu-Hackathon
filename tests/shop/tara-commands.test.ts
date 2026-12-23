@@ -97,21 +97,21 @@ describe("Tara commands: money paths, balances, payments, returns", () => {
     const s = await shop(), t = tara(s.owner);
     const sale = done(await write(t, "sale.credit", { customerId: "cust-ramesh", paidPaise: 6000, lines: [{ productId: s.rice, qtyBase: 3 }, { productId: s.kur, qtyBase: 2 }] })); // 18000+4000=22000, paid 6000
     const saleId = sale.eventIds[0], rk = key();
-    const a = await t.execute({ command: "sale.return", input: { saleEventId: saleId, returns: [{ productId: s.rice, qtyBase: 2 }] }, idempotencyKey: rk });
+    const a = await t.execute({ command: "sale.return", input: { saleEventId: saleId, returns: [{ productId: s.rice, qtyBase: 2 }], refundVia: "cash" }, idempotencyKey: rk });
     if (a.status !== "needs_confirmation") throw new Error(JSON.stringify(a));
     // kept = 1 rice + 2 kurkure = 6000+4000 = 10000; paid min(6000,10000)=6000 -> no cash back, the customer simply owes less
     expect(a.preview.numbers).toMatchObject({ keptTotalPaise: 10000, keptPaidPaise: 6000, refundPaise: 0, refundMethod: "none", dueChangePaise: -12000 });
-    done(await t.execute({ command: "sale.return", input: { saleEventId: saleId, returns: [{ productId: s.rice, qtyBase: 2 }] }, idempotencyKey: rk, confirmation: { previewHash: a.previewHash } }));
+    done(await t.execute({ command: "sale.return", input: { saleEventId: saleId, returns: [{ productId: s.rice, qtyBase: 2 }], refundVia: "cash" }, idempotencyKey: rk, confirmation: { previewHash: a.previewHash } }));
     const [row] = refundsOf(s.owner.book);
     expect(row).toMatchObject({ structured: true, consistent: true, saleId, rec: { amountPaise: 0, method: "none", dueChangePaise: -12000, originalTotalPaise: 22000, originalPaidPaise: 6000, keptTotalPaise: 10000, keptPaidPaise: 6000, lines: [{ productId: s.rice, qtyBase: 2 }] } });
     expect(s.owner.book.due.get("cust-ramesh")!.value).toBe(4000);
     expect(auditAccounts(s.owner.book).issues).toEqual([]);
     // a cash sale returned in full gives the money back
     const cash = done(await write(t, "sale.cash", { lines: [{ productId: s.rice, qtyBase: 1 }] }));
-    done(await write(t, "sale.return", { saleEventId: cash.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }] }));
+    done(await write(t, "sale.return", { saleEventId: cash.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" }));
     const rows = refundsOf(s.owner.book); expect(rows.find((r) => r.saleId === cash.eventIds[0])!.rec).toMatchObject({ amountPaise: 6000, method: "cash", keptTotalPaise: 0, dueChangePaise: 0 });
     expect((await t.execute({ command: "report.sales", input: { from: "2025-01-10", to: "2025-01-10" } }) as { data: { numbers: Record<string, number> } }).data.numbers.refundsPaise).toBe(6000);
-    expect(await t.execute({ command: "sale.return", input: { saleEventId: cash.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }] }, idempotencyKey: key() })).toMatchObject({ status: "refused" }); // already cancelled
+    expect(await t.execute({ command: "sale.return", input: { saleEventId: cash.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" }, idempotencyKey: key() })).toMatchObject({ status: "refused" }); // already cancelled
   });
   it("an old reversal without refund fields is reported as unstructured, never guessed", async () => {
     const s = await shop(), sale = ok(await s.owner.cmd.completeSale({ saleId: D(20), paid: "full", lines: [{ productId: s.rice, qtyBase: 1 }] }));

@@ -2,8 +2,9 @@
 // The audit does NOT call the projection's own walk; it re-adds the effective events, so a bug in either shows up as a mismatch.
 import type { Projection } from "../ledger/project";
 import type { RefundRec } from "../ledger/types";
+import { refundVia, type RefundVia } from "./returns";
 
-export type RefundRow = { reversalId: string; saleId: string; at: number; by: string; customerId?: string; structured: boolean; rec?: RefundRec; consistent: boolean; problems: string[] };
+export type RefundRow = { reversalId: string; saleId: string; at: number; by: string; customerId?: string; structured: boolean; via: RefundVia; rec?: RefundRec; consistent: boolean; problems: string[] };
 
 /** Every cancelled bill. `structured:false` rows are older reversals recorded before refunds had their own fields: nothing is guessed for them. */
 export function refundsOf(book: Projection): RefundRow[] {
@@ -25,7 +26,7 @@ export function refundsOf(book: Projection): RefundRow[] {
         else { const k = kept.data as typeof s; if (k.totalPaise !== rec.keptTotalPaise || k.paidPaise !== rec.keptPaidPaise) problems.push("KEPT_BILL_DIFFERS"); if (k.customerId !== s.customerId) problems.push("KEPT_BILL_CUSTOMER_DIFFERS"); }
       } else if (rec.keptTotalPaise !== 0 || rec.keptPaidPaise !== 0) problems.push("KEPT_AMOUNT_WITHOUT_BILL");
     }
-    rows.push({ reversalId: e.id, saleId: sale.id, at: e.at, by: e.actorName, customerId: s.customerId, structured: !!rec, rec, consistent: problems.length === 0, problems });
+    rows.push({ reversalId: e.id, saleId: sale.id, at: e.at, by: e.actorName, customerId: s.customerId, structured: !!rec, via: refundVia(e), rec, consistent: problems.length === 0, problems });
   }
   return rows;
 }

@@ -35,7 +35,7 @@ describe("helper cash refunds: off by default", () => {
   it("default: refused on the helper's phone by the commands, the Tara layer and the raw ledger write", async () => {
     const s = await shop(), sale = await helperSale(s, 2, 10);
     expect(await s.helper.cmd.refundSale({ returnId: D(11), saleEventId: sale, returns: [{ productId: s.rice, qtyBase: 1 }] })).toMatchObject({ ok: false, problem: "refund_not_allowed" });
-    expect(await go(tara(s.helper), "sale.return", { saleEventId: sale, returns: [{ productId: s.rice, qtyBase: 1 }] }, "key-hr-0001")).toMatchObject({ status: "refused", code: "refund_not_allowed" });
+    expect(await go(tara(s.helper), "sale.return", { saleEventId: sale, returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" }, "key-hr-0001")).toMatchObject({ status: "refused", code: "refund_not_allowed" });
     const reversal: EventData = { k: "REVERSAL", targetId: sale }; // what the old "cancel" button writes: no refund record
     expect(refundBlockedLocally(s.helper.book, "helper", reversal)).toMatch(/cannot give cash refunds/);
     expect(refundBlockedLocally(s.owner.book, "owner", reversal)).toBeNull(); // the owner may always
@@ -74,11 +74,11 @@ describe("owner enables helper refunds with a maximum", () => {
     const s = await enabled(10000);
     expect(currentPolicy(s.helper.book)).toEqual({ enabled: true, maxPaise: 10000 });
     const small = await helperSale(s, 1, 50), big = await helperSale(s, 3, 51); // 6000 and 18000
-    expect((await go(tara(s.helper), "sale.return", { saleEventId: small, returns: [{ productId: s.rice, qtyBase: 1 }] }, "key-hr-1001")).status).toBe("done");
-    expect(await go(tara(s.helper), "sale.return", { saleEventId: big, returns: [{ productId: s.rice, qtyBase: 3 }] }, "key-hr-1002")).toMatchObject({ code: "refund_not_allowed" });
+    expect((await go(tara(s.helper), "sale.return", { saleEventId: small, returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" }, "key-hr-1001")).status).toBe("done");
+    expect(await go(tara(s.helper), "sale.return", { saleEventId: big, returns: [{ productId: s.rice, qtyBase: 3 }], refundVia: "cash" }, "key-hr-1002")).toMatchObject({ code: "refund_not_allowed" });
     expect(await s.helper.cmd.refundSale({ returnId: D(52), saleEventId: big, returns: [{ productId: s.rice, qtyBase: 3 }] })).toMatchObject({ problem: "refund_not_allowed" });
     // part of a big bill that stays under the limit: 1 of 3 packets = 6000 back
-    expect((await go(tara(s.helper), "sale.return", { saleEventId: big, returns: [{ productId: s.rice, qtyBase: 1 }] }, "key-hr-1003")).status).toBe("done");
+    expect((await go(tara(s.helper), "sale.return", { saleEventId: big, returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" }, "key-hr-1003")).status).toBe("done");
     await s.helper.sync(); await s.owner.sync(); expect(accepted(s, "REVERSAL")).toHaveLength(2);
     expect(s.owner.book.stock.get(s.rice)!.value).toBe(98); // 100, minus 1 and 3 sold, one bill fully returned (+1), 1 of 3 returned from the other (+3 back, 2 kept)
     expect(policyViolations(s.owner.book)).toEqual([]); expect(auditAccounts(s.owner.book).issues).toEqual([]);

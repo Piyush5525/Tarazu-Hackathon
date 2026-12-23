@@ -102,7 +102,7 @@ export class TaraIntents {
       case "GET_PRODUCT_PERFORMANCE": input = { from: S.from ?? ago, to: S.to ?? today }; break;
       case "LOOKUP_PRODUCT": if (S.barcode) input = { barcode: { text: S.barcode.text, format: S.barcode.format ?? "EAN13" } }; else if (S.productId) input = { productId: S.productId }; else if (S.query || S.product) input = { query: S.query ?? S.product }; else return bad("missing_slot", "which item?"); break;
       case "SEND_REMINDER": input = { lang: S.lang ?? "en" }; if (S.customer || S.customerId) { const c = cust(S.customer, S.customerId); if (typeof c !== "string") return c; input.customerId = c; } break;
-      case "RETURN_SALE": { if (!S.saleEventId) return bad("missing_slot", "which bill? a return needs the bill itself"); const l = lines(); if (!Array.isArray(l)) return l; input = { saleEventId: S.saleEventId, returns: l }; break; }
+      case "RETURN_SALE": { if (!S.saleEventId) return bad("missing_slot", "which bill? a return needs the bill itself"); const l = lines(); if (!Array.isArray(l)) return l; input = { saleEventId: S.saleEventId, returns: l, ...(S.payMethod ? { refundVia: S.payMethod } : {}) }; break; }
       case "GET_EXPIRY": case "GET_REORDER": input = S.maxRows ? { maxRows: S.maxRows } : {}; break;
       default: input = {}; // GET_SYNC, HELP, CANCEL
     }

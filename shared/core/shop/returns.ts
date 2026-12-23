@@ -38,4 +38,12 @@ export function unfinishedReturns(book: Projection, deviceId: string): { returnI
   }
   return out;
 }
-export const refundWentByUpi = (e: Ev) => e.data.k === "REVERSAL" && !!e.data.refund?.amountPaise && /; given back by UPI(;|$)/.test(e.reason ?? "");
+/** How money went back, as the shopkeeper said. "not_written": an older entry, or one made where nobody was asked; it is not turned into cash. */
+export type RefundVia = "cash" | "upi" | "none" | "not_written";
+export function refundVia(e: Ev): RefundVia {
+  if (e.data.k !== "REVERSAL" || !e.data.refund) return "not_written"; const r = e.data.refund;
+  if (r.amountPaise === 0) return "none"; if (r.method === "upi") return "upi";
+  const said = /^return of sale [^;]*; refund \d+ paise; given back (by UPI|in cash)(;|$)/.exec(e.reason ?? "")?.[1]; // the fixed place only: a note cannot fake it
+  return said === "by UPI" ? "upi" : said === "in cash" ? "cash" : "not_written";
+}
+export const refundWentByUpi = (e: Ev) => refundVia(e) === "upi";

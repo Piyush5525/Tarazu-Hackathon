@@ -5,6 +5,7 @@ import { inr } from "./money";
 import type { Projection } from "./project";
 import type { Ev } from "./types";
 import { unitWord } from "./fmt";
+import { refundVia } from "../shop/returns";
 
 type Fmt = (s: string) => string;
 const pick = (lang: Lang, en: string, hi: string, bn: string) => (lang === "hi" ? hi : lang === "bn" ? bn : en);
@@ -48,7 +49,8 @@ export function describe(ev: Ev, book: Projection, lang: Lang, nd: Fmt = (s) => 
       const t = book.byId.get(x.targetId);
       if (x.refund && t?.data.k === "SALE") {
         const from = cname(book, t.data.customerId), back = x.refund.lines.map((l) => `${qtyText(book, l.productId, l.qtyBase, lang, nd)} ${pname(book, l.productId, lang)}`).join(", ");
-        const due = -x.refund.dueChangePaise, money = [x.refund.amountPaise > 0 ? pick(lang, `${m(x.refund.amountPaise)} given back`, `${m(x.refund.amountPaise)} वापस दिए`, `${m(x.refund.amountPaise)} ফেরত দেওয়া`) : "", due > 0 ? pick(lang, `${m(due)} less udhaar`, `${m(due)} उधार घटा`, `${m(due)} বাকি কমেছে`) : ""].filter(Boolean).join(", ");
+        const via = refundVia(ev), way = via === "upi" ? [" by UPI", " UPI से", " UPI-তে"] : via === "cash" ? [" in cash", " नकद", " নগদে"] : [" (cash or UPI not written)", " (नकद या UPI नहीं लिखा)", " (নগদ না UPI লেখা নেই)"];
+        const due = -x.refund.dueChangePaise, money = [x.refund.amountPaise > 0 ? pick(lang, `${m(x.refund.amountPaise)} given back${way[0]}`, `${m(x.refund.amountPaise)}${way[1]} वापस दिए`, `${m(x.refund.amountPaise)}${way[2]} ফেরত দেওয়া`) : "", due > 0 ? pick(lang, `${m(due)} less udhaar`, `${m(due)} उधार घटा`, `${m(due)} বাকি কমেছে`) : ""].filter(Boolean).join(", ");
         return { title: pick(lang, `${who} took back ${back}${from ? ` from ${from}` : ""}`, `${who} ने ${from ? `${from} से ` : ""}${back} वापस लिया`, `${who} ${from ? `${from}-এর কাছ থেকে ` : ""}${back} ফেরত নিয়েছে`), detail: money || undefined };
       }
       return { title: pick(lang, `${who} cancelled an entry${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} ने एक एंट्री रद्द की${t ? `: ${describe(t, book, lang, nd).title}` : ""}`, `${who} একটি এন্ট্রি বাতিল করেছে`) };

@@ -27,7 +27,10 @@ export type EventKind =
 /** Structured record of a return. Audit data, not free text: what was handed back, what the bill was before and after, and what happened to the customer's due. */
 export type RefundRec = {
   /** cash handed back to the customer now (original paid - paid on the kept bill). 0 when the return only reduced what the customer owes */
-  amountPaise: number; method: "cash" | "none";
+  amountPaise: number;
+  /** "upi" is understood but NOT WRITTEN yet: a phone still on an older version would set such an entry aside and the two books would differ.
+   *  Until every phone reads it, the way the shopkeeper chose is in the entry's reason. Always ask `refundVia(ev)` (shop/returns.ts), never this field. */
+  method: "cash" | "upi" | "none";
   /** signed change in the customer's due caused by this return (negative = they owe less). 0 without a customer */
   dueChangePaise: number;
   originalTotalPaise: number; originalPaidPaise: number; keptTotalPaise: number; keptPaidPaise: number;

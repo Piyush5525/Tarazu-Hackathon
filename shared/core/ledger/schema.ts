@@ -68,13 +68,13 @@ export const DataSchema = z.discriminatedUnion("k", [
   z.object({ k: z.literal("BARCODE_SET"), productId: id, code: z.string().max(48).refine((c) => cleanBarcode(c) === c, "not a barcode"), off: z.boolean().optional() }).strict(),
   z.object({ k: z.literal("WITHHELD"), was: z.enum(kinds) }).strict(),
   z.object({ k: z.literal("REVERSAL"), targetId: z.string().min(8).max(64), refund: z.object({
-    amountPaise: nn, method: z.enum(["cash", "none"]), dueChangePaise: int.min(-1_000_000_000_000).max(1_000_000_000_000),
+    amountPaise: nn, method: z.enum(["cash", "upi", "none"]), dueChangePaise: int.min(-1_000_000_000_000).max(1_000_000_000_000),
     originalTotalPaise: nn, originalPaidPaise: nn, keptTotalPaise: nn, keptPaidPaise: nn,
     lines: z.array(z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000) }).strict()).min(1).max(60), keptSaleOpId: z.string().max(80).optional(),
   }).strict()
     .refine((r) => r.originalPaidPaise <= r.originalTotalPaise && r.keptPaidPaise <= r.keptTotalPaise, "paid cannot exceed total")
     .refine((r) => r.amountPaise === r.originalPaidPaise - r.keptPaidPaise, "refund must equal what was paid minus what is still paid")
-    .refine((r) => (r.amountPaise > 0) === (r.method === "cash"), "method must match the amount").optional() }).strict(),
+    .refine((r) => (r.amountPaise > 0) === (r.method !== "none"), "method must match the amount").optional() }).strict(),
   z.object({ k: z.literal("RESOLUTION"), entity: z.string().min(3).max(80), decision: z.enum(["value", "keep_both", "ack"]), value: int.optional(), resolves: z.array(z.string().max(64)).max(40) }).strict(),
   z.object({ k: z.literal("BARCODE_LINKED"), gtin14: z.string().regex(/^\d{14}$/), productId: id, symbology: opt(24), origin: z.enum(["catalogue", "manual", "scan"]), catalogueRef: opt(80) }).strict(),
   z.object({ k: z.literal("BATCH_OPEN"), productId: id, batchId: bid, qtyBase: int.min(1).max(1_000_000_000), meta: batchMeta.omit({ batchId: true }).optional(), note: opt(120) }).strict(),

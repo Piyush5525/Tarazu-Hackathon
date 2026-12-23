@@ -54,7 +54,7 @@ describe("idempotency keys", () => {
   it("a return replayed after it was done says already_done, and a different return under that key conflicts", async () => {
     const s = await shop(), t = tara(s.owner);
     const sale = await confirmed(t, "sale.cash", { lines: [{ productId: s.rice, qtyBase: 4 }] }, "key-sale-r01"); if (sale.status !== "done") throw new Error("x");
-    const ret = { saleEventId: sale.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }] };
+    const ret = { saleEventId: sale.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" };
     expect((await confirmed(t, "sale.return", ret, "key-ret-0001")).status).toBe("done");
     expect((await confirmed(t, "sale.return", ret, "key-ret-0001")).status).toBe("already_done"); // not "already reversed"
     expect(await confirmed(t, "sale.return", { ...ret, returns: [{ productId: s.rice, qtyBase: 2 }] }, "key-ret-0001")).toMatchObject({ code: "idempotency_conflict" });
@@ -62,7 +62,7 @@ describe("idempotency keys", () => {
   it("a return that was cut off between its two events is reported, never hidden", async () => {
     const s = await shop(), t = tara(s.owner);
     const sale = await confirmed(t, "sale.cash", { lines: [{ productId: s.rice, qtyBase: 4 }] }, "key-sale-r02"); if (sale.status !== "done") throw new Error("x");
-    const ret = { saleEventId: sale.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }] };
+    const ret = { saleEventId: sale.eventIds[0], returns: [{ productId: s.rice, qtyBase: 1 }], refundVia: "cash" };
     const r = await confirmed(t, "sale.return", ret, "key-ret-0002"); if (r.status !== "done") throw new Error("x");
     const keep = s.owner.book.events.find((e) => e.opId === "op-keep_key-ret-0002")!;
     const crashed = new DeviceCore(s.owner.core.ident, () => clock.now); crashed.ingest([...s.owner.core.events.values()].filter((e) => e.id !== keep.id));

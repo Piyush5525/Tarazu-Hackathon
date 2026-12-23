@@ -60,6 +60,7 @@ try {
   await go(p, "/history?show=bills"); await bill(p, /sold 5 packet Soap to Ramesh/).getByRole("button", { name: /Return items/ }).click(); await sheet(p).getByRole("button", { name: /^More Soap/ }).click(); await btn(p, /Next: check the money/).click();
   await has("udhaar return: no money back, balance falls", sheet(p), /No money to give back.*Udhaar goes down by ₹20.*₹60 → ₹40/); await shot(p, "4-return"); await yes(p);
   await go(p, "/history?show=bills"); await bill(p, /sold 8 packet Milk/).getByRole("button", { name: /Return items/ }).click(); const m = sheet(p).getByRole("button", { name: /^More Milk/ }); await m.click(); await m.click(); await btn(p, /Next: check the money/).click();
+  await sheet(p).getByRole("button", { name: /^Yes, save/ }).click(); await has("nothing is saved until cash or UPI is chosen", sheet(p), /First choose how you give the money back/); await sheet(p).getByRole("button", { name: /^Cash$/ }).click();
   await has("cash return: money back and the batch it goes to", sheet(p), /Give back ₹60 in cash.*2 packet: Batch FAR/); await yes(p);
   await go(p, "/history?show=bills"); await has("the first bill is marked part returned", p.locator("main"), /part returned/); await bill(p, /Bill after a return: 6 packet Milk/).getByRole("button", { name: /Return items/ }).click();
   await has("what came back earlier is shown", sheet(p), /Sold 8 packet, 2 packet came back earlier, 6 packet left/); for (let i = 0; i < 6; i++) await sheet(p).getByRole("button", { name: /^More Milk/ }).click();

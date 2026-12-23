@@ -17,7 +17,7 @@ import { Field, inputCls, ReadBack } from "./primitives";
 export default function ReturnFlow({ sale, onDone, onCancel }: { sale: Ev; onDone: (msg: string) => void; onCancel: () => void }) {
   const t = useT(), book = useBook(), bb = useBatches(), { money, qty, lang, nd } = useFmt();
   const [returnId] = useState(uid), [back, setBack] = useState<Record<string, number>>({}), [typed, setTyped] = useState<Record<string, string>>({}), [step, setStep] = useState<"pick" | "check">("pick");
-  const [via, setVia] = useState<"cash" | "upi">("cash"), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const [via, setVia] = useState<"cash" | "upi" | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
   if (!book || sale.data.k !== "SALE") return null;
   const s = sale.data, before = returnedBefore(book, sale.id), name = (id: string) => productName(book.products.get(id), lang), q = (id: string, n: number) => qty(n, book.products.get(id));
   const returns = Object.entries(back).filter(([, n]) => n > 0).map(([productId, qtyBase]) => ({ productId, qtyBase })), over = s.lines.some((l) => (back[l.productId] ?? 0) > l.qtyBase);
@@ -56,13 +56,14 @@ export default function ReturnFlow({ sale, onDone, onCancel }: { sale: Ev; onDon
       <button type="button" className="btn btn-ghost btn-xl" onClick={() => setStep("pick")}>{t({ en: "Back", hi: "पीछे", bn: "পেছনে" })}</button></div>); }
   const items = plan.restock.map((x) => `${q(x.productId, x.qtyBase)} ${name(x.productId)}`).join(", "), who = cust?.name;
   const say = t({
-    en: `${who ?? "The customer"} brings back ${items}. ${r.amountPaise > 0 ? `Give back ${money(r.amountPaise)} ${via === "upi" ? "by UPI" : "in cash"}. ` : "No money to give back. "}${r.dueChangePaise < 0 ? `Udhaar goes down by ${money(-r.dueChangePaise)}. ` : ""}Is this right?`,
-    hi: `${who ?? "ग्राहक"} ${items} वापस दे रहे हैं। ${r.amountPaise > 0 ? `${money(r.amountPaise)} ${via === "upi" ? "UPI से" : "नकद"} लौटाओ। ` : "पैसे लौटाने नहीं हैं। "}${r.dueChangePaise < 0 ? `उधार ${money(-r.dueChangePaise)} कम होगा। ` : ""}सही है?`,
-    bn: `${who ?? "গ্রাহক"} ${items} ফেরত দিচ্ছে। ${r.amountPaise > 0 ? `${money(r.amountPaise)} ${via === "upi" ? "UPI-তে" : "নগদ"} ফেরত দাও। ` : "টাকা ফেরত নেই। "}${r.dueChangePaise < 0 ? `বাকি ${money(-r.dueChangePaise)} কমবে। ` : ""}ঠিক আছে?`,
+    en: `${who ?? "The customer"} brings back ${items}. ${r.amountPaise > 0 ? `Give back ${money(r.amountPaise)} ${via === "upi" ? "by UPI" : via === "cash" ? "in cash" : "(choose cash or UPI below)"}. ` : "No money to give back. "}${r.dueChangePaise < 0 ? `Udhaar goes down by ${money(-r.dueChangePaise)}. ` : ""}Is this right?`,
+    hi: `${who ?? "ग्राहक"} ${items} वापस दे रहे हैं। ${r.amountPaise > 0 ? `${money(r.amountPaise)} ${via === "upi" ? "UPI से" : via === "cash" ? "नकद" : "(नीचे नकद या UPI चुनो)"} लौटाओ। ` : "पैसे लौटाने नहीं हैं। "}${r.dueChangePaise < 0 ? `उधार ${money(-r.dueChangePaise)} कम होगा। ` : ""}सही है?`,
+    bn: `${who ?? "গ্রাহক"} ${items} ফেরত দিচ্ছে। ${r.amountPaise > 0 ? `${money(r.amountPaise)} ${via === "upi" ? "UPI-তে" : via === "cash" ? "নগদ" : "(নিচে নগদ বা UPI বাছো)"} ফেরত দাও। ` : "টাকা ফেরত নেই। "}${r.dueChangePaise < 0 ? `বাকি ${money(-r.dueChangePaise)} কমবে। ` : ""}ঠিক আছে?`,
   });
   const save = async () => {
+    if (r.amountPaise > 0 && !via) { setErr(t({ en: "First choose how you give the money back: Cash or UPI.", hi: "पहले चुनो पैसे कैसे लौटाओगे: नकद या UPI।", bn: "আগে বাছো টাকা কীভাবে ফেরত দেবে: নগদ বা UPI।" })); return; }
     setBusy(true); setErr(null);
-    try { const x = await shopCommands().refundSale({ returnId, saleEventId: sale.id, returns, refundVia: r.amountPaise > 0 ? via : undefined, note }); if (x.ok) { onDone(t({ en: "Return saved", hi: "वापसी सेव हो गई", bn: "ফেরত সেভ হয়েছে" })); return; } setErr(problemText(x.problem, t)); }
+    try { const x = await shopCommands().refundSale({ returnId, saleEventId: sale.id, returns, refundVia: r.amountPaise > 0 ? via ?? undefined : undefined, note }); if (x.ok) { onDone(t({ en: "Return saved", hi: "वापसी सेव हो गई", bn: "ফেরত সেভ হয়েছে" })); return; } setErr(problemText(x.problem, t)); }
     catch (e) { setErr(saveMessage(e, t)); }
     setBusy(false);
   };
@@ -71,8 +72,8 @@ export default function ReturnFlow({ sale, onDone, onCancel }: { sale: Ev; onDon
     <ReadBack say={say} busy={busy} error={err} onNo={() => setStep("pick")} onYes={save}>
       {r.amountPaise > 0 && <div className="grid gap-2"><p className="text-sm font-bold text-ink-2">{t({ en: "How are you giving it back?", hi: "पैसे कैसे लौटा रहे हो?", bn: "টাকা কীভাবে ফেরত দিচ্ছ?" })}</p>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={via === "cash"} onClick={() => setVia("cash")} className={`btn min-h-14 ${via === "cash" ? "btn-yes" : "btn-ghost"}`}><Banknote size={22} />{t({ en: "Cash", hi: "नकद", bn: "নগদ" })}</button>
-          <button type="button" aria-pressed={via === "upi"} onClick={() => setVia("upi")} className={`btn min-h-14 ${via === "upi" ? "btn-yes" : "btn-ghost"}`}><Smartphone size={22} />UPI</button></div>
+          <button type="button" aria-pressed={via === "cash"} onClick={() => { setVia("cash"); setErr(null); }} className={`btn min-h-14 ${via === "cash" ? "btn-yes" : "btn-ghost"}`}><Banknote size={22} />{t({ en: "Cash", hi: "नकद", bn: "নগদ" })}</button>
+          <button type="button" aria-pressed={via === "upi"} onClick={() => { setVia("upi"); setErr(null); }} className={`btn min-h-14 ${via === "upi" ? "btn-yes" : "btn-ghost"}`}><Smartphone size={22} />UPI</button></div>
         {via === "upi" && <p className="rounded-xl bg-gold-2/30 p-3 text-sm font-semibold">{t({ en: "Send the money yourself from your UPI app. Tarazu only writes it down; it cannot send money.", hi: "पैसे ख़ुद अपने UPI ऐप से भेजो। तराज़ू सिर्फ़ लिखता है, पैसे नहीं भेज सकता।", bn: "নিজের UPI অ্যাপ থেকে টাকা পাঠাও। তারাজু শুধু লেখে, টাকা পাঠাতে পারে না।" })}</p>}</div>}
       <div className="grid gap-1.5 rounded-2xl border border-line bg-white p-3">
         <Row l={t({ en: "Bill was", hi: "बिल था", bn: "বিল ছিল" })} v={money(r.originalTotalPaise)} />

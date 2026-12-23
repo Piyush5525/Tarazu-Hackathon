@@ -267,7 +267,9 @@ export function assessCommand(input: SafetyInput): SafetyVerdict {
     // a read-intent proposal for a sentence that has the intent's own vocabulary and no write cue is an enquiry even without a question word ("expiry list please")
     const noWriteCue = !any(h, SALE_V) && !any(h, STOCKIN) && !any(h, RETURNC) && !c.some((x) => PAYV.has(x) || AMBV.has(x) || ARRIVE.has(x)) && !cq.qty.length && !cq.amt.length;
     const classRead = !isRead && isReadIntent(ci0) && noWriteCue && supportedReads(h).includes(ci0);
-    if (jodW && !isRead && !any(h, STOCK_JOD)) ambVerb = true; // "stock mein jodo" (verb right after "stock mein") is add-to-stock; "stock mein 5 kilo jod do" stays ambiguous (B1.1)
+    // "stock me 10 Maggi jodo": the command form "jodo" with "stock me" and a number says put it into stock ("jod do" can still mean a total)
+    const intoStock = !isRead && c.some((x) => x === "jodo" || x === "जोड़ो") && any(h, P("stock me|stock mein|stock mai|स्टॉक में|स्टॉक मे"));
+    if (jodW && !isRead && !any(h, STOCK_JOD) && !intoStock) ambVerb = true; // "stock mein jodo" (verb right after "stock mein") is add-to-stock; "stock mein 5 kilo jod do" stays ambiguous (B1.1)
     if (isRead || classRead) {
       // B1.2: every supported reading is considered; the classifier chooses only among readings the text supports and is never silently replaced
       const a = arbitrateRead(h, ci0); readArb = a;
@@ -277,12 +279,12 @@ export function assessCommand(input: SafetyInput): SafetyVerdict {
     }
     if (any(h, HELPC)) { help = true; continue; }
     if (any(h, REMIND) && !any(h, SALE_V)) { remind = true; continue; }
-    const stock0 = any(h, STOCKIN) || (c.some((x) => ARRIVE.has(x)) && !c.some((x) => MONEYN.has(x)));
+    const stock0 = intoStock || any(h, STOCKIN) || (c.some((x) => ARRIVE.has(x)) && !c.some((x) => MONEYN.has(x)));
     const given = !any(h, SALE_V) && !stock0 && !c.includes("received") && !c.includes("receive") && !c.some((x) => PAYV.has(x)) && c.some((x) => AMBV.has(x)) && cq.qty.length > 0 && !cq.amt.length; // "2 kilo chawal diye": goods handed over
     // "5 packet Maggi de do" / "Suresh ko Maggi do": handing goods over is a sale even without the word "sell". A quantity may still be missing; that is asked, not guessed.
     const last = c[c.length - 1], goodsOut = !stock0 && !any(h, RETURNC) && !c.some((x) => PAYV.has(x)) && !any(h, SALE_V) && (any(h, P("de do|de dijiye|de dena|दे दो|दे दीजिए|दे देना")) && /(?:de|दे) (?:do|दो|dijiye|dena|दीजिए|देना)(?: |$)/.test(h) || ((c.includes("ko") || c.includes("को")) && (last === "do" || last === "दो" || last === "dijiye") && cq.amt.length === 0));
     const sale = given || goodsOut || any(h, SALE_V) || (c.some((x) => SALE_N.has(x)) && c.some((x) => WRITE_W.has(x)));
-    const cr = any(h, CREDIT), stock = any(h, STOCKIN) || (c.some((x) => ARRIVE.has(x)) && !c.some((x) => MONEYN.has(x)));
+    const cr = any(h, CREDIT), stock = intoStock || any(h, STOCKIN) || (c.some((x) => ARRIVE.has(x)) && !c.some((x) => MONEYN.has(x)));
     const ret = any(h, RETURNC), pay = (c.some((x) => PAYV.has(x) || (AMBV.has(x) && !stock)) || any(h, PAYREC)) && !sale && !stock && !ret;
     const rcvQty = c.includes("received") && cq.qty.length > 0 && !sale && findPaymentModes(c.join(" ")).length === 0; // "UPI received" is a payment status, not goods arriving
     if (any(h, DIRAMB)) direction = true;
@@ -380,7 +382,7 @@ export function assessCommand(input: SafetyInput): SafetyVerdict {
   let cat = wrote[0];
   // "ek Atta cash mein de diya": the shopkeeper GAVE goods. A verb of giving is never read as stock arriving (that would flip the direction of the book); handing goods over is a sale.
   const gaveW = any(H, P("de diya|de diye|de di|de dia|दे दिया|दे दिए|दे दी|diya|diye|दिया|दिए"));
-  if (cat === "payment" && !amounts.length && !nums.stray && prodHits.length && !custHits.length && !ambCust) cat = gaveW ? "sale" : "stockin";
+  if (cat === "payment" && !amounts.length && (!nums.stray || (live.includes("received") && !live.some((t) => MONEYN.has(t)) && !findPaymentModes(raw).length)) && prodHits.length && !custHits.length && !ambCust) cat = gaveW ? "sale" : "stockin";
   if (ambVerb) return clarify("AMBIGUOUS_VERB", "write");
   if (direction && cat !== "stockin") return clarify("DIRECTION_AMBIGUOUS", "write");
   if (softLeft) return clarify("NEGATION_AMBIGUOUS", "write");
@@ -465,7 +467,7 @@ export function assessCommand(input: SafetyInput): SafetyVerdict {
   if (cat === "sale") { slots.lines = lines; if (status === "partial") { if (!hasAmt) return clarify("MISSING_AMOUNT", "write", intent, ["amount"]); slots.paidPaise = Math.floor((amounts[0].unit === "rupees" ? amounts[0].milli / 10 : amounts[0].milli / 1000) + 0.5); } }
   if (cat === "stockin") { slots.productId = lines[0].productId; slots.qtyBase = lines[0].qtyBase; if (lines.length > 1) return clarify("MULTI_INTENT", "write", intent); }
   if (cat === "payment") { const a = amounts[0]; if (a.unit === "paise" && a.milli % 1000) return clarify("AMOUNT_UNIT_SUSPICIOUS", "write", intent, ["amount"]); slots.amountPaise = a.unit === "rupees" ? Math.floor((a.milli + 5) / 10) : a.milli / 1000; }
-  if (cat === "return") { slots.saleEventId = billId; slots.lines = lines; }
+  if (cat === "return") { slots.saleEventId = billId; slots.lines = lines; if (paidVia) slots.payMethod = paidVia; /* how the money goes back, only if it was said */ }
   if (paidVia && (cat === "payment" || status === "paid" || status === "partial")) { slots.payMethod = paidVia; if (paidVia === "upi") slots.upiSource = upiSource; }
   return out("prepare", "write", intent, { slots });
 }
