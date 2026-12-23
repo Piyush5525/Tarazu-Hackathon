@@ -51,5 +51,5 @@ Tara opens with one tap or Alt+T instead. Nothing listens in the background.
 ## Limits
 
 - Bengali can ask questions but cannot save money entries, by design.
-- The voice tests did not run: they need the speech packs, which are not in Git and were not found on this computer. The speech code was not changed.
+- Voice was tested in desktop Chrome with the existing local packs and one public Hindi clip, not with shopkeepers or on a phone. The offline, cold-start and failure tests pass. Words appeared 2.4 seconds after Stop once the model was warm and 3.5 seconds the first time. A loaded model uses about 520 MB, which is a lot for a cheap phone. No speech code was changed.
 - "Read aloud" uses the existing setting. What customers owe and the profit are never spoken by themselves.

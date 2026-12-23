@@ -11,7 +11,7 @@
 | Speed in large shops | IMPROVED | [Details](PERFORMANCE_BENCHMARK.md) |
 | Screens | IMPROVED | Ten widths, three languages. [Details](UX_AUDIT.md) |
 | Offline and sync | VERIFIED | Existing browser tests pass; no fault found |
-| Voice | BLOCKED | The speech packs the tests need are not on this computer |
+| Voice | PARTIALLY VERIFIED | Offline tests pass in desktop Chrome; nothing was made faster and no phone was used |
 | Reading printed labels | DEFERRED | Typing remains the way |
 
 ## Refunds
@@ -24,8 +24,8 @@ The refund record still holds the word `cash` in one internal field, with the re
 
 ## Checks
 
-- Unit tests: 1,350 passed, 21 skipped because they need private files or voice packs.
-- Browser tests in real Chrome: all 19 suites that can run here passed.
+- Unit tests: 1,350 passed, 21 skipped because they need files that are not in Git.
+- Browser tests in real Chrome: all 22 suites passed, including the three voice suites.
 - Type check and production build passed.
 - Two existing expectations changed, both on purpose: Tara now answers "how many Parle-G did I sell" (read-only), and returns in tests must say how the money goes back.
 - When unit tests ran beside four browsers, three failed from overload. They passed alone, and the full run on a quiet computer passed.

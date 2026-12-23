@@ -176,7 +176,8 @@ export default function TaraLocal() {
 
   const last = msgs.length - 1, lastMsg = msgs[last];
   const go = (href: string) => { close.current(); router.push(href); };
-  const state = voice.phase === "recording" || mic ? t({ en: "Listening", hi: "सुन रही हूँ", bn: "শুনছি" }) : voice.phase === "working" || busy ? t({ en: "Working on it", hi: "देख रही हूँ", bn: "দেখছি" }) : voice.phase === "review" ? t({ en: "Check the words", hi: "शब्द जाँचो", bn: "কথাগুলো দেখো" })
+  // while the voice panel shows its own status line (listening, working, check the words) this one stays empty, so nothing is said twice
+  const state = ["recording", "working", "review"].includes(voice.phase) ? "" : mic ? t({ en: "Listening", hi: "सुन रही हूँ", bn: "শুনছি" }) : busy ? t({ en: "Working on it", hi: "देख रही हूँ", bn: "দেখছি" })
     : lastMsg?.confirm && !lastMsg.confirm.done && lastMsg.confirm.canConfirm ? t({ en: "Waiting for your Yes", hi: "आपकी हाँ का इंतज़ार", bn: "তোমার হ্যাঁ-র অপেক্ষা" }) : lastMsg?.from === "tara" && (lastMsg.options?.length || lastMsg.mode) ? t({ en: "One question for you", hi: "आपसे एक सवाल", bn: "তোমাকে একটা প্রশ্ন" }) : t({ en: "Ready", hi: "तैयार", bn: "তৈরি" });
   const enableMic = () => { try { localStorage.setItem("tarazu-mic-ok", "1"); } catch { /* ignore */ } setMicOk(true); setAskMic(false); };
   const MODES = [{ say: "cash", l: { en: "Cash", hi: "नकद", bn: "নগদ" } }, { say: "UPI", l: { en: "UPI", hi: "UPI", bn: "UPI" } }, { say: "udhaar", l: { en: "Udhaar", hi: "उधार", bn: "বাকি" } }];
