@@ -1,0 +1,11 @@
+{
+ "generator": "tools/asr/export_parity_raw.py --fixture",
+ "frontend": "indicconformer_logmel_v1",
+ "numpy": "2.3.5",
+ "samples": 19360,
+ "feature_shape": [
+  80,
+  122
+ ],
+ "note": "synthetic signal generated for this test, not speech and not from the parity archive"
+}

@@ -1,7 +1,8 @@
 "use client";
 // Tara, the typed assistant. Every sentence goes through TaraAssistant (shared/ai/tara/b2): independent safety check, entity and amount
 // binding, ONE clarifying question when something is missing, a ledger-computed preview, and a write only after this person presses Yes on
-// that exact preview. Reads are answered from the book. It runs entirely on this phone: no network, no model.
+// that exact preview. Reads are answered from the book. It runs entirely on this phone: no network; no language model. Offline voice (an installed voice pack) only turns speech into words the person
+// checks and corrects before they reach the same parser and the same preview.
 import { ArrowUp, Check, Coins, Mic, Package, Square, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -16,6 +17,7 @@ import { TxnHost } from "./retail/Txn";
 import { Speak } from "./ui";
 import { Ribbon, TaraButton } from "./tarazu/Tara";
 import { answerText, codeText, notDoneText, previewText, questionText, type Ctx } from "./tara-text";
+import { useOfflineVoice, VoiceReview, VoiceStatus } from "./tarazu/TaraVoice";
 
 type Msg = { from: "me" | "tara"; text: string; options?: { id: string; label: string }[]; confirm?: { canConfirm: boolean; notes: string[]; done?: "saved" | "no" | "failed" }; mode?: boolean };
 
@@ -46,6 +48,8 @@ export default function TaraLocal() {
   const [show, setShow] = useState(false), [msgs, setMsgs] = useState<Msg[]>([]), [text, setText] = useState(""), [busy, setBusy] = useState(false);
   const [mic, setMic] = useState(false), [micOk, setMicOk] = useState(false);
   const stop = useRef<() => void>(() => {}), end = useRef<HTMLDivElement>(null);
+  // offline voice (an installed language pack): recognised on this phone, reviewed by the person, then judged like typed text
+  const voice = useOfflineVoice(lang), listening = voice.phase === "recording" || voice.phase === "working";
 
   useEffect(() => { const box = end.current?.parentElement; if (box && msgs.length) box.scrollTop = box.scrollHeight; }, [msgs, busy]);
   useEffect(() => { try { setMicOk(localStorage.getItem("tarazu-mic-ok") === "1"); } catch { /* ignore */ } }, []);
@@ -57,7 +61,7 @@ export default function TaraLocal() {
   const close = useRef(() => {});
   close.current = () => {
     if (closing.current) return;
-    stop.current(); stopSpeaking();
+    stop.current(); stopSpeaking(); if (listening) void voice.cancel();
     const done = () => { closing.current = false; setAskMic(false); setShow(false); };
     if (!panel.current?.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
     closing.current = true;
@@ -125,13 +129,29 @@ export default function TaraLocal() {
     stop.current = listen(lang, (tx) => setText(tx), () => setMic(false));
   };
 
+  // The words heard on this phone, after the person read (and maybe corrected) them and pressed Yes: the same TaraAssistant as typed text.
+  // A preview from them still needs its own Yes; a recording never saves anything.
+  const sendHeard = async () => {
+    if (busy || !voice.review) return;
+    const words = voice.text.normalize("NFC").replace(/\s+/g, " ").trim(), first = voice.review.heard;
+    stopSpeaking(); setBusy(true); voidOld();
+    await voice.use(async (submit) => {
+      const turn = await (await assistantFor(creds.shopId + creds.memberId)).heard(submit);
+      say({ from: "me", text: words !== first ? `${words}  (${t({ en: "corrected", hi: "ठीक किया", bn: "ঠিক করা" })})` : words });
+      show1(turn);
+    });
+    setBusy(false);
+  };
+  // pressing the microphone makes any preview on screen void: a new sentence is coming
+  const beforeVoice = () => { stopSpeaking(); voidOld(); void assistantFor(creds.shopId + creds.memberId).then((x) => x.reject()).catch(() => undefined); };
+
   const last = msgs.length - 1;
   const enableMic = () => { try { localStorage.setItem("tarazu-mic-ok", "1"); } catch { /* ignore */ } setMicOk(true); setAskMic(false); };
   const MODES = [{ say: "cash", l: { en: "Cash", hi: "नकद", bn: "নগদ" } }, { say: "UPI", l: { en: "UPI", hi: "UPI", bn: "UPI" } }, { say: "udhaar", l: { en: "Udhaar", hi: "उधार", bn: "বাকি" } }];
   return (
     <>
       <TxnHost />
-      <TaraButton open={show} busy={busy || mic} hello={path === "/counter"} onTap={() => (show ? close.current() : setShow(true))} />
+      <TaraButton open={show} busy={busy || mic || listening} hello={path === "/counter"} onTap={() => (show ? close.current() : setShow(true))} />
       {show && <>
         <button type="button" className="tz-scrim" tabIndex={-1} aria-hidden="true" onClick={() => close.current()} />
         <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t({ en: "Tara, the assistant", hi: "Tara, सहायक", bn: "Tara, সহায়ক" })} className="tz-chat">
@@ -161,14 +181,18 @@ export default function TaraLocal() {
             {busy && <div role="status" aria-label={t({ en: "Thinking…", hi: "सोच रही हूँ…", bn: "ভাবছি…" })}><Ribbon width={130} height={40} /></div>}
             {askMic && <div className="tz-msg grid gap-3 rounded-3xl bg-white/10 p-4 text-[15px]"><p>{t({ en: "Voice typing in this browser may send your voice to the browser maker's speech service (it needs internet). The words only fill the box; you check them before sending.", hi: "इस ब्राउज़र में बोलकर लिखना आपकी आवाज़ ब्राउज़र कंपनी की स्पीच सेवा को भेज सकता है (इंटरनेट चाहिए)। शब्द सिर्फ़ बॉक्स में आते हैं; भेजने से पहले आप जाँचते हो।", bn: "এই ব্রাউজারে বলে লিখলে তোমার কণ্ঠ ব্রাউজার প্রস্তুতকারকের স্পিচ সার্ভিসে যেতে পারে (ইন্টারনেট লাগে)। কথাগুলো শুধু বাক্সে আসে; পাঠানোর আগে তুমি দেখে নাও।" })}</p>
               <button type="button" className="tz-pick !text-center" onClick={enableMic}>{t({ en: "I understand, enable voice", hi: "समझ गया, आवाज़ चालू करो", bn: "বুঝেছি, কথা চালু করো" })}</button></div>}
-            {!canListen() && msgs.length === 0 && <p className="tz-quiet">{t({ en: "Voice needs an offline voice pack, and none is installed on this phone yet. Please type.", hi: "आवाज़ के लिए ऑफ़लाइन वॉइस पैक चाहिए, जो अभी इस फ़ोन में नहीं है। कृपया लिखो।", bn: "কথার জন্য অফলাইন ভয়েস প্যাক লাগে, যা এখনো এই ফোনে নেই। দয়া করে লেখো।" })}</p>}
+            {voice.phase === "review" && <VoiceReview v={voice} onUse={() => void sendHeard()} />}
+            {!canListen() && !voice.available && msgs.length === 0 && <p className="tz-quiet">{t({ en: "Voice needs an offline voice pack, and none is installed on this phone yet (More, Phones, Voice). Please type.", hi: "आवाज़ के लिए ऑफ़लाइन वॉइस पैक चाहिए, जो अभी इस फ़ोन में नहीं है (और, फ़ोन, आवाज़)। कृपया लिखो।", bn: "কথার জন্য অফলাইন ভয়েস প্যাক লাগে, যা এখনো এই ফোনে নেই (আরও, ফোন, কণ্ঠ)। দয়া করে লেখো।" })}</p>}
             <div ref={end} />
           </div>
-          {mic && <div className="relative mx-5 mb-1 flex-none"><Ribbon width="100%" height={46} /></div>}
+          {(mic || voice.phase === "recording") && <div className="relative mx-5 mb-1 flex-none"><Ribbon width="100%" height={46} /></div>}
+          {voice.available && <VoiceStatus v={voice} />}
           <form className="tz-ask" onSubmit={(e) => { e.preventDefault(); const v = text; setText(""); void submit(v); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t({ en: "Ask or tell Tara", hi: "Tara से पूछो या बताओ", bn: "Tara-কে বলো বা লেখো" })} aria-label="Tara" />
-            {text.trim() || !canListen() ? <button type="submit" disabled={busy || !text.trim()} className="tz-round !bg-[#ffc83d]" aria-label="send"><ArrowUp size={24} /></button>
-              : <button type="button" onClick={() => { if (!micOk) setAskMic(true); else startMic(); }} className="tz-round" aria-pressed={mic} aria-label={mic ? t({ en: "Stop", hi: "रोको", bn: "থামো" }) : t({ en: "Speak", hi: "बोलो", bn: "বলো" })}>{mic ? <Square size={18} fill="currentColor" /> : <Mic size={24} />}</button>}
+            <input value={text} disabled={listening} onChange={(e) => setText(e.target.value)} placeholder={t({ en: "Ask or tell Tara", hi: "Tara से पूछो या बताओ", bn: "Tara-কে বলো বা লেখো" })} aria-label="Tara" />
+            {text.trim() || (!canListen() && !voice.available) ? <button type="submit" disabled={busy || !text.trim()} className="tz-round !bg-[#ffc83d]" aria-label="send"><ArrowUp size={24} /></button>
+              : voice.available
+                ? <button type="button" disabled={busy || voice.phase === "working" || voice.phase === "review"} onClick={() => void voice.press(beforeVoice)} className="tz-round" aria-pressed={voice.phase === "recording"} aria-label={voice.phase === "recording" ? t({ en: "Stop", hi: "रोको", bn: "থামো" }) : t({ en: "Speak", hi: "बोलो", bn: "বলো" })}>{voice.phase === "recording" ? <Square size={18} fill="currentColor" /> : <Mic size={24} />}</button>
+                : <button type="button" onClick={() => { if (!micOk) setAskMic(true); else startMic(); }} className="tz-round" aria-pressed={mic} aria-label={mic ? t({ en: "Stop", hi: "रोको", bn: "থামো" }) : t({ en: "Speak", hi: "बोलो", bn: "বলো" })}>{mic ? <Square size={18} fill="currentColor" /> : <Mic size={24} />}</button>}
           </form>
         </section>
       </>}

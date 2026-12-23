@@ -10,8 +10,9 @@ export const SPEECH_LANGS: readonly SpeechLang[] = ["hi", "bn", "en", "hinglish"
 export type RuntimeKind = "native_android" | "browser_wasm" | "shop_server" | "local_worker" | "test_double";
 export const RUNTIME_STATUS: Record<RuntimeKind, "implemented" | "experimental_dev_only" | "proposed" | "test_double"> = {
   native_android: "proposed",   // no Android project exists in this repository
-  browser_wasm: "proposed",     // no ASR wasm runtime is a dependency; the app only uses the browser's own recogniser (cloud on Chrome), see docs
-  shop_server: "proposed",      // the shop server has no ASR runtime; the pack manager and audio contract are ready for one
+  browser_wasm: "experimental_dev_only", // shared/ai/speech/browser: IndicConformer (hi, bn) on onnxruntime-web WASM in a Web Worker, packs in OPFS.
+                                         // Verified in desktop Chrome (e2e/voice.mjs); not yet measured on an Android phone, licences not reviewed
+  shop_server: "proposed",      // the shop server only SERVES voice packs (backend/speech-packs.mjs); it runs no recognition itself
   local_worker: "experimental_dev_only", // B3.6.1: a persistent local Python worker (faster-whisper / onnxruntime) on a desktop or shop machine; never a mobile runtime
   test_double: "test_double",   // tests/speech/mock-provider.ts: scripted text, NOT speech recognition
 };

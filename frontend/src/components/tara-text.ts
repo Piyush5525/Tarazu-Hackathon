@@ -140,6 +140,7 @@ export function notDoneText(x: Ctx, code: string): string {
     not_found: { en: "I could not find that item or customer.", hi: "वह सामान या ग्राहक नहीं मिला।", bn: "সেই জিনিস বা গ্রাহক পাওয়া যায়নি।" },
     idempotency_conflict: { en: "This was already recorded differently. Nothing new was saved.", hi: "यह पहले अलग तरह से दर्ज हो चुका है। कुछ नया सेव नहीं हुआ।", bn: "এটা আগে অন্যভাবে লেখা হয়েছে। নতুন কিছু সেভ হয়নি।" },
     nothing_to_confirm: { en: "There is nothing waiting for Yes.", hi: "हाँ के लिए कुछ बाकी नहीं है।", bn: "হ্যাঁ-র জন্য কিছু অপেক্ষায় নেই।" },
+    bengali_commands_not_ready: { en: "In Bengali I can answer questions, but sales and money are written with the buttons on the screen. Nothing was saved.", hi: "बांग्ला में मैं सवालों के जवाब दे सकती हूँ, पर बिक्री और पैसे स्क्रीन के बटनों से लिखो। कुछ सेव नहीं हुआ।", bn: "বাংলায় আমি প্রশ্নের উত্তর দিতে পারি, কিন্তু বিক্রি আর টাকা স্ক্রিনের বোতাম দিয়ে লেখো। কিছু সেভ হয়নি।" },
     invalid_input: { en: "Something in this does not add up. Please check and say it again.", hi: "इसमें कुछ मेल नहीं खा रहा। जाँचकर फिर बोलो।", bn: "এতে কিছু মিলছে না। দেখে আবার বলো।" },
   };
   return x.t(C[code] ?? { en: "That could not be done. Nothing was saved.", hi: "यह नहीं हो पाया। कुछ सेव नहीं हुआ।", bn: "এটা করা গেল না। কিছু সেভ হয়নি।" });

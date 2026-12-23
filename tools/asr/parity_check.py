@@ -93,6 +93,16 @@ def main():
                 lids, lraw, _ = fe.greedy_ctc(lg, vocab)
                 row.update(logits_max_abs=float(dl.max()), logits_mean_abs=float(dl.mean()), logits_allclose=bool(np.allclose(lg, z["logits"], atol=1e-3, rtol=1e-3)),
                            frame_token_agreement=float((lids == z["frame_token_ids"]).mean()), transcript_exact=lraw == r["expected_transcript"], transcript_raw=lraw)
+            # the same model fed the REFERENCE features: isolates model + runtime from the front end. Dynamic INT8 quantisation rescales each
+            # activation by its own range, so a ~1e-5 feature difference can move logits by ~0.1 and flip a few frames; this stage shows whether
+            # what remains is the front end (exact here) or the model/runtime
+            rfi = {"audio_signal": rf[np.newaxis, :, :].astype(np.float32), "length": np.array([rf.shape[1]], dtype=np.int64)}
+            lr = s.run(None, rfi)[0]
+            if lr.shape == z["logits"].shape:
+                rids, rraw, _ = fe.greedy_ctc(lr, vocab)
+                row.update(reffeat_logits_max_abs=float(np.abs(lr.astype(np.float64) - z["logits"].astype(np.float64)).max()),
+                           reffeat_logits_allclose=bool(np.allclose(lr, z["logits"], atol=1e-3, rtol=1e-3)),
+                           reffeat_frame_ids_ok=bool(np.array_equal(rids, z["frame_token_ids"])), reffeat_transcript_exact=rraw == r["expected_transcript"])
         else:
             row["logits_stage"] = "not_run: real model weights not supplied"
         rows.append(row)
@@ -101,7 +111,9 @@ def main():
                "feature_shape_matches": sum(r["feature_shape_ok"] for r in rows), "feature_allclose": sum(bool(r.get("feature_allclose")) for r in rows),
                "decode_frame_ids_match": sum(r["decode_frame_ids_ok"] for r in rows), "decode_transcript_exact": sum(r["decode_transcript_exact"] for r in rows),
                "logits_cases_run": sum(r["logits_stage"] == "run" for r in rows), "logits_allclose": sum(bool(r.get("logits_allclose")) for r in rows),
-               "model_transcript_exact": sum(bool(r.get("transcript_exact")) for r in rows), "production_approval": False,
+               "model_transcript_exact": sum(bool(r.get("transcript_exact")) for r in rows),
+               "reffeat_logits_allclose": sum(bool(r.get("reffeat_logits_allclose")) for r in rows), "reffeat_frame_ids_match": sum(bool(r.get("reffeat_frame_ids_ok")) for r in rows),
+               "reffeat_transcript_exact": sum(bool(r.get("reffeat_transcript_exact")) for r in rows), "production_approval": False,
                "note": "synthetic audio; implementation parity only, not accuracy"}
     out = {"summary": summary, "rows": rows, "numpy": np.__version__}
     s = json.dumps(out, indent=1, ensure_ascii=True)

@@ -3,7 +3,9 @@ import fs from "node:fs"; import path from "node:path"; import crypto from "node
 const dist = "frontend/" + (process.env.TARAZU_DIST || ".next");
 const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 const posix = (p) => p.split(path.sep).join("/");
-const statics = walk(path.join(dist, "static")).filter((f) => !f.endsWith(".map")).map((f) => "/_next/static/" + posix(path.relative(path.join(dist, "static"), f)));
+// the ONNX Runtime WebAssembly binary webpack copies from onnxruntime-web is never fetched (the speech worker takes the verified copy from the
+// installed voice pack), so it is not precached: phones that never use voice do not download 15 MB for it
+const statics = walk(path.join(dist, "static")).filter((f) => !f.endsWith(".map") && !/ort-wasm[^\\/]*\.wasm$/.test(f)).map((f) => "/_next/static/" + posix(path.relative(path.join(dist, "static"), f)));
 const pub = walk("frontend/public").filter((f) => !/sw\.js$/.test(f) && !/[\\/](ocr|vendor|data)[\\/]/.test(f) && !/zxing_reader\.wasm$/.test(f)).map((f) => "/" + posix(path.relative("frontend/public", f)));
 // large offline assets go to their own hash-keyed cache (see sw-assets.src.js), not into the per-build shell cache
 // the barcode decoder is the one committed in public/barcode (loaded by components/tarazu/reader.ts); one copy only
@@ -41,6 +43,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return; // private data is never cached here
+  if (url.pathname.startsWith("/speech-packs/")) return; // voice packs: ranged downloads straight to the speech worker, kept in its own storage
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     if (url.pathname.startsWith("/vendor/") || url.pathname.startsWith("/data/") || url.pathname === "/barcode/zxing_reader.wasm") return serveAsset(swDeps(), req, url);

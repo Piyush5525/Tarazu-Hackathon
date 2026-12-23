@@ -9,6 +9,7 @@ import type { Reply } from "@/core/shop/tara-commands";
 import type { B2Result, Clarification, TransactionProposal } from "./contract";
 import { TaraGateway, type GatewayEnv } from "./gateway";
 import type { ValidatedTransaction } from "./transaction";
+import type { SpeechFlowResult } from "@/ai/speech/flow";
 
 export type AssistantTurn =
   | { kind: "answer"; intent: string; data: unknown; cancelledDraft?: boolean }
@@ -41,6 +42,16 @@ export class TaraAssistant {
   async say(text: string): Promise<AssistantTurn> {
     this.pending = null; // whatever was previewed before is void: the person said something new
     return this.turn(await this.gateway.handle(text));
+  }
+
+  /** Reviewed speech: `submit` is SpeechCommandFlow.submit bound to a review the person confirmed; that flow judges the text through THIS
+   *  assistant's gateway (`this.gateway.handle`), exactly like typed text. Any earlier preview is void first, and nothing is written here:
+   *  a proposal becomes a preview that still needs the person's Yes. */
+  async heard(submit: (gateway: { handle: TaraGateway["handle"] }) => Promise<SpeechFlowResult>): Promise<AssistantTurn> {
+    this.pending = null;
+    const r = await submit({ handle: (t, o) => this.gateway.handle(t, o) });
+    if (r.status === "not_ready") return { kind: "not_done", code: r.reason };
+    return this.turn(r.result);
   }
 
   /** the person said No: nothing is written and the preview is void */

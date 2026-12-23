@@ -3,6 +3,7 @@
 import fs from "node:fs"; import http from "node:http"; import https from "node:https"; import path from "node:path"; import os from "node:os";
 import next from "next";
 import { backupDb } from "./backup.mjs";
+import { serveSpeechPacks } from "./speech-packs.mjs";
 const dev = process.argv.includes("--dev");
 const port = Number(process.env.PORT || 3443), hostname = process.env.HOST || "0.0.0.0";
 const cert = path.join("certs", "server.pem"), key = path.join("certs", "server.key");
@@ -10,7 +11,10 @@ const secure = fs.existsSync(cert) && fs.existsSync(key) && !process.env.TARAZU_
 const app = next({ dev, hostname: "localhost", port, dir: path.resolve("frontend") });
 await app.prepare();
 const handle = app.getRequestHandler();
+const speechPacks = process.env.TARAZU_SPEECH_PACKS || path.join(process.env.TARAZU_DATA_DIR || "data", "speech-packs");
 const onReq = (req, res) => {
+  // offline voice packs (read-only, Range for resumable downloads); see backend/speech-packs.mjs
+  if (serveSpeechPacks(req, res, speechPacks)) return;
   if (req.url === "/ca.crt" && fs.existsSync("certs/tarazu-ca.crt")) { res.writeHead(200, { "content-type": "application/x-x509-ca-cert", "content-disposition": "attachment; filename=tarazu-ca.crt" }); return fs.createReadStream("certs/tarazu-ca.crt").pipe(res); }
   // technical device-test page (not the shop app): only when TARAZU_HARNESS=1, so a production server never exposes it
   if (process.env.TARAZU_HARNESS && req.url && req.url.split("?")[0].startsWith("/harness/")) {
