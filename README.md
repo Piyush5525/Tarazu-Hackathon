@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/banner-still.webp"><img src="docs/showcase/assets/animations/banner.webp" width="1000" alt="Tarazu, the shop book that works without internet. The T is a golden weighing balance with a phone in each pan. It tips when one phone records a sale and levels when both hold the same entries."></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/banner-still.webp"><img src="docs/showcase/assets/animations/banner.webp" width="1000" alt="Tarazu, the shop book that works without internet. The T is a golden weighing balance with a phone in each pan. It tips when one phone records a sale and levels when both hold the same entries."></picture></a>
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-3d-still.webp"><img src="docs/showcase/assets/animations/btn-3d.webp" width="200" alt="See it in 3D"></picture></a> <a href="#getting-started"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-start-still.webp"><img src="docs/showcase/assets/animations/btn-start.webp" width="200" alt="Get started"></picture></a> <a href="docs/architecture/SYSTEM_ARCHITECTURE.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-map-still.webp"><img src="docs/showcase/assets/animations/btn-map.webp" width="200" alt="Architecture"></picture></a> <a href="docs/FINAL_DEMO_GUIDE.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-demo-still.webp"><img src="docs/showcase/assets/animations/btn-demo.webp" width="200" alt="Demo guide"></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-3d-still.webp"><img src="docs/showcase/assets/animations/btn-3d.webp" width="200" alt="See it in 3D"></picture></a> <a href="#getting-started"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-start-still.webp"><img src="docs/showcase/assets/animations/btn-start.webp" width="200" alt="Get started"></picture></a> <a href="docs/architecture/SYSTEM_ARCHITECTURE.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-map-still.webp"><img src="docs/showcase/assets/animations/btn-map.webp" width="200" alt="Architecture"></picture></a> <a href="docs/FINAL_DEMO_GUIDE.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/btn-demo-still.webp"><img src="docs/showcase/assets/animations/btn-demo.webp" width="200" alt="Demo guide"></picture></a>
 
 <h3>One kirana shop. Two phones. One true book.</h3>
 
@@ -81,7 +81,7 @@ No field research has been done yet, so these are the problems we designed for, 
 
 ## One sale, six steps
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/workflow-still.webp"><img src="docs/showcase/assets/animations/workflow.webp" width="1000" alt="Six 3D stations on a path: tap, type or scan; shop rules check it; a person says Yes; one entry is saved; stock and dues update; phones sync later. A gold packet travels along them."></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/workflow-still.webp"><img src="docs/showcase/assets/animations/workflow.webp" width="1000" alt="Six 3D stations on a path: tap, type or scan; shop rules check it; a person says Yes; one entry is saved; stock and dues update; phones sync later. A gold packet travels along them."></picture></a>
 
 The gold packet is one entry. **Steps 1 to 5 need no network.** Every figure is worked out from the entries in whole paise. No model does arithmetic or saves anything.
 
@@ -108,7 +108,7 @@ flowchart TD
 
 ## No internet? Keep selling
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/sync3d-still.webp"><img src="docs/showcase/assets/animations/sync3d.webp" width="1000" alt="Two 3D phones start with 100 packets. Offline, the owner sells 10 and the helper sells 20. When the shop computer is reachable again they exchange entries and both show 70."></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/sync3d-still.webp"><img src="docs/showcase/assets/animations/sync3d.webp" width="1000" alt="Two 3D phones start with 100 packets. Offline, the owner sells 10 and the helper sells 20. When the shop computer is reachable again they exchange entries and both show 70."></picture></a>
 
 - **The app opens offline** after the first visit, because its files are kept on the phone.
 - **Entries are added, never edited.** A correction is a new entry.
@@ -150,7 +150,7 @@ Conflicts, recovery and known limits: [Offline sync](docs/architecture/OFFLINE_S
 
 <div align="center">
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/layers-still.webp"><img src="docs/showcase/assets/animations/layers.webp" width="820" alt="Six floating 3D floors: people, screens, shop rules, intelligence, storage on the phone, and sync. Gold dots carry entries down and green dots bring figures back up."></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/layers-still.webp"><img src="docs/showcase/assets/animations/layers.webp" width="820" alt="Six floating 3D floors: people, screens, shop rules, intelligence, storage on the phone, and sync. Gold dots carry entries down and green dots bring figures back up."></picture></a>
 
 </div>
 
@@ -201,7 +201,9 @@ flowchart TB
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-computer-still.webp"><img src="docs/showcase/assets/animations/icon-computer.webp" width="110" alt="" align="right"></picture>
 
-A README can only play recordings. The [interactive showcase](docs/showcase/README.md) is the live version: turn the phones, open each floor, move the parts of the architecture map, and replay eight transactions and seven sync situations. It needs Node.js and nothing else.
+[Explore Tarazu in 3D](https://piyush5525.github.io/Tarazu-Hackathon/). Rotate the phones, explore each layer of the architecture, and replay eight transactions and seven sync scenarios.
+
+To [run the showcase locally](docs/showcase/README.md), use Node.js from the repository root.
 
 ```
 node docs/showcase/serve.mjs
@@ -211,7 +213,7 @@ Then open `http://localhost:4173`.
 
 ## Tara, the assistant
 
-<a href="docs/showcase/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/tara3d-still.webp"><img src="docs/showcase/assets/animations/tara3d.webp" width="1000" alt="Tara reads: Ramesh ko 2 packet Maggi udhaar de do. Fixed rules find the customer, quantity, item and payment. The due goes from 1,000 to 1,020 rupees, and a person's Yes saves it once."></picture></a>
+<a href="https://piyush5525.github.io/Tarazu-Hackathon/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/tara3d-still.webp"><img src="docs/showcase/assets/animations/tara3d.webp" width="1000" alt="Tara reads: Ramesh ko 2 packet Maggi udhaar de do. Fixed rules find the customer, quantity, item and payment. The due goes from 1,000 to 1,020 rupees, and a person's Yes saves it once."></picture></a>
 
 Tara understands typed English, Hindi and Hinglish with fixed rules on the phone. **It is not a language model.** If something is missing, it asks one question. It can only prepare an entry, and a person's Yes saves it.
 
