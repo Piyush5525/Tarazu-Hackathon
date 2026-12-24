@@ -26,7 +26,7 @@ export function insights(book: Projection, now: number): Insights {
   const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const today0 = dayStart(now);
   const sales = book.events.filter((e) => e.data.k === "SALE" && book.status.get(e.id) === "applied");
-  const first = sales.length ? Math.min(...sales.map((e) => e.at)) : now;
+  const first = sales.reduce((a, e) => Math.min(a, e.at), sales.length ? Infinity : now); // not Math.min(...all): that breaks at about 100,000 bills
   const spanDays = Math.max(0, Math.floor((now - first) / DAY));
   const out: Insights = { spanDays, saleCount: sales.length, enough: sales.length >= 5 && spanDays >= 3, today: { paise: 0, bills: 0 }, week: { paise: 0, bills: 0, prevPaise: 0 }, daily: [], top: [], slow: [], runout: [], chase: [] };
 
@@ -61,17 +61,16 @@ export function insights(book: Projection, now: number): Insights {
   out.slow.sort((a, b) => b.stockBase - a.stockBase);
   out.runout.sort((a, b) => a.daysLeft - b.daysLeft);
 
+  // once through the book, not once for each customer who owes
+  const paid = new Map<string, number>(), took = new Map<string, number>(), later = (m: Map<string, number>, id: string, at: number) => m.set(id, Math.max(m.get(id) ?? 0, at));
+  for (const e of book.events) {
+    const d = e.data; if ((d.k !== "PAYMENT" && d.k !== "SALE" && d.k !== "CREDIT_GIVEN") || !d.customerId || book.status.get(e.id) !== "applied") continue;
+    later(d.k === "PAYMENT" ? paid : took, d.customerId, e.at);
+  }
   for (const c of book.customers.values()) {
     const due = book.due.get(c.customerId)?.value ?? c.openingDuePaise ?? 0;
     if (due <= 0) continue;
-    let lastPaidAt: number | null = null, lastSaleAt: number | null = null;
-    for (const e of book.events) {
-      if (book.status.get(e.id) !== "applied") continue;
-      const d = e.data;
-      if (d.k === "PAYMENT" && d.customerId === c.customerId) lastPaidAt = Math.max(lastPaidAt ?? 0, e.at);
-      if ((d.k === "SALE" || d.k === "CREDIT_GIVEN") && d.customerId === c.customerId) lastSaleAt = Math.max(lastSaleAt ?? 0, e.at);
-    }
-    out.chase.push({ customerId: c.customerId, duePaise: due, lastPaidAt, lastSaleAt });
+    out.chase.push({ customerId: c.customerId, duePaise: due, lastPaidAt: paid.get(c.customerId) ?? null, lastSaleAt: took.get(c.customerId) ?? null });
   }
   out.chase.sort((a, b) => b.duePaise - a.duePaise || a.customerId.localeCompare(b.customerId));
   return out;

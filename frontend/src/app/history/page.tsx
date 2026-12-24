@@ -14,6 +14,7 @@ import type { Ev } from "@/core/ledger/types";
 import { refundBlockedLocally } from "@/core/shop/policy";
 import { PageHero } from "@/components/motion";
 import ReturnFlow from "@/components/retail/ReturnFlow";
+import { useMore } from "@/components/retail/more";
 import { useTxn } from "@/components/retail/Txn";
 import { keptBill, returnedBefore, unfinishedReturns } from "@/core/shop/returns";
 import { problemText, shopCommands } from "@/lib/shop";
@@ -46,6 +47,7 @@ export default function HistoryPage() {
       return true;
     }).slice(0, 300);
   }, [book, who, prod, cust, status, days, kind, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { shown, more } = useMore(rows, [who, prod, cust, status, days, kind].join("|"));
   const closeRet = useCallback(() => setRet(null), []), closeRv = useCallback(() => setRv(null), []);
   if (!book) return null;
   const half = creds ? unfinishedReturns(book, creds.deviceId) : [];
@@ -53,7 +55,7 @@ export default function HistoryPage() {
   const sel = "min-h-12 rounded-2xl border border-line bg-white px-3 font-semibold";
   return (
     <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-3">
-      <PageHero kind="coins" height={170} title={t({ en: "History", hi: "हिसाब", bn: "হিসাব" })} sub={t({ en: "Every entry, who wrote it, and whether it reached the shop computer", hi: "हर एंट्री, किसने लिखी, और दुकान के कंप्यूटर तक पहुँची या नहीं", bn: "প্রতিটি এন্ট্রি, কে লিখেছে, আর দোকানের কম্পিউটারে পৌঁছেছে কিনা" })} />
+      <PageHero kind="coins" height={170} title={t({ en: "History", hi: "हिसाब", bn: "হিসাব" })} sub={t({ en: "Every entry, who wrote it, and whether it has been sent", hi: "हर एंट्री, किसने लिखी, और भेजी गई या नहीं", bn: "প্রতিটি এন্ট্রি, কে লিখেছে, আর পাঠানো হয়েছে কিনা" })} />
       {half.length > 0 && <div role="alert" className="grid gap-2 rounded-2xl border-2 border-terracotta/40 bg-terracotta/5 p-4"><p className="font-bold">{t({ en: "A return was cut short. The goods the customer kept are not on a bill yet.", hi: "एक वापसी अधूरी रह गई। ग्राहक ने जो माल रखा, वह अभी बिल में नहीं है।", bn: "একটা ফেরত অসম্পূর্ণ। গ্রাহক যে মাল রেখেছে তা এখনো বিলে নেই।" })}</p>{fixErr && <p className="font-semibold text-terracotta">{fixErr}</p>}<button type="button" className="btn btn-gold" disabled={fixing} onClick={() => void finish()}>{t({ en: "Finish the return", hi: "वापसी पूरी करो", bn: "ফেরত শেষ করো" })}</button></div>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <select className={sel} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="kind"><option value="">{t({ en: "All entries", hi: "सब एंट्री", bn: "সব এন্ট্রি" })}</option><option value="SALE">{t({ en: "Bills and returns", hi: "बिल और वापसी", bn: "বিল ও ফেরত" })}</option><option value="PAYMENT">{t({ en: "Payments received", hi: "मिले पैसे", bn: "পাওয়া টাকা" })}</option><option value="STOCK_IN">{t({ en: "Stock that came", hi: "आया माल", bn: "আসা মাল" })}</option><option value="STOCK_ADJUST">{t({ en: "Stock changes", hi: "माल में बदलाव", bn: "মালের বদল" })}</option></select>
@@ -64,7 +66,7 @@ export default function HistoryPage() {
         <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="status"><option value="">{t({ en: "Any status", hi: "कोई भी स्थिति", bn: "যেকোনো অবস্থা" })}</option><option value="unsynced">{t({ en: "Only on this phone", hi: "सिर्फ़ इस फ़ोन में", bn: "শুধু এই ফোনে" })}</option><option value="synced">{t({ en: "Synced", hi: "भेजा जा चुका", bn: "পাঠানো হয়েছে" })}</option><option value="review">{t({ en: "Needs review", hi: "जाँच चाहिए", bn: "যাচাই দরকার" })}</option><option value="waiting">{t({ en: "Waiting for another entry", hi: "दूसरी एंट्री का इंतज़ार", bn: "অন্য এন্ট্রির অপেক্ষায়" })}</option><option value="rejected">{t({ en: "Rejected", hi: "नामंज़ूर", bn: "প্রত্যাখ্যাত" })}</option></select>
       </div>
       <p className="text-sm text-ink-3">{rows.length} {t({ en: "entries", hi: "एंट्री", bn: "এন্ট্রি" })}</p>
-      {rows.map((e) => {
+      {shown.map((e) => {
         const d = describe(e, book, lang, nd), st = book.status.get(e.id), dl = deliveryOf(e.id), eff = book.effects.get(e.id) ?? [];
         const stLabel = dl.d === "rejected" || dl.d === "quarantined" ? { i: Ban, c: "chip-warn", l: t({ en: "Rejected", hi: "नामंज़ूर", bn: "প্রত্যাখ্যাত" }) }
           : st === "disputed" || st === "duplicate_reversal" ? { i: CircleAlert, c: "chip-warn", l: t({ en: "Needs review", hi: "जाँच चाहिए", bn: "যাচাই দরকার" }) }
@@ -91,6 +93,7 @@ export default function HistoryPage() {
             </div>
           </article>);
       })}
+      {more}
       <Sheet open={!!ret} onClose={closeRet} title={t({ en: "Return items", hi: "सामान वापस", bn: "জিনিস ফেরত" })} wide>{ret && <ReturnFlow key={ret.id} sale={ret} onCancel={closeRet} onDone={(m) => { setRet(null); flash(m); }} />}</Sheet>
       <Sheet open={!!rv} onClose={closeRv} title={t({ en: "Cancel this entry?", hi: "यह एंट्री रद्द करें?", bn: "এই এন্ট্রি বাতিল?" })}>
         {rv && refundBlockedLocally(book, role === "owner" ? "owner" : "helper", { k: "REVERSAL", targetId: rv.id }) ? <div className="grid gap-3">

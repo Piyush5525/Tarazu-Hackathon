@@ -12,6 +12,7 @@ import { uid } from "@/core/ledger/device";
 import { findByBarcode } from "@/core/ledger/barcode";
 import { Field, inputCls, Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
 import { ProductForm, saveMessage } from "@/components/retail/forms";
+import { useMore } from "@/components/retail/more";
 import { useTxn } from "@/components/retail/Txn";
 import { useStore } from "@/lib/store";
 import { PageHero } from "@/components/motion";
@@ -19,13 +20,14 @@ import { BatchDetail, batchName, BatchState } from "@/components/retail/batch";
 import { problemText, shopCommands, freshness, shopDay, useBatches } from "@/lib/shop";
 import ItemBarcodes from "@/components/tarazu/ItemBarcodes";
 
+const names = new Intl.Collator(); // the same order as localeCompare, many times faster on a long list
 export default function Stock() {
   const t = useT(), book = useBook(), role = useRole(), { qty, money, lang, nd } = useFmt();
   const [q, setQ] = useState(""), [form, setForm] = useState<"new" | string | null>(null), [sel, setSel] = useState<string | null>(null);
   const items = useMemo(() => {
     if (!book) return [];
     const s = q.trim().toLowerCase();
-    return [...book.products.values()].filter((p) => !s || [p.name, p.nameHi ?? "", p.sku ?? "", ...p.aliases].some((x) => x.toLowerCase().includes(s))).sort((a, b) => a.name.localeCompare(b.name));
+    return [...book.products.values()].filter((p) => !s || [p.name, p.nameHi ?? "", p.sku ?? "", ...p.aliases].some((x) => x.toLowerCase().includes(s))).sort((a, b) => names.compare(a.name, b.name));
   }, [book, q]);
   const bb = useBatches(), dates = useMemo(() => {
     const today = shopDay(), gone = new Map<string, number>(); let soon = 0, passed = 0;
@@ -33,8 +35,8 @@ export default function Stock() {
     return { soon, passed, gone, open: bb?.conflicts.filter((c) => c.open && c.kind !== "barcode_identity").length ?? 0 };
   }, [bb]);
   const typed = q.replace(/\s/g, ""), byCode = book && /^\d{6,14}$/.test(typed) ? findByBarcode(book, typed) : undefined;
+  const { shown, more } = useMore(byCode && !items.some((p) => p.productId === byCode) ? [book!.products.get(byCode)!, ...items] : items, q);
   if (!book) return null;
-  const shown = byCode && !items.some((p) => p.productId === byCode) ? [book.products.get(byCode)!, ...items] : items;
   const p = sel ? book.products.get(sel) : undefined;
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-3">
@@ -56,6 +58,7 @@ export default function Stock() {
           </button>
         );
       })}
+      {more}
       <Sheet open={form !== null} onClose={() => setForm(null)} title={form === "new" ? t({ en: "New item", hi: "नया सामान", bn: "নতুন জিনিস" }) : t({ en: "Edit item", hi: "सामान बदलो", bn: "জিনিস বদলাও" })}>
         {form !== null && <ProductForm existing={form === "new" ? undefined : book.products.get(form)} onDone={() => setForm(null)} />}
       </Sheet>

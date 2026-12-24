@@ -13,6 +13,7 @@ import { parseRupees } from "@/core/ledger/money";
 import { useStore } from "@/lib/store";
 import { Keypad, ReadBack, SearchBox, Sheet } from "@/components/retail/primitives";
 import { CustomersOffNote, NewCustomerForm, saveMessage } from "@/components/retail/forms";
+import { useMore } from "@/components/retail/more";
 import { useTxn } from "@/components/retail/Txn";
 import { EditCustomerForm } from "@/components/retail/CustomerEdit";
 import { Speak } from "@/components/ui";
@@ -32,6 +33,7 @@ export default function Customers() {
     return [...book.customers.values()].map((c) => ({ c, st: book.due.get(c.customerId) })).filter(({ c, st }) => hit(c) && (!owing || (st?.value ?? 0) > 0))
       .sort((a, b) => (b.st?.value ?? 0) - (a.st?.value ?? 0));
   }, [book, q, owing]);
+  const { shown, more } = useMore(rows, q + owing);
   if (!book) return null;
   const sum = [...book.due.values()].reduce((a, s) => a + Math.max(s.value, 0), 0), adv = [...book.due.values()].reduce((a, s) => a + Math.max(-s.value, 0), 0);
   return (
@@ -47,13 +49,14 @@ export default function Customers() {
       {role === "owner" && <Link href="/import" className="btn btn-ghost"><FileSpreadsheet size={22} />{t({ en: "Bring in Excel / CSV", hi: "Excel / CSV से लाओ", bn: "Excel / CSV থেকে আনো" })}</Link>}
       <button onClick={() => setOwing(!owing)} aria-pressed={owing} className={`min-h-12 rounded-full border-2 px-4 font-bold ${owing ? "border-bahi bg-bahi/10 text-bahi" : "border-line bg-white"}`}>{t({ en: "Only those who owe", hi: "सिर्फ़ जिनका बाकी है", bn: "শুধু যাদের বাকি আছে" })}</button>
       {rows.length === 0 && <p className="rounded-2xl bg-ivory-2 p-4 text-lg">{t({ en: "No customers here yet.", hi: "यहाँ अभी कोई ग्राहक नहीं।", bn: "এখানে এখনো গ্রাহক নেই।" })}</p>}
-      {rows.map(({ c, st }) => { const v = st?.value ?? 0; return (
+      {shown.map(({ c, st }) => { const v = st?.value ?? 0; return (
         <button key={c.customerId} onClick={() => setSel(c.customerId)} className="card flex min-h-[72px] items-center gap-3 p-3 text-left">
           <span className="min-w-0 flex-1"><span className="block truncate text-lg font-bold">{c.name}</span><span className="block truncate text-sm text-ink-3">{[c.phone, c.note].filter(Boolean).join(" · ")}</span></span>
           <span className="text-right"><span className={`num block text-2xl font-bold ${v > 0 ? "text-bahi" : v < 0 ? "text-verdigris" : "text-ink-3"}`}>{money(Math.abs(v))}</span>
             <span className="text-xs font-bold text-ink-3">{v > 0 ? t({ en: "owes you", hi: "देना है", bn: "দেবে" }) : v < 0 ? t({ en: "advance: you owe them", hi: "एडवांस: आपको देना", bn: "অগ্রিম: আপনি দেবেন" }) : ""}</span>
             {st?.disputed && <span className="chip chip-warn"><TriangleAlert size={14} />{t({ en: "disputed", hi: "विवाद", bn: "বিবাদ" })}</span>}</span>
         </button>); })}
+      {more}
       <Sheet open={add} onClose={() => setAdd(false)} title={t({ en: "New customer", hi: "नया ग्राहक", bn: "নতুন গ্রাহক" })}><NewCustomerForm onDone={() => setAdd(false)} /></Sheet>
       <Sheet open={!!sel} onClose={closeSel} title={sel ? book.customers.get(sel)?.name ?? "" : ""} wide>
         {askClose && <div role="alertdialog" aria-labelledby="close-q" className="mb-3 grid gap-3 rounded-2xl border-2 border-terracotta/40 bg-terracotta/10 p-3">
