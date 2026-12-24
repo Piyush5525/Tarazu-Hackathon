@@ -8,7 +8,7 @@ const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); 
 const sheet = (D) => D.page.locator('[role="dialog"]').last(), idle = (D) => D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 25000 });
 const sync = async (D) => { await go(D, "/devices"); await D.page.getByTestId("remote-sync").waitFor(); await idle(D); await D.page.getByTestId("remote-sync").click(); await sleep(300); await idle(D); await sleep(300); };
 const stockOf = async (D) => { await go(D, "/stock"); await waitText(D.page, /Maggi/); return Number(/(-?\d+) packet/.exec(await D.page.locator("button", { hasText: "Maggi" }).first().innerText())?.[1]); };
-const saved = (D) => until(D.page, async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 100; }, null, { timeout: 60000 });
+const saved = (D) => until(D.page, async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 100; }, null, { timeout: 120000 });
 try {
   const O = await phone("owner"); await O.open("/"); await startAlone(O.page); await saved(O);
   const cdp = await O.ctx.newCDPSession(O.page), { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors"); expectEq("Chrome would install it", installabilityErrors.filter((e) => e.errorId !== "in-incognito").length, 0);

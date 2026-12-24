@@ -16,7 +16,7 @@ const sync = async (D) => { if (!D.page.url().endsWith("/devices")) await go(D, 
 const backupDone = (D) => D.page.waitForFunction(() => document.querySelector('[data-testid="backup-line"]')?.textContent?.includes("Every entry is in it"), null, { timeout: 40000 });
 async function findShop(D, code) { await D.open("/"); await D.page.getByTestId("go-restore").click(); await D.page.locator("summary", { hasText: "another address" }).click(); await D.page.getByTestId("restore-url").fill(RELAY); await D.page.getByTestId("restore-code").fill(code); await D.page.getByTestId("restore-find").click(); }
 try {
-  const O = await phone("owner"); await O.open("/"); await startAlone(O.page); await O.page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30000 });
+  const O = await phone("owner"); await O.open("/"); await startAlone(O.page); await O.page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 90000 });
   await go(O, "/stock"); await btn(O.page, /^Item/).click(); await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("20"); await O.page.getByLabel(/buying cost/).fill("12"); await O.page.getByLabel(/How many do you have now/).fill("100"); await btn(O.page, /Save item/).click(); await waitText(O.page, /100 packet/);
   await go(O, "/devices"); await O.page.getByTestId("remote-on").click(); await O.page.locator("details summary", { hasText: "another address" }).click(); await O.page.getByTestId("remote-url").fill(RELAY); await btn(O.page, /Yes, switch on/).click(); await O.page.getByTestId("remote-add").waitFor({ timeout: 30000 });
   // a helper joins

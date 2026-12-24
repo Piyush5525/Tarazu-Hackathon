@@ -22,6 +22,7 @@ const active = (n) => until(page, async (v) => { const r = await navigator.servi
 const update = () => page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update().catch(() => {}); });
 try {
   await page.goto(BASE + "/"); await startAlone(page); await active("a"); await page.waitForFunction(() => navigator.serviceWorker.controller); await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await waitText(page, /Ramesh/);
+  await until(page, async () => !!(await caches.match("/images/stock.webp")) && !!(await caches.match("/data/india_catalogue.json.gz")) && !!(await caches.match("/barcode/zxing_reader.wasm"))); console.log("  ok  pictures, scanner and product list follow by themselves");
   loads = 0; await tap("/stock", /Item/); one("first version", "a"); expectEq("moving between screens does not reload", loads, 0);
   // published while the page is open; the new worker takes over, the page goes on in its own version
   live = version("b"); await update(); await active("b"); loads = 0; await tap("/insights", /./); await tap("/devices", /Phones/); one("page open during the update", "a"); expectEq("it was not reloaded", loads, 0);

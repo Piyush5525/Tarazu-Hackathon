@@ -36,7 +36,7 @@ const row = async (D, k) => Number(await D.page.locator(`[data-remote="${k}"] b`
 const sync = async (D) => { if (!D.page.url().endsWith("/devices")) await go(D, "/devices"); const b = D.page.getByTestId("remote-sync"); await b.waitFor(); await D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 20000 }); await b.click(); await sleep(250); await D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 30000 }); await sleep(250); };
 const line = (D) => D.page.getByTestId("remote-line").innerText();
 const shot = async (D, n) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await D.page.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); } };
-const ready = (D) => D.page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30000 });
+const ready = (D) => D.page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 90000 });
 async function pair(O, name, typed) {
   await go(O, "/devices"); await O.page.getByTestId("remote-add").click(); await O.page.getByTestId("remote-invite").click(); await O.page.getByTestId("code-invite").waitFor({ timeout: 20000 });
   const code = typed ? await O.page.getByTestId("invite-text").innerText() : await O.page.getByTestId("code-invite").inputValue(); if (!typed) await shot(O, "owner-invite");

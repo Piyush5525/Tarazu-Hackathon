@@ -25,6 +25,7 @@ import { useMini, useWide, type Tone } from "./tarazu/Hero";
 import { isMac } from "./tarazu/isMac";
 import { useNear } from "./tarazu/useNear";
 import "./tarazu/theme.css";
+import { PHONE_ONLY } from "@/lib/host";
 
 /** The computer layouts are only loaded on wide windows: one for Mac, one for Windows. */
 const DeskMac = dynamic(() => import("./desk/Desk"), { ssr: false, loading: () => null }), DeskWin = dynamic(() => import("./deskwin/Desk"), { ssr: false, loading: () => null });
@@ -85,7 +86,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => { initPrefs(); void boot(); }, [initPrefs]);
   useEffect(() => {
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").then(async () => { if (PHONE_ONLY) (await navigator.serviceWorker.ready).active?.postMessage("sync-assets"); }).catch(() => {});
   }, []);
   useEffect(() => {
     // phones short of memory skip the live blur

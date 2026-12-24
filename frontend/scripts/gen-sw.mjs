@@ -37,10 +37,18 @@ const remember = async (id) => { if (id) await (await caches.open(PAGES)).put("/
 const versionOf = async (id) => { const r = id && (await caches.match("/" + id, { cacheName: PAGES })); return r ? r.text() : null; };
 const published = async () => { const r = await fetch("/version.json", { cache: "no-store" }); if (!r.ok || (await r.json()).build !== VERSION) throw new Error("another version is being published"); };
 const must = async (u) => { for (let i = 0; ; i++) { try { const r = await fetch(u, u.startsWith("/_next/static/") ? {} : { cache: "reload" }); if (r.ok) return r; throw new Error(u + " " + r.status); } catch (err) { if (i > 1) throw err; } } };
+// pictures, fonts and texts are most of the size and no sale needs them: they come after the app is ready, and go on at the next opening if cut off
+const later = (u) => /\\.(webp|png|jpg|ico|woff2|csv|xlsx)$/.test(u) || u.startsWith("/licenses/") || u.startsWith("/barcode/LICENSE");
+let filling = null;
+const fill = () => filling ??= (async () => {
+  const c = await caches.open(CACHE), todo = STATIC.filter(later);
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let u; (u = todo.shift()); ) if (!(await c.match(u))) await fetch(u).then((r) => r.ok && c.put(u, r)).catch(() => { filling = null; }); }));
+  await syncAssets(swDeps(), ASSETS).catch(() => { filling = null; });
+})();
 const installWhole = async () => {
   try {
-    await published(); const c = await caches.open(CACHE), all = [...ROUTES, ...STATIC];
-    for (let i = 0; i < all.length; i += 12) await Promise.all(all.slice(i, i + 12).map(async (u) => c.put(u, await must(u))));
+    await published(); const c = await caches.open(CACHE), todo = [...ROUTES, ...STATIC.filter((u) => !later(u))];
+    await Promise.all(Array.from({ length: 12 }, async () => { for (let u; (u = todo.shift()); ) await c.put(u, await must(u)); }));
     await published();
   } catch (err) { await caches.delete(CACHE); throw err; } // Chrome tries again later; the version in use stays as it is
   await self.skipWaiting();
@@ -65,15 +73,16 @@ self.addEventListener("activate", (e) => {
       const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).map((w) => w.id), seen = await caches.open(PAGES);
       if (!old.length) for (const id of open) await remember(id); for (const q of await seen.keys()) if (!open.includes(new URL(q.url).pathname.slice(1))) await seen.delete(q);
     }
-    await self.clients.claim(); await syncAssets(swDeps(), ASSETS).catch(() => {}); })());
+    await self.clients.claim(); if (!FLAT) await syncAssets(swDeps(), ASSETS).catch(() => {}); })()); // not fill() here: Chrome holds every request back until this step ends
 });
-// the app posts "sync-assets" when it is online (and after a failed install) so a half-installed scanner or catalogue gets finished
-self.addEventListener("message", (e) => { if (e.data === "sync-assets") e.waitUntil(syncAssets(swDeps(), ASSETS).then((r) => e.source && e.source.postMessage({ type: "assets", report: r })).catch(() => {})); });
+// the public app posts "sync-assets" when it starts, so that pictures, the scanner or the product list get finished
+self.addEventListener("message", (e) => { if (FLAT) { if (e.data === "sync-assets") e.waitUntil(fill()); return; } if (e.data === "sync-assets") e.waitUntil(syncAssets(swDeps(), ASSETS).then((r) => e.source && e.source.postMessage({ type: "assets", report: r })).catch(() => {})); });
 const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("t")), ms));
 self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return; // private data is never cached here
+  if (FLAT && req.mode === "navigate") e.waitUntil(fill());
   if (url.pathname.startsWith("/speech-packs/")) return; // voice packs: ranged downloads straight to the speech worker, kept in its own storage
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
