@@ -2,7 +2,7 @@
 //   PROFILE=dir APP_URL=https://... node e2e/live-update.mjs before     (then publish the new version)
 //   PROFILE=dir APP_URL=https://... node e2e/live-update.mjs after
 import { chromium } from "playwright-core"; import fs from "node:fs"; import path from "node:path";
-import { BASE, btn, expectEq, keys, sleep, startAlone, waitText, until } from "./lib.mjs";
+import { BASE, btn, expectEq, keys, sleep, startAlone, waitText, until, supportDetails } from "./lib.mjs";
 const step = process.argv[2], dir = process.env.PROFILE; if (!dir || !process.env.APP_URL || !["before", "after"].includes(step)) { console.error("set PROFILE and APP_URL; say before or after"); process.exit(1); }
 const ctx = await chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, viewport: { width: 390, height: 800 }, locale: "en-IN" }), page = ctx.pages()[0] ?? await ctx.newPage(), noteFile = path.join(dir, "note.json"); let failed = false, errors = 0; page.on("pageerror", (e) => { errors++; console.log("page error", e.message); });
 const build = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("tarazu-shell-"))), ids = () => page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("tarazu-retail-v1"); r.onsuccess = () => { const q = r.result.transaction("events").objectStore("events").getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.map((x) => x.id).sort()); }; }; }));
@@ -20,7 +20,7 @@ try {
     await until(page, async (o) => (await caches.keys()).some((k) => k.startsWith("tarazu-shell-") && !o.includes(k)), was.build, { timeout: 180000 }); await sleep(2000); await page.reload(); console.log("  now:", await build(), "was:", was.build);
     const now = await ids(); expectEq("every entry is still there", was.ids.every((x) => now.includes(x)), true); expectEq("stock", await stock(), was.stock); await sale("3"); expectEq("and it goes on", await stock(), was.stock - 3); await synced();
     await ctx.setOffline(true); expectEq("opens without internet", await stock(), was.stock - 3); await ctx.setOffline(false);
-    await page.goto(BASE + "/devices"); await page.locator("details summary", { hasText: "Details for support" }).click(); await page.getByTestId("remote-off").click(); await btn(page, /Yes, switch off/).click(); await page.getByTestId("remote-on").waitFor({ timeout: 20000 });
+    await page.goto(BASE + "/devices"); await supportDetails(page); await page.getByTestId("remote-off").click(); await btn(page, /Yes, switch off/).click(); await page.getByTestId("remote-on").waitFor({ timeout: 20000 });
   }
   expectEq("page errors", errors, 0); console.log(`\nLIVE UPDATE (${step}) PASSED`);
 } catch (e) { failed = true; console.log(`\nLIVE UPDATE (${step}) FAILED:`, e, page.url(), (await page.locator("body").innerText().catch(() => "")).slice(0, 600)); }

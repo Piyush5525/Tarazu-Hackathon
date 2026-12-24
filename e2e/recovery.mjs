@@ -1,7 +1,7 @@
 // THE OWNER LOSES THE PHONE: backup with a recovery code, a new phone, the helper goes on, the old phone comes back. Real screens, real relay code, fictional shop.
 // Run: npm run build && node e2e/recovery.mjs   (APP_URL and RELAY_URL test the public app and the deployed relay)
 import fs from "node:fs";
-import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText } from "./lib.mjs";
+import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText, supportDetails } from "./lib.mjs";
 import { farPhone, RELAY, startRelay } from "./far.mjs";
 
 const relay = await startRelay(), server = await startServer(), browser = await launch(), t0 = Date.now(), log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`), shots = process.env.SHOTS, all = []; let failed = false;
@@ -55,7 +55,7 @@ try {
 
   // ---- leave nothing behind at the relay ----
   await go(N, "/devices"); await N.page.locator("summary", { hasText: "Lost the code" }).click(); await N.page.getByTestId("backup-off").click(); await btn(N.page, /Yes, delete it/).click(); await N.page.getByTestId("backup-on").waitFor({ timeout: 20000 });
-  await N.page.locator("details summary", { hasText: "Details for support" }).click(); await N.page.getByTestId("remote-off").click(); await btn(N.page, /Yes, switch off/).click(); await N.page.getByTestId("remote-on").waitFor({ timeout: 20000 });
+  await supportDetails(N.page); await N.page.getByTestId("remote-off").click(); await btn(N.page, /Yes, switch off/).click(); await N.page.getByTestId("remote-on").waitFor({ timeout: 20000 });
   expectEq("page errors", all.reduce((n, D) => n + D.errors, 0), 0); console.log("\nRECOVERY PASSED");
 } catch (e) { failed = true; console.log("\nRECOVERY FAILED:", e); for (const D of all) try { console.log(D.name, D.page.url(), (await D.page.locator("body").innerText()).slice(0, 700).replace(/\n+/g, " | ")); await D.page.screenshot({ path: `${process.env.TEMP}/fail-${D.name}.png` }); } catch { /* closed */ } }
 await browser.close(); server.stop(); relay.stop(); process.exit(failed ? 1 : 0);

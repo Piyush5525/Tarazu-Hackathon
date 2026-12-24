@@ -1,7 +1,7 @@
 // THE APP IS CLOSED: installable, opens without internet after being closed, and a helper's sale made offline is sent by the service worker
 // when the internet is back although no page is open. Chrome's own "sync" event is given by DevTools here: when a real phone fires it is up to Chrome.
 // Run: npm run build && node e2e/closed-app.mjs   (APP_URL and RELAY_URL test the public app and the deployed relay)
-import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText, until } from "./lib.mjs";
+import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText, until, supportDetails } from "./lib.mjs";
 import { farPhone, RELAY, startRelay } from "./far.mjs";
 const relay = await startRelay(), server = await startServer(), browser = await launch(), all = []; let failed = false;
 const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; }, go = async (D, u) => { await D.page.goto(BASE + u, { waitUntil: "domcontentloaded" }); await sleep(500); };
@@ -25,7 +25,7 @@ try {
   await sw.send("ServiceWorker.dispatchSyncEvent", { origin: new URL(BASE).origin, registrationId: reg.registrationId, tag: "tarazu-send", lastChance: false }); await sleep(3000);
   expectEq("no page of the helper's app is open", H.ctx.pages().filter((p) => p.url().startsWith(BASE)).length, 0); await sync(O); console.log(`  (the owner had ${before} before the event)`); expectEq("the owner has the sale although the helper's app is closed", await stockOf(O), 93);
   await H.open("/devices"); await sync(H); expectEq("nothing of the helper waits", Number(await H.page.locator('[data-remote="unsent"] b').innerText()), 0); expectEq("it counted once", await stockOf(H), 93);
-  await go(O, "/devices"); await O.page.locator("details summary", { hasText: "Details for support" }).click(); await O.page.getByTestId("remote-off").click(); await btn(O.page, /Yes, switch off/).click(); await O.page.getByTestId("remote-on").waitFor({ timeout: 20000 });
+  await go(O, "/devices"); await supportDetails(O.page); await O.page.getByTestId("remote-off").click(); await btn(O.page, /Yes, switch off/).click(); await O.page.getByTestId("remote-on").waitFor({ timeout: 20000 });
   expectEq("page errors", all.reduce((n, D) => n + D.errors, 0), 0); console.log("\nCLOSED APP PASSED");
 } catch (e) { failed = true; console.log("\nCLOSED APP FAILED:", e); for (const D of all) try { console.log(D.name, D.page.url(), (await D.page.locator("body").innerText()).slice(0, 500).replace(/\n+/g, " | ")); } catch { /* closed */ } }
 await browser.close(); server.stop(); relay.stop(); process.exit(failed ? 1 : 0);

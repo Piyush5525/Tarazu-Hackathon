@@ -32,6 +32,8 @@ export async function startAlone(page, { shop = "Fictional Kirana", name = "Meen
 export const launch = (args = []) => chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args });
 /** Waits until an ASYNC condition in the page is true. Playwright's waitForFunction must not be used for that: it takes the promise itself for "true" and does not wait. */
 export async function until(page, fn, arg, { timeout = 30000 } = {}) { for (const end = Date.now() + timeout; ; await sleep(150)) { if (await page.evaluate(fn, arg).catch(() => false)) return; if (Date.now() > end) throw new Error("waited " + timeout / 1000 + " s for: " + String(fn).slice(0, 160)); } }
+/** Opens "Details for support"; taps again if the page moved under the first tap. */
+export async function supportDetails(page) { for (let i = 0; i < 4; i++) { await page.locator("details summary", { hasText: "Details for support" }).click(); if (await page.getByTestId("remote-off").waitFor({ timeout: 2500 }).then(() => true, () => false)) return; } throw new Error("Details for support does not open"); }
 export const btn = (page, re) => page.getByRole("button", { name: re }).first();
 export async function keys(page, digits) { for (const d of digits) await page.locator(`button[aria-label="${d}"]`).click(); }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
