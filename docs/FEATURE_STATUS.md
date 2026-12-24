@@ -1,5 +1,7 @@
 # Feature status
 
+The public app, internet sync and encrypted backup came later: [FINAL_MVP_STATUS.md](FINAL_MVP_STATUS.md).
+
 Checked on 2026-12-23 on `main`. How each check was run, and the test results: [FINAL_APPLICATION_AUDIT.md](FINAL_APPLICATION_AUDIT.md).
 
 **Status key:**

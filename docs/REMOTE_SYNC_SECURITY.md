@@ -27,6 +27,19 @@ An observer of the relay could guess how busy a shop is. The code does not store
 | Buying prices reach a helper | Removed before the letter is sealed |
 | Floods | Limits on request size, letters per request, calls per minute, letters waiting and number of shops |
 
+## The encrypted backup
+
+| Risk | Protection |
+|---|---|
+| Someone reads the backup database | Every part is locked on the phone with a key made from the recovery code (HKDF, XChaCha20-Poly1305). The code is shown once and never sent |
+| Someone guesses a code | About 128 random bits, not a password a person chose |
+| A helper takes over the shop | Only the recovery code can claim the shop for a new phone. No helper phone has it |
+| The old phone comes back | The relay accepts one main phone at a time. The old one is told that the shop moved and stops |
+| An older backup replaces newer work | The relay refuses when a newer version exists |
+| A removed helper returns through a restore | Its removal is in the backup, and the relay's own list is applied too |
+
+Details: [Cloud backup and recovery](CLOUD_BACKUP_AND_RECOVERY.md).
+
 ## Removing a phone
 
 The relay refuses the phone at once and deletes what was waiting for it. The owner's phone refuses its later entries, including any already at the relay. The person keeps their own history and is told that access was removed.
@@ -39,7 +52,9 @@ The relay refuses the phone at once and deletes what was waiting for it. The own
 - **The relay is public.** A stranger can use up its daily free allowance. Sync then waits until the next day (05:30 in India); no entry is lost. The call limits are approximate and counted per Cloudflare location.
 - **200 shops at most** on this relay. A stranger could fill these places.
 - **The 6-digit number helps only if it is really compared.** If the owner says yes without looking, a stolen invitation could let a stranger in.
-- **A stolen owner's phone** is the whole shop. Nobody can remove it from another phone.
+- **A stolen owner's phone** is the whole shop. With the recovery code the owner can move the shop to a new phone, and the relay then refuses the old one. What is already on the stolen phone can still be read there.
+- **The recovery code opens everything.** Whoever finds the paper can take the shop. If it is lost, nobody can open the backup.
+- **A phone removed while the owner had no internet**, whose removal reached neither the relay nor a backup, must be removed again after a restore.
 - **No outside review.** The design and code have been tested by automated tests only, not by an independent security expert.
 
 ## Rules for people who run it

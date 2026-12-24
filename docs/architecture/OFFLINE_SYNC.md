@@ -10,7 +10,7 @@ How two phones that worked apart end up with the same book. Seven of these situa
 |---|---|---|
 | Shop computer | The shop's Wi-Fi or the laptop's hotspot. No internet | Working in browser tests |
 | Owner's phone as server | Both phones on the same Wi-Fi or hotspot | Working in browser tests |
-| Internet relay | Internet on each phone, not at the same time. For shops where the owner's phone is the main phone ([design](../REMOTE_SYNC_ARCHITECTURE.md)) | Working in browser tests, also on Cloudflare |
+| Internet relay | Internet on each phone, not at the same time. For shops where the owner's phone is the main phone ([design](../INTERNET_SYNC_ARCHITECTURE.md)) | Working in browser tests, also on Cloudflare |
 | Bluetooth or Wi-Fi Direct | A native module | Simulated in tests only. Never compiled or run |
 
 None of these has been tried on two real phones yet.

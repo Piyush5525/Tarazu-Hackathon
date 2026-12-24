@@ -70,6 +70,25 @@ Run [ANDROID_VOICE_TESTING.md](ANDROID_VOICE_TESTING.md) on a low-end and a mid-
 
 Browser evidence only: `e2e/peer.mjs`. The phone-to-phone radio module (Bluetooth / Wi-Fi Direct) has never run: [deployment/DEVICE_TESTING_GUIDE.md](deployment/DEVICE_TESTING_GUIDE.md).
 
+## E. The public app, two phones far apart, no computer
+
+App: https://tarazu-app.tarazu-sync-relay.workers.dev. No certificate or firewall steps are needed here. Put the helper's phone on mobile data with Wi-Fi off, so the phones cannot meet locally.
+
+| # | Step | Expected | Observed | Device |
+|---|---|---|---|---|
+| E1 | Open the address in Chrome; ⋮ → **Install app**; airplane mode; open from the home screen | Opens offline | | |
+| E2 | Owner: shop and name, **Start my shop**; Maggi, 100 at ₹20; Raju owes ₹1,000 | Shop open | | |
+| E3 | Owner: **More → Phones & backup**, switch on the internet connection, **Add a helper far away**. Helper scans the code, then on another try types it | Both show the same 6-digit number | | |
+| E4 | Both in airplane mode. Owner: 10 cash, add 50, Raju pays ₹300. Helper: 20 cash, 5 on credit to Raju. Close both apps, reopen offline | Entries still there | | |
+| E5 | Helper online alone, then offline; owner online alone, then offline; helper online | Both: stock **115**, Raju **₹800** | | |
+| E6 | Helper: save a sale in airplane mode, close the app, switch data on, do not open the app. Wait 10 minutes, then look on the owner's phone | Note if and when it arrived. Chrome decides, so "not until opened" is allowed | | |
+| E7 | Owner: switch on the backup, write the code down. Wait for "Backed up". On a third phone or after clearing Chrome's data: restore with the code | Same stock, dues and helpers | | |
+| E8 | Open the old owner's phone | It says that the shop moved and saves nothing new | | |
+| E9 | Leave both phones locked for an hour | Note battery used and time to the first sync | | |
+| E10 | Publish a new version, open the app with internet | New version, all entries there | | |
+
+The same steps pass in Chrome windows: `e2e/remote.mjs` (E2–E5), `e2e/closed-app.mjs` (E6, with Chrome's wake-up simulated), `e2e/recovery.mjs` (E7–E8), `e2e/live-update.mjs` (E10).
+
 ## What to send back
 
 - This file, filled in, with the phone models and Android versions.

@@ -121,13 +121,15 @@ Unchanged from [offline sync](architecture/OFFLINE_SYNC.md). Sales, payments and
 
 ## When a phone syncs
 
-At start, when the internet returns, when the app comes into view, and after a change: a helper waits 3 seconds to collect more, the owner 10. When nothing happens the phone looks after 20 seconds, then less and less often, at most every 5 minutes. After a failure it waits longer each time, up to 10 minutes. With the app hidden it only sends what is waiting. **With the app closed nothing is sent or received.**
+At start, when the internet returns, when the app comes into view, and after a change: a helper waits 3 seconds to collect more, the owner 10. When nothing happens the phone looks after 20 seconds, then less and less often, at most every 5 minutes. After a failure it waits longer each time, up to 10 minutes. With the app hidden it only sends what is waiting.
+
+**With the app closed:** if something is waiting, the app asks Chrome to wake it when there is internet. Chrome then runs the same round without a screen ([`background.ts`](../shared/core/sync/background.ts)). Chrome decides if and when; a phone in battery saving may wait until the app is opened. So the promise is only this: it is saved, and it is sent at the latest when the app is next open with internet. iPhones and Firefox do not offer this at all.
 
 ## Limits
 
-- The app must be opened once from a secure web address on each phone before it works offline. A phone far from the shop computer needs that address on the internet; Tarazu does not have one yet.
-- The relay is **not a backup**. Letters are emptied once collected. The owner's phone holds the only full book, so save backup files.
-- If the owner's phone is lost, no helper takes over by itself. Restore the owner's backup.
+- The app must be opened once with internet on each phone before it works offline: [the public app](PUBLIC_DEPLOYMENT_GUIDE.md).
+- Letters are **not a backup**. They are emptied once collected. The owner's phone holds the only full book, so switch on the [encrypted backup](CLOUD_BACKUP_AND_RECOVERY.md).
+- If the owner's phone is lost, no helper takes over by itself. The owner restores the backup on a new phone with the recovery code.
 - A helper's entries count for the shop only after the owner opens the app with internet.
 
 ## Code
@@ -138,7 +140,8 @@ At start, when the internet returns, when the app comes into view, and after a c
 | [`letters.ts`](../shared/core/sync/letters.ts) | Sealing, signing, invitations |
 | [`relay-api.ts`](../shared/core/sync/relay-api.ts) | Contract and limits, shared by phone and relay |
 | [`client.ts`](../shared/core/ledger/client.ts) | When to sync |
+| [`background.ts`](../shared/core/sync/background.ts) | Sending while the app is closed |
 | [`RemoteConnect.tsx`](../frontend/src/components/retail/RemoteConnect.tsx) | The panel in Phones & backup |
 | [`cloud/relay`](../cloud/relay/README.md) | The Worker |
 
-See also: [security](REMOTE_SYNC_SECURITY.md) · [setup](CLOUDFLARE_SETUP.md) · [cost](REMOTE_SYNC_COST_ESTIMATE.md) · [tests](HYBRID_SYNC_TEST_RESULTS.md)
+See also: [security](REMOTE_SYNC_SECURITY.md) · [setup](CLOUDFLARE_SETUP.md) · [cost](SCALABILITY_AND_COST_REPORT.md) · [tests](HYBRID_SYNC_TEST_RESULTS.md)

@@ -7,7 +7,9 @@
 <h3>One kirana shop. Two phones. One true book.</h3>
 
 The owner and the helper both sell, add stock, give udhaar and take payments with no internet.<br>
-When their phones meet again on the shop's Wi-Fi, both show the same figures.
+When their phones can connect again, on the shop's Wi-Fi or over the internet, both show the same figures.
+
+**[Open the app](https://tarazu-app.tarazu-sync-relay.workers.dev)** in Chrome, choose **Install app**, and start a shop. No computer or account needed. Please use a made-up shop: it is a prototype.
 
 <sub>Built for Hack the Heights 2026, problem statement 3: The App That Works Without Internet</sub>
 
@@ -54,7 +56,7 @@ All screens and recordings for web, Mac, iPhone and Android sizes: [docs/preview
 <td width="25%" align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-barcode-still.webp"><img src="docs/showcase/assets/animations/icon-barcode.webp" width="110" alt=""></picture><br><b>Barcodes</b><br>Read on the phone. Names suggested from 22,008 Indian products.</td>
 <td width="25%" align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-reports-still.webp"><img src="docs/showcase/assets/animations/icon-reports.webp" width="110" alt=""></picture><br><b>Reports</b><br>Sales, what to order, what may expire, and profit for the owner.</td>
 <td width="25%" align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-shield-still.webp"><img src="docs/showcase/assets/animations/icon-shield.webp" width="110" alt=""></picture><br><b>Two people</b><br>A helper never receives cost prices. The owner can remove a phone.</td>
-<td width="25%" align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-phone-still.webp"><img src="docs/showcase/assets/animations/icon-phone.webp" width="110" alt=""></picture><br><b>No computer needed</b><br>The owner's phone can do the shop computer's job on the same Wi-Fi.</td>
+<td width="25%" align="center" valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/icon-phone-still.webp"><img src="docs/showcase/assets/animations/icon-phone.webp" width="110" alt=""></picture><br><b>No computer needed</b><br>The owner's phone can hold the shop's book. A helper can be in another town.</td>
 </tr>
 </table>
 
@@ -152,9 +154,13 @@ The two phones never need to be online together, and no shop computer is needed.
 
 - An entry says "sent, waiting for the owner's phone" until that phone has really accepted it.
 - If the post box is down, both phones keep selling and send later.
-- Nothing syncs while the app is closed. It is not a backup.
+- If the app is closed, Chrome may send what is waiting. If it does not, it goes when the app is opened.
 
-Tested with Chrome windows and made-up shops on a real Cloudflare relay, not yet on real phones. [How it works](docs/REMOTE_SYNC_ARCHITECTURE.md) · [Security](docs/REMOTE_SYNC_SECURITY.md) · [Results](docs/HYBRID_SYNC_TEST_RESULTS.md) · [Cost](docs/REMOTE_SYNC_COST_ESTIMATE.md)
+Tested with Chrome windows and made-up shops on a real Cloudflare relay, not yet on real phones. [How it works](docs/INTERNET_SYNC_ARCHITECTURE.md) · [Security](docs/REMOTE_SYNC_SECURITY.md) · [Results](docs/HYBRID_SYNC_TEST_RESULTS.md) · [Cost](docs/SCALABILITY_AND_COST_REPORT.md)
+
+### If the owner's phone is lost
+
+The owner can switch on a locked backup. The phone locks it before it leaves, with a code that is written on paper. On a new phone, the code brings back the stock, dues, history and helpers, and the old phone can no longer act as the owner's. **If the code is lost too, nobody can open the backup.** [How it works](docs/CLOUD_BACKUP_AND_RECOVERY.md)
 
 ## Six floors, one app
 
@@ -164,7 +170,7 @@ Tested with Chrome windows and made-up shops on a real Cloudflare relay, not yet
 
 </div>
 
-Gold dots are entries going down to be saved and synced. Green dots are figures coming back up. There is no cloud in this picture.
+Gold dots are entries going down to be saved and synced. Green dots are figures coming back up. There is no cloud in this picture: the internet connection and the backup are optional.
 
 <details>
 <summary>The same parts as a diagram</summary>
@@ -313,7 +319,7 @@ Details: [ML architecture](docs/architecture/ML_ARCHITECTURE.md) and the [voice 
 
 No test failed. 21 were skipped because they need files that are not in Git ([list](docs/FINAL_APPLICATION_AUDIT.md)). Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size. One strict speech test, on raw audio, matches 6 of 8 sentences and stays failing on purpose.
 
-The internet connection between phones was added after that, with 62 more unit tests and its own browser script: [results](docs/HYBRID_SYNC_TEST_RESULTS.md).
+The internet connection, the public app and the locked backup came after that picture. The newest full run is in [FINAL_REGRESSION_RESULTS.md](docs/FINAL_REGRESSION_RESULTS.md), and what is ready or open in [FINAL_MVP_STATUS.md](docs/FINAL_MVP_STATUS.md).
 
 **Try the judge scenario.** Start with 100 Maggi at ₹10, and Ramesh owes ₹1,000. Offline, the owner sells 10 on credit, and the helper sells 20 for cash and collects ₹300. After reconnecting, both phones show 70 packets, ₹800 due, ₹300 in sales and ₹500 in cash. [Script](docs/judge-script.md).
 
@@ -329,6 +335,10 @@ The internet connection between phones was added after that, with 62 more unit t
 | `npm run test:e2e` | Judge scenario, Hindi journey, install, scan, report, import, workflows |
 | `npm run test:e2e:finance-sync` | Money and sync on two phones, checked against the test's own arithmetic |
 | `npm run test:e2e:remote` | Two and three phones that meet only through the internet relay. Needs `npm ci --prefix cloud/relay` |
+| `npm run test:e2e:recovery` | A lost phone brought back with the recovery code, through the real screens |
+| `npm run test:e2e:closed-app` | Entries sent while the app is closed. Chrome's wake-up is simulated |
+| `npm run test:e2e:large` | 20,000 entries on a processor slowed 4 times |
+| `npm run bench:relay`, `npm run cost` | Relay load on this computer, and what it would cost |
 | `npm run test:e2e:refund-ways` | A UPI sale refunded in cash and the reverse, on every screen that shows money |
 | `npm run test:e2e:customer-edit` | Editing a customer on two phones |
 | `npm run test:e2e:tara` | Preview, Yes, No, refusals, no network call |
@@ -341,6 +351,10 @@ The internet connection between phones was added after that, with 62 more unit t
 </details>
 
 ## Getting started
+
+**On a phone:** open the [public app](https://tarazu-app.tarazu-sync-relay.workers.dev) and install it. [Guide](docs/PUBLIC_DEPLOYMENT_GUIDE.md)
+
+**On your own computer:**
 
 You need [Node.js 24](https://nodejs.org), Git and Google Chrome. The build needs internet once.
 
@@ -375,13 +389,13 @@ Full steps: [Windows setup](docs/setup-windows.md) · [Developer setup](docs/dev
 | Backend | Node.js 24, Next.js route handlers | HTTPS server on the shop's Wi-Fi |
 | Database | SQLite, built into Node.js | The shop's shared copy |
 | Sync | Push and pull over HTTPS, or WebRTC | Exchange entries between phones |
-| Internet post box | Cloudflare Worker and D1, optional | Sealed letters between phones that are far apart |
+| Internet post box and backup | Cloudflare Worker and D1, optional | Sealed letters between far-apart phones, and locked backups |
 | Security | scrypt passwords, hashed tokens, private certificate, zod checks | Login and safe input |
 | Forecasting | Tree models in JavaScript, Web Worker | Estimates on the phone |
 | Speech | ONNX Runtime Web 1.31.1, IndicConformer INT8 | Hindi and Bengali, experimental |
 | Barcodes | The browser's own reader, or ZXing in WebAssembly | EAN, UPC, Code 128, Code 39, ITF |
 | Testing | Vitest, fast-check, Playwright with real Chrome | Unit, property and browser tests |
-| Deployment | One Windows laptop, or Docker with Caddy | Run the shop computer |
+| Deployment | Cloudflare static files, or one Windows laptop, or Docker with Caddy | Public app, or the shop computer |
 
 </details>
 
@@ -395,7 +409,8 @@ shared/         TypeScript used by both sides
   core/ledger     entries, the book, conflicts, sync
   core/shop       billing commands, barcodes, batches, returns
   ai/tara         Tara's rules        ai/speech   offline speech
-cloud/relay/    the optional internet post box (Cloudflare Worker)
+cloud/app/      builds and publishes the public app
+cloud/relay/    the optional internet post box and backup (Cloudflare Worker)
 Tarazu_ML/      System A code, and research for Systems A, B and C
 tools/asr/      speech model evaluation. Models are not in Git
 tests/  e2e/    unit tests, and browser tests in real Chrome
@@ -407,13 +422,14 @@ docs/           guides, reports, previews and the 3D showcase
 ## What is not done yet
 
 - **No physical phone test.** Nothing has been run on a real Android phone, including the camera, voice and the certificate steps. [Checklist](docs/PHYSICAL_DEVICE_CHECKLIST.md).
-- **Backup after a wipe.** If a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back.
+- **Backup after a wipe, with a shop computer.** If a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back. A shop whose book is on the owner's phone does not have this limit: use the recovery code.
 - **Rights reach a phone when it syncs.** If the owner switches a right off while the helper is offline, that phone learns it at the next sync. Anything saved before then is refused by the shop computer.
 - **Voice licences** have not been reviewed by a person, so voice is not ready for real shops.
 - **Bengali** cannot save entries by typing or voice.
 - **Entries are signed only over the internet connection.** With the shop computer, the server supports signatures but the app does not register a key.
-- **No public address for the app.** Each phone must open it once from the shop computer, or from a server you set up.
-- **The internet connection** works for shops where the owner's phone is the main phone, not with a shop computer.
+- **The public app is a prototype on a free plan.** About 23 ordinary shops can use it at once, and 40 can keep a backup ([figures](docs/SCALABILITY_AND_COST_REPORT.md)). No outside expert has reviewed its security.
+- **Sending while the app is closed** is up to Chrome. An entry goes at the latest when the app is opened with internet.
+- **The internet connection and the backup** work for shops where the owner's phone is the main phone, not with a shop computer.
 - **Bluetooth sync** is only simulated in tests.
 - **Cash totals** cover customers only: sales, old dues and returns. Money paid to suppliers or spent is not taken out.
 - **UPI** is the shopkeeper's word. There is no bank check, by design.
@@ -423,7 +439,7 @@ docs/           guides, reports, previews and the 3D showcase
 
 1. Run the phone checklist on two real Android phones.
 2. Review the voice model licences.
-3. Bring back unsynced entries after a phone is wiped.
+3. Have the security of the internet parts reviewed by an outside expert.
 4. Turn on signed entries with the shop computer too.
 5. Try Tarazu with a real shopkeeper and measure forecasts against real sales.
 6. Allow Bengali to save, after a native speaker has checked it.

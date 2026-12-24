@@ -21,9 +21,10 @@ A browser window opens. Sign in and allow access. **Never paste an API token int
 
 ```powershell
 npm run db:create
+npx wrangler d1 create tarazu-backup
 ```
 
-Copy the `database_id` it prints into `wrangler.jsonc`. It is a name, not a secret.
+The first database holds letters, the second locked backups. Copy each `database_id` into its place in `wrangler.jsonc`. They are names, not secrets.
 
 ```powershell
 npm run db:migrate
@@ -65,7 +66,7 @@ Going back is safe for the shops: phones send again what the relay no longer has
 
 ## Stop it
 
-An owner can switch the internet connection off, and the relay forgets that shop. To remove the relay for everybody, delete the Worker and the database `tarazu-sync-relay` in the Cloudflare dashboard. The phones keep all entries and go on working.
+An owner can switch the internet connection off, and the relay forgets that shop. To remove the relay for everybody, delete the Worker and its databases `tarazu-sync-relay` and `tarazu-backup` in the Cloudflare dashboard. The phones keep all entries and go on working, but **every shop's internet backup is gone for good**.
 
 ## Try it on your own computer first
 
@@ -79,8 +80,8 @@ This starts the relay on `http://127.0.0.1:8799` with a local database and needs
 
 **Nobody has done this yet.** Use a made-up shop.
 
-1. Open the app on both phones from a secure address and install it. Without a public address, do this at the shop computer first ([steps](setup-windows.md)).
-2. Owner's phone: choose **No computer: use this phone as the main phone**. Add Maggi, 100 at ₹20, and Raju, who owes ₹1,000.
+1. Open the [public app](PUBLIC_DEPLOYMENT_GUIDE.md) on both phones and install it.
+2. Owner's phone: write the shop's name and yours, press **Start my shop**. Add Maggi, 100 at ₹20, and Raju, who owes ₹1,000.
 3. Owner's phone: **More**, **Phones & backup**, switch on the internet connection, **Add a helper far away**.
 4. Turn **Wi-Fi off** on the helper's phone and use mobile data, so the phones cannot meet locally. Scan the code, or type it.
 5. Compare the 6-digit number on both phones. Then say yes.

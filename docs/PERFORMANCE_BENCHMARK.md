@@ -14,3 +14,21 @@ Desktop figures: AMD Ryzen 7 7435HS, Node 24, invented shops. **A phone will be 
 **Fixed:** with many oversold items, the ledger looked through every conflict once per item. For 5,000 oversold items, saving a sale went from 273 to 139 ms and building the book from 449 to 228 ms. The balance list read every entry once per customer; it now reads them once.
 
 **Still slow:** a payment rebuilds the whole book, and the first Tara command in a 20,000-item shop takes about 0.9 seconds.
+
+## A big shop on the screen
+
+20,000 entries, 3,000 items and 2,000 customers, in Chrome with the processor slowed 4 times to stand in for a cheap phone. **This is a simulation, not a phone.** Run with `npm run test:e2e:large`. Seconds, measured once each.
+
+| Until it can be used | Before | Now |
+| --- | --- | --- |
+| Items | 25.8, while other work ran on the laptop | 3.5 |
+| Customers | 20.6, while other work ran on the laptop | 2.4 |
+| Reports | 14.3 | 4.8 |
+| Home | | 2.8 |
+| History | | 2.9 |
+| Find an item | | 0.25 |
+| Save a sale | | 1.2 |
+
+Memory was 156 MB.
+
+**What changed:** long lists draw 60 rows at a time. The page of advice read the whole book once per customer; it now reads it once (1,924 to 28 ms at 20,000 entries on this laptop, with the same answers on 29 random shops).

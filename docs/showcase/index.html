@@ -60,7 +60,7 @@
   <div class="story">
     <div class="scene" id="shop3d"><div class="still list"><p>The 3D model is not available in this browser. The steps beside it tell the same story.</p></div></div>
     <div class="stops">
-      <div class="stop on"><h2>Where everything runs</h2><p>Two phones and one shop computer on the shop's own Wi-Fi. No cloud is involved.</p></div>
+      <div class="stop on"><h2>Where everything runs</h2><p>Two phones and one shop computer on the shop's own Wi-Fi. No cloud is involved. A shop without a computer can use the owner's phone instead.</p></div>
       <div class="stop"><h3>A sale finishes on the phone</h3><p>Each entry goes into the ledger in local storage. Stock is worked out from those entries, so the counter never waits for a network.</p></div>
       <div class="stop"><h3>So does the thinking</h3><p>Forecasts, Tara and the barcode reader run on the same phone. Every save still needs a person's Yes.</p></div>
       <div class="stop"><h3>The shop computer passes entries on</h3><p>It checks who wrote an entry, stores it once and hands it to the other phone. It can be switched off while both phones keep selling.</p></div>
@@ -112,7 +112,7 @@
   <h2>When the network goes away</h2>
   <p class="lead">Seven situations, replayed from the real sync code with a made-up shop. The start is always the same: 100 Maggi in stock at ₹10, and Ramesh owes ₹1,000.</p>
   <div class="sim" id="syncsim"><div class="choices" role="group" aria-label="Situation"></div><div class="stage"></div><div class="say" role="status"></div><div class="controls"></div></div>
-  <div class="limits"><h3>What it cannot do yet</h3><p>If a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back. The new login is a new phone, and a phone does not send another phone's entries. This was measured in the project's own tests and needs a change to the sync rules.</p><p>All of this was tested with Chrome windows standing in for phones. It has not been run on two real Android phones.</p></div>
+  <div class="limits"><h3>Phones in different towns</h3><p>Added after these replays were recorded: when the owner switches it on, entries travel over the internet in locked letters that only the shop's own phones can open, and a locked backup brings the shop back on a new phone. <a href="https://tarazu-app.tarazu-sync-relay.workers.dev">Open the app</a> or <a href="https://github.com/Piyush5525/Tarazu-Hackathon/blob/main/docs/INTERNET_SYNC_ARCHITECTURE.md">read how it works</a>.</p><h3>What it cannot do yet</h3><p>With a shop computer: if a phone is wiped before it ever synced, restoring its backup after a new login does not bring those entries back. The new login is a new phone, and a phone does not send another phone's entries. This was measured in the project's own tests and needs a change to the sync rules.</p><p>All of this was tested with Chrome windows standing in for phones. It has not been run on two real Android phones.</p></div>
 </section>
 
 <section id="tara">
