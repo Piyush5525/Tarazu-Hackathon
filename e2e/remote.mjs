@@ -2,24 +2,26 @@
 // Local ways are cut: phone-to-phone links are removed from the browser and every /api call is blocked, so what arrives came through the relay.
 // "Closing the app" closes the page; opening it offline needs the installed app files. Run: npm run build && node e2e/remote.mjs  (PART=money or PART=ui for one half; give each its own E2E_PORT and E2E_RELAY_PORT to run them side by side)
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawn, spawnSync } from "node:child_process";
-import { BASE, btn, expectEq, keys, launch, sleep, startServer, waitText } from "./lib.mjs";
+import { APP_URL, BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText } from "./lib.mjs";
 
-const RP = Number(process.env.E2E_RELAY_PORT || 8798), RELAY = process.env.RELAY_URL || `http://127.0.0.1:${RP}`, dir = path.resolve("cloud/relay"), wr = path.join(dir, "node_modules/wrangler/bin/wrangler.js"); let relayProc = null;
+const RP = Number(process.env.E2E_RELAY_PORT || 8798), REAL = process.env.RELAY_URL || `http://127.0.0.1:${RP}`,
+  /** The public app talks only to encrypted addresses. A local relay has none, so the browser is given a made-up one that leads to it. */ RELAY = APP_URL && !process.env.RELAY_URL ? "https://relay.test" : REAL, dir = path.resolve("cloud/relay"), wr = path.join(dir, "node_modules/wrangler/bin/wrangler.js"); let relayProc = null;
 if (!process.env.RELAY_URL) {
   if (!fs.existsSync(wr)) { console.error("Install the relay's tools first:  npm ci --prefix cloud/relay"); process.exit(1); }
   const keep = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-relay-")), env = { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" };
   spawnSync(process.execPath, [wr, "d1", "migrations", "apply", "tarazu-sync-relay", "--local", "--persist-to", keep], { cwd: dir, env });
   relayProc = spawn(process.execPath, [wr, "dev", "--local", "--port", String(RP), "--persist-to", keep, "--show-interactive-dev-session=false"], { cwd: dir, env, stdio: "ignore" });
 }
-for (let i = 0; ; i++) { try { if ((await fetch(RELAY + "/health")).ok) break; } catch { /* starting */ } if (i > 60) throw new Error("relay did not start"); await sleep(500); }
+for (let i = 0; ; i++) { try { if ((await fetch(REAL + "/health")).ok) break; } catch { /* starting */ } if (i > 60) throw new Error("relay did not start"); await sleep(500); }
 
 const server = await startServer(), browser = await launch(), t0 = Date.now(), log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`); let failed = false, api = 0, crashes = 0; const wire = [], PART = process.env.PART /* "money" or "ui" runs half; empty runs everything */, shots = process.env.SHOTS;
 async function device(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: "en-IN" });
   await ctx.addInitScript(() => { try { localStorage.setItem("tarazu-lang", "en"); } catch { /* */ } delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; });
   await ctx.route((u) => u.pathname.startsWith("/api/"), (r) => { api++; return r.abort(); });
+  const toRelay = async () => { if (RELAY !== REAL) await ctx.route((u) => u.href.startsWith(RELAY), async (r) => { if (D.off) return r.abort(); try { const q = r.request(), h = await fetch(REAL + q.url().slice(RELAY.length), { method: q.method(), headers: q.headers(), body: q.postData() ?? undefined }); await r.fulfill({ status: h.status, headers: Object.fromEntries(h.headers), body: await h.text() }); } catch { await r.abort().catch(() => {}); } }); }; await toRelay();
   ctx.on("request", (r) => { if (r.url().startsWith(RELAY)) wire.push(r.postData() ?? ""); });
-  const D = { name, ctx, page: null, off: false, async open(p = "/counter") { D.page = await ctx.newPage(); D.page.on("pageerror", (e) => { crashes++; console.log(`[${name}]`, e.message); }); await D.page.goto(BASE + p); await sleep(700); }, async close() { await D.page.close(); }, async net(on) { D.off = !on; await ctx.setOffline(!on); } };
+  const D = { name, ctx, page: null, off: false, toRelay, async open(p = "/counter") { D.page = await ctx.newPage(); D.page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|integrity|Hydration|Minified React/i.test(m.text())) { crashes++; console.log(`[${name}]`, m.text().slice(0, 300)); } }); D.page.on("pageerror", (e) => { crashes++; console.log(`[${name}]`, e.message); }); await D.page.goto(BASE + p); await sleep(700); }, async close() { await D.page.close(); }, async net(on) { D.off = !on; await ctx.setOffline(!on); } };
   return D;
 }
 const go = async (D, u) => { await D.page.goto(BASE + u); await sleep(500); };
@@ -44,9 +46,9 @@ async function pair(O, name, typed) {
   await O.page.getByTestId("join-request").waitFor({ timeout: 30000 }); expectEq(`${name}: the same number on both phones`, await O.page.getByTestId("owner-check").innerText(), a); await shot(O, "owner-join-request");
   await btn(O.page, /Yes, allow/).click(); await H.page.waitForURL("**/counter", { timeout: 40000 }); await ready(H); log(`${name} joined over the internet (${typed ? "typed" : "scanned"} code)`); return { H, code };
 }
-const onlyDefaultRelay = RELAY.startsWith("https"); // a typed code has no address in it, so it needs the relay the app is built with
+const onlyDefaultRelay = REAL.startsWith("https"); // a typed code has no address in it, so it needs the relay the app is built with
 try {
-  const O = await device("owner"); await O.open("/"); await O.page.locator("#lg-shop").fill("Fictional Kirana"); await O.page.locator("#lg-name").fill("Meena"); await btn(O.page, /Name this phone/).click(); await O.page.locator("#lg-dev").fill("Owner phone"); await O.page.getByTestId("start-local").click(); await O.page.waitForURL("**/counter"); await ready(O);
+  const O = await device("owner"); await O.open("/"); await startAlone(O.page); await ready(O);
   await go(O, "/stock"); await btn(O.page, /^Item/).click(); await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("20"); await O.page.getByLabel(/buying cost/).fill("12"); await O.page.getByLabel(/How many do you have now/).fill("100"); await btn(O.page, /Save item/).click(); await waitText(O.page, /100 packet/);
   await go(O, "/customers"); await btn(O.page, /^New/).click(); await O.page.getByLabel("Name", { exact: true }).fill("Raju"); await O.page.getByLabel(/Old balance/).fill("1000"); await btn(O.page, /Save customer/).click(); await waitText(O.page, /Raju/);
   await sleep(800); expectEq("nothing goes to the relay before the owner switches it on", wire.length, 0);
@@ -83,7 +85,7 @@ try {
   const seen = await H.page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("tarazu-retail-v1"); q.onsuccess = () => { const a = q.result.transaction("events").objectStore("events").getAll(); a.onsuccess = () => ok(JSON.stringify(a.result)); }; })); expectEq("no buying price on the helper's phone", /costPaise/.test(seen), false);
   const all = wire.join("\n"); expectEq("nothing readable was sent to the relay", ["Maggi", "Raju", "Sunil", "Fictional", "Meena", "SALE"].filter((w) => all.includes(w)).join(), ""); log(`${wire.length} requests to the relay in the whole run`);
   // ---- the relay is gone: the shop goes on ----
-  for (const D of [O, H]) await D.ctx.route((u) => u.href.startsWith(RELAY), (r) => r.abort()); await sale(H, "1", /^Cash$/); expectEq("relay gone: selling goes on", await stockOf(H), 111); await sync(H); if (!/Waiting for internet/.test(await line(H))) throw new Error(await line(H)); for (const D of [O, H]) await D.ctx.unrouteAll({ behavior: "ignoreErrors" }); for (const D of [O, H]) await D.ctx.route((u) => u.pathname.startsWith("/api/"), (r) => { api++; return r.abort(); }); await sync(H); await sync(O); await sync(H); expectEq("relay back: it catches up", await stockOf(O), 111);
+  for (const D of [O, H]) await D.ctx.route((u) => u.href.startsWith(RELAY), (r) => r.abort()); await sale(H, "1", /^Cash$/); expectEq("relay gone: selling goes on", await stockOf(H), 111); await sync(H); if (!/Waiting for internet/.test(await line(H))) throw new Error(await line(H)); for (const D of [O, H]) await D.ctx.unrouteAll({ behavior: "ignoreErrors" }); for (const D of [O, H]) await D.ctx.route((u) => u.pathname.startsWith("/api/"), (r) => { api++; return r.abort(); }); for (const D of [O, H]) await D.toRelay(); await sync(H); await sync(O); await sync(H); expectEq("relay back: it catches up", await stockOf(O), 111);
   }
   // ---- three languages, small and large ----
   if (PART !== "money")
@@ -91,6 +93,6 @@ try {
   if (PART !== "money") console.log("  ok  the panel fits at 320, 390 and 1366 px in three languages, every target at least 48 px");
   // ---- switch it off: the relay forgets the shop ----
   await go(O, "/devices"); await O.page.setViewportSize({ width: 390, height: 800 }); await O.page.locator("summary", { hasText: "Details for support" }).click(); await O.page.getByTestId("remote-off").click(); await btn(O.page, /Yes, switch off/).click(); await O.page.getByTestId("remote-on").waitFor({ timeout: 20000 }); log("switched off");
-  expectEq("no page errors", crashes, 0); console.log(`  local calls blocked: ${api}`); console.log("\nFAR-APART PHONES PASSED (" + (process.env.RELAY_URL ? "deployed relay" : "local relay") + ")");
+  expectEq("no page errors", crashes, 0); console.log(`  local calls blocked: ${api}`); console.log("\nFAR-APART PHONES PASSED (" + (process.env.RELAY_URL ? "deployed relay" : "local relay") + (APP_URL ? ", public app " + APP_URL : "") + ")");
 } catch (e) { failed = true; console.error("\nFAR-APART PHONES FAILED:", e); if (shots) for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${shots}/fail-${Math.random().toString(36).slice(2, 6)}.png` }).catch(() => {}); }
 finally { await browser.close(); server.stop(); if (relayProc) { if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(relayProc.pid), "/t", "/f"]); else relayProc.kill(); } process.exit(failed ? 1 : 0); }

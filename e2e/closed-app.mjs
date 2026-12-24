@@ -1,0 +1,31 @@
+// THE APP IS CLOSED: installable, opens without internet after being closed, and a helper's sale made offline is sent by the service worker
+// when the internet is back although no page is open. Chrome's own "sync" event is given by DevTools here: when a real phone fires it is up to Chrome.
+// Run: npm run build && node e2e/closed-app.mjs   (APP_URL and RELAY_URL test the public app and the deployed relay)
+import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText } from "./lib.mjs";
+import { farPhone, RELAY, startRelay } from "./far.mjs";
+const relay = await startRelay(), server = await startServer(), browser = await launch(), all = []; let failed = false;
+const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; }, go = async (D, u) => { await D.page.goto(BASE + u); await sleep(500); };
+const sheet = (D) => D.page.locator('[role="dialog"]').last(), idle = (D) => D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 25000 });
+const sync = async (D) => { await go(D, "/devices"); await D.page.getByTestId("remote-sync").waitFor(); await idle(D); await D.page.getByTestId("remote-sync").click(); await sleep(300); await idle(D); await sleep(300); };
+const stockOf = async (D) => { await go(D, "/stock"); await waitText(D.page, /Maggi/); return Number(/(-?\d+) packet/.exec(await D.page.locator("button", { hasText: "Maggi" }).first().innerText())?.[1]); };
+const saved = (D) => D.page.waitForFunction(async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 100; }, null, { timeout: 60000 });
+try {
+  const O = await phone("owner"); await O.open("/"); await startAlone(O.page); await saved(O);
+  const cdp = await O.ctx.newCDPSession(O.page), { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors"); expectEq("Chrome would install it", installabilityErrors.filter((e) => e.errorId !== "in-incognito").length, 0);
+  await go(O, "/stock"); await btn(O.page, /^Item/).click(); await O.page.getByLabel("Item name").fill("Maggi"); await O.page.getByLabel(/Selling price/).fill("20"); await O.page.getByLabel(/buying cost/).fill("12"); await O.page.getByLabel(/How many do you have now/).fill("100"); await btn(O.page, /Save item/).click(); await waitText(O.page, /100 packet/);
+  await go(O, "/devices"); await O.page.getByTestId("remote-on").click(); await O.page.locator("details summary", { hasText: "another address" }).click(); await O.page.getByTestId("remote-url").fill(RELAY); await btn(O.page, /Yes, switch on/).click(); await O.page.getByTestId("remote-add").waitFor({ timeout: 30000 });
+  await O.page.getByTestId("remote-add").click(); await O.page.getByTestId("remote-invite").click(); await O.page.getByTestId("code-invite").waitFor({ timeout: 20000 }); const inv = await O.page.getByTestId("code-invite").inputValue();
+  const H = await phone("Sunil"); await H.ctx.grantPermissions(["background-sync"]).catch(() => {}); await H.open("/"); await btn(H.page, /Connect to the owner's phone/).click(); await H.page.getByLabel("Your name").fill("Sunil"); await H.page.getByLabel("Name of this phone").fill("Sunil phone"); await H.page.getByTestId("join-peer").click(); await H.page.getByTestId("input-offer").fill(inv); await H.page.getByTestId("use-offer").click();
+  await O.page.getByTestId("join-request").waitFor({ timeout: 40000 }); await btn(O.page, /Yes, allow/).click(); await H.page.waitForURL("**/counter", { timeout: 40000 }); await sync(O); await sync(H); await saved(H);
+  // offline, closed, opened again, a sale, closed again
+  await H.net(false); await H.close(); await H.open("/counter"); await btn(H.page, /^Sale/).click(); await btn(H.page, /Add item/).click(); await sheet(H).getByRole("button", { name: /Maggi/ }).first().click(); await keys(H.page, "7"); await btn(H.page, /^Add$/).click(); await btn(H.page, /Next: payment/).click(); await btn(H.page, /^Cash$/).click(); await btn(H.page, /Next: check/).click(); await btn(H.page, /Yes, save/).click(); await waitText(H.page, /Saved on this phone/); console.log("  ok  opened and sold without internet, after being closed");
+  const blank = await H.ctx.newPage(); await blank.goto("about:blank"); await H.close(); await H.net(true); const sw = await H.ctx.newCDPSession(blank), regs = new Map(); sw.on("ServiceWorker.workerRegistrationUpdated", (e) => e.registrations.forEach((r) => regs.set(r.scopeURL, r))); await sw.send("ServiceWorker.enable"); await sleep(500);
+  const reg = [...regs.values()].find((r) => r.scopeURL.startsWith(BASE)); if (!reg) throw new Error("no service worker registration");
+  await sleep(1500); await sync(O); const before = await stockOf(O); // Chrome may already have fired the event it was asked for
+  await sw.send("ServiceWorker.dispatchSyncEvent", { origin: new URL(BASE).origin, registrationId: reg.registrationId, tag: "tarazu-send", lastChance: false }); await sleep(3000);
+  expectEq("no page of the helper's app is open", H.ctx.pages().filter((p) => p.url().startsWith(BASE)).length, 0); await sync(O); console.log(`  (the owner had ${before} before the event)`); expectEq("the owner has the sale although the helper's app is closed", await stockOf(O), 93);
+  await H.open("/devices"); await sync(H); expectEq("nothing of the helper waits", Number(await H.page.locator('[data-remote="unsent"] b').innerText()), 0); expectEq("it counted once", await stockOf(H), 93);
+  await go(O, "/devices"); await O.page.locator("details summary", { hasText: "Details for support" }).click(); await O.page.getByTestId("remote-off").click(); await btn(O.page, /Yes, switch off/).click(); await O.page.getByTestId("remote-on").waitFor({ timeout: 20000 });
+  expectEq("page errors", all.reduce((n, D) => n + D.errors, 0), 0); console.log("\nCLOSED APP PASSED");
+} catch (e) { failed = true; console.log("\nCLOSED APP FAILED:", e); for (const D of all) try { console.log(D.name, D.page.url(), (await D.page.locator("body").innerText()).slice(0, 500).replace(/\n+/g, " | ")); } catch { /* closed */ } }
+await browser.close(); server.stop(); relay.stop(); process.exit(failed ? 1 : 0);

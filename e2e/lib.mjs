@@ -2,8 +2,9 @@ import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 
-export const PORT = Number(process.env.E2E_PORT || 3555), BASE = `http://localhost:${PORT}`;
+export const PORT = Number(process.env.E2E_PORT || 3555), /** APP_URL: test the public app (cloud/app) at this address instead of starting a shop computer */ APP_URL = process.env.APP_URL?.replace(/\/$/, "") || "", BASE = APP_URL || `http://localhost:${PORT}`;
 export async function startServer(extraEnv = {}) {
+  if (APP_URL) return { dir: "", proc: null, async restart() {}, stop() {} };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-e2e-"));
   const env = { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", TARAZU_DATA_DIR: dir, TARAZU_HTTP: "1", NODE_ENV: "production", ...extraEnv };
   const start = () => new Promise((res, rej) => {
@@ -21,6 +22,12 @@ export async function phone(browser, name) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log(`[${name}] pageerror`, e.message));
   return { ctx, page, name };
+}
+/** Start a shop with no computer, on the shop computer's copy of the app or on the public one. */
+export async function startAlone(page, { shop = "Fictional Kirana", name = "Meena", device = "Owner phone" } = {}) {
+  await page.locator("#lg-shop").fill(shop); await page.locator("#lg-name").fill(name);
+  if (APP_URL) await page.locator("button.lg-submit").click(); else { await page.getByRole("button", { name: /Name this phone/ }).click(); await page.locator("#lg-dev").fill(device); await page.getByTestId("start-local").click(); }
+  await page.waitForURL("**/counter", { timeout: 30000 });
 }
 export const launch = (args = []) => chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args });
 export const btn = (page, re) => page.getByRole("button", { name: re }).first();

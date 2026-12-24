@@ -1,8 +1,9 @@
 // UI sweep: every route + every counter flow, en/hi/bn, 390px (or each width in AUDIT_WIDTHS, e.g. "320,360,390,412,768,1366,1920"). Reports overflow, tiny targets, clipped text, glitch strings, console errors, untranslated text.
+// AUDIT_PHONE=1: the screens of a shop without a computer instead (start, connect, bring the shop back, internet connection, recovery code, backup).
 import fs from "node:fs";
-import { btn, launch, phone, sleep, startServer, BASE, signup, login } from "./lib.mjs";
+import { btn, launch, phone, sleep, startAlone, startServer, BASE, signup, login } from "./lib.mjs"; import { RELAY, startRelay } from "./far.mjs";
 const OUT = process.env.AUDIT_OUT || "docs/screenshots/audit"; fs.mkdirSync(OUT, { recursive: true });
-const server = await startServer(), browser = await launch();
+const PHONE = !!process.env.AUDIT_PHONE, relay = PHONE ? await startRelay() : null, server = await startServer(), browser = await launch();
 const issues = []; const note = (k, m) => { if (!issues.some((i) => i.k === k && i.m === m)) issues.push({ k, m }); };
 let ctxName = "";
 try {
@@ -14,6 +15,7 @@ try {
   page.on("response", (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) note("http" + r.status(), `${ctxName}: ${r.url().slice(0, 100)}`); });
   // seed
   ctxName = "setup";
+  if (!PHONE) {
   await signup(page, { shop: "Test Kirana", name: "Meena" });
   await page.goto(BASE + "/stock"); await btn(page, /^Item/).click();
   await page.getByLabel("Item name").fill("Maggi"); await page.getByLabel(/Selling price/).fill("10"); await page.getByLabel(/How many do you have now/).fill("100"); await btn(page, /Save item/).click(); await page.getByText(/100 packet/).first().waitFor();
@@ -28,6 +30,7 @@ try {
 
   // a helper, so the owner's permission switch on the Phones screen has a real row
   await page.goto(BASE + "/devices"); await page.getByLabel("Helper's name").fill("Raju"); await page.getByLabel(/Helper's email or mobile/).fill("raju-audit@mail.com"); await page.getByLabel(/Password for the helper/).fill("raju-audit-pass"); await btn(page, /Save helper/).click(); await page.getByText(/can now log in/).first().waitFor();
+  }
 
   const check = async (label) => {
     const r = await page.evaluate(() => {
@@ -64,6 +67,24 @@ try {
   const flows = [/^Sale/, /^Stock in/, /^Gave credit/, /^Payment received/];
   const widths = (process.env.AUDIT_WIDTHS || "390").split(",").map(Number), tag = (l) => (widths.length > 1 ? `${W}px:` : "") + l;
   let W = 390;
+  const each = async (f) => { for (W of widths) { await page.setViewportSize({ width: W, height: W >= 1024 ? 900 : 800 }); for (const lang of ["en", "hi", "bn"]) { await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang); await f(lang); } } };
+  if (PHONE) {
+    const id = (x) => page.getByTestId(x), at = async (u) => { await page.goto(BASE + u); await sleep(800); }, english = () => page.evaluate(() => { sessionStorage.setItem("force-lang", "en"); localStorage.setItem("tarazu-lang", "en"); });
+    await page.goto(BASE + "/"); await sleep(800);
+    await each(async (l) => { // before there is a shop
+      await at("/"); await check(`${l}_start`); await id("go-restore").click(); await sleep(400); await check(`${l}_restore`); await page.locator("details summary").first().click(); await id("restore-url").fill(RELAY); await id("restore-code").fill("ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2-3456"); await id("restore-find").click(); await page.getByRole("alert").first().waitFor(); await check(`${l}_restore_wrong_code`);
+    });
+    await english(); await at("/"); await startAlone(page);
+    await each(async (l) => { await at("/devices"); await check(`${l}_devices_phone`); await id("remote-on").click(); await sleep(400); await check(`${l}_internet_ask`); });
+    await english(); await at("/devices"); await id("remote-on").click(); await page.locator("details summary", { hasText: "another address" }).click(); await id("remote-url").fill(RELAY); await btn(page, /Yes, switch on/).click(); await id("remote-add").waitFor({ timeout: 30000 });
+    await each(async (l) => {
+      await at("/devices"); await check(`${l}_internet_on`); await id("remote-add").click(); await sleep(300); await check(`${l}_invite_ask`);
+      await at("/devices"); await id("backup-on").click(); await id("recovery-code").waitFor(); await check(`${l}_recovery_code`);
+    });
+    await english(); await at("/devices"); await id("remote-add").click(); await id("remote-invite").click(); await id("code-invite").waitFor({ timeout: 20000 }); await check("en_invite_code");
+    await at("/devices"); await id("backup-on").click(); const code = await id("recovery-code").getAttribute("data-code"); await btn(page, /I wrote it down/).click(); await check("en_recovery_check"); await id("recovery-check").fill(code.split("-").slice(-2).join("")); await btn(page, /Yes, back up/).click(); await id("backup-now").waitFor({ timeout: 30000 });
+    await each(async (l) => { await at("/devices"); await page.evaluate(() => { for (const d of document.querySelectorAll("details")) d.open = true; }); await sleep(300); await check(`${l}_backup_on`); await at("/counter"); await check(`${l}_counter_phone`); });
+  } else
   for (W of widths) { await page.setViewportSize({ width: W, height: W >= 1024 ? 900 : 800 });
   for (const lang of ["en", "hi", "bn"]) {
     await page.evaluate((l) => { sessionStorage.setItem("force-lang", l); localStorage.setItem("tarazu-lang", l); }, lang);
@@ -110,4 +131,4 @@ try {
   const by = {}; for (const i of issues) (by[i.k] ||= []).push(i.m);
   for (const [k, v] of Object.entries(by)) { console.log(`\n## ${k} (${v.length})`); for (const m of v.slice(0, 40)) console.log("  - " + m); }
   fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(issues, null, 1));
-} catch (e) { console.error("AUDIT CRASH:", e.message); process.exitCode = 1; } finally { await browser.close(); server.stop(); }
+} catch (e) { console.error("AUDIT CRASH:", e.message); process.exitCode = 1; } finally { await browser.close(); server.stop(); relay?.stop(); }
