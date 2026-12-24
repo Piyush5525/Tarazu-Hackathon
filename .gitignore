@@ -59,3 +59,13 @@ tools/asr/**/*.onnx
 
 # screenshots written by the e2e scripts (test output, not source)
 docs/screenshots/
+
+# private pilot transcripts: they stay on the owner's computer and are never committed
+/Tarazu_ML/System_B/B3_Speech_Recognition/B3.4_Retail_Validation/results/Tarazu_B3_4_5_Contextual_Adaptation.zip
+/Tarazu_ML/System_B/B3_Speech_Recognition/B3.4_Retail_Validation/results/Tarazu_B3_4_Pilot_Diagnostics.zip
+# any other copy of them, wherever it is put
+**/Tarazu_B3_4_5_Contextual_Adaptation*.zip
+**/Tarazu_B3_4_Pilot_Diagnostics*.zip
+
+# the public showcase site, collected by docs/showcase/tools/site.mjs
+/_site/
