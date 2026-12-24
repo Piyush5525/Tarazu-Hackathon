@@ -297,9 +297,9 @@ Details: [ML architecture](docs/architecture/ML_ARCHITECTURE.md) and the [voice 
 
 ## Tested
 
-<a href="docs/FINAL_APPLICATION_AUDIT.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/proof-still.webp"><img src="docs/showcase/assets/animations/proof.webp" width="1000" alt="1,316 unit and backend tests, 20 browser and API scripts and 33 API contract checks passed. In all 7 voice failures, typing still worked."></picture></a>
+<a href="docs/FINAL_APPLICATION_AUDIT.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/showcase/assets/animations/proof-still.webp"><img src="docs/showcase/assets/animations/proof.webp" width="1000" alt="1,378 unit and backend tests, 23 browser and API scripts and 33 API contract checks passed. In all 7 voice failures, typing still worked."></picture></a>
 
-No test failed and 21 were skipped, each for a [listed reason](docs/FINAL_APPLICATION_AUDIT.md). Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size. One strict speech test, on raw audio, matches 6 of 8 sentences and stays failing on purpose.
+No test failed. 21 were skipped because they need files that are not in Git ([list](docs/FINAL_APPLICATION_AUDIT.md)). Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size. One strict speech test, on raw audio, matches 6 of 8 sentences and stays failing on purpose.
 
 **Try the judge scenario.** Start with 100 Maggi at ₹10, and Ramesh owes ₹1,000. Offline, the owner sells 10 on credit, and the helper sells 20 for cash and collects ₹300. After reconnecting, both phones show 70 packets, ₹800 due, ₹300 in sales and ₹500 in cash. [Script](docs/judge-script.md).
 
@@ -314,6 +314,7 @@ No test failed and 21 were skipped, each for a [listed reason](docs/FINAL_APPLIC
 | `npm run test:https` | The shop's own certificate. Needs `npm run cert` |
 | `npm run test:e2e` | Judge scenario, Hindi journey, install, scan, report, import, workflows |
 | `npm run test:e2e:finance-sync` | Money and sync on two phones, checked against the test's own arithmetic |
+| `npm run test:e2e:refund-ways` | A UPI sale refunded in cash and the reverse, on every screen that shows money |
 | `npm run test:e2e:customer-edit` | Editing a customer on two phones |
 | `npm run test:e2e:tara` | Preview, Yes, No, refusals, no network call |
 | `npm run test:e2e:desktop-keys` | Keyboard use on a computer |
@@ -395,6 +396,7 @@ docs/           guides, reports, previews and the 3D showcase
 - **Bengali** cannot save entries by typing or voice.
 - **Entries are not signed by the app yet.** The server and tests support signatures, but the app does not register a key.
 - **Bluetooth sync** is only simulated in tests.
+- **Cash totals** cover customers only: sales, old dues and returns. Money paid to suppliers or spent is not taken out.
 - **UPI** is the shopkeeper's word. There is no bank check, by design.
 - **Wording** in Hindi and Bengali has not been checked by a native speaker.
 

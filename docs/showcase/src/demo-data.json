@@ -1337,20 +1337,17 @@
      "wrote": 0,
      "intent": "GET_BALANCE",
      "data": {
-      "title": "who owes",
+      "title": "balance",
       "numbers": {
-       "owing": [
-        {
-         "customerId": "cust-ramesh01",
-         "name": "Ramesh",
-         "duePaise": 100000,
-         "advancePaise": 0,
-         "disputed": false,
-         "lastPaymentAt": null,
-         "lastSaleAt": null
-        }
-       ],
-       "totalDuePaise": 100000
+       "customer": {
+        "customerId": "cust-ramesh01",
+        "name": "Ramesh",
+        "duePaise": 100000,
+        "advancePaise": 0,
+        "disputed": false,
+        "lastPaymentAt": null,
+        "lastSaleAt": null
+       }
       },
       "warnings": [],
       "blocking": []

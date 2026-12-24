@@ -1,0 +1,38 @@
+# Publishes the 3D showcase (docs/showcase) to GitHub Pages. It does not build, change or publish the app.
+# Only the files collected by docs/showcase/tools/site.mjs are published. The page is public.
+# Needs once, by the repository owner: Settings > Pages > Source: GitHub Actions.
+name: Showcase on GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths: ["docs/showcase/**", ".github/workflows/showcase-pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node docs/showcase/tools/site.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  deploy:
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

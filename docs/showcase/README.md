@@ -37,15 +37,13 @@ The balances, stock and Tara's replies were recorded by running the real ledger,
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/animations/layers-still.webp"><img src="assets/animations/layers.webp" width="820" alt="Six floating 3D floors: people, screens, shop rules, intelligence, storage on the phone, and sync."></picture>
 
-## Put it online with GitHub Pages
+## GitHub Pages
 
-The workflow is ready in [github-pages-workflow.yml](github-pages-workflow.yml), but it is switched off until you move it.
+[The workflow](../../.github/workflows/showcase-pages.yml) publishes the page when this folder changes on `main`, or when someone runs it from the **Actions** tab. It does not touch the app. The page is public.
 
-1. Copy that file to `.github/workflows/showcase-pages.yml` and push it.
-2. On GitHub, open **Settings**, then **Pages**, and set the source to **GitHub Actions**.
-3. Open **Actions**, choose **Showcase on GitHub Pages**, and select **Run workflow**.
+It needs one setting, once, from the repository owner: **Settings**, then **Pages**, then **Source: GitHub Actions**. GitHub does not let a workflow switch this on by itself.
 
-The page will then be public at the address GitHub shows. Only this folder is published.
+Only the page, its script, its style sheet, its fonts and the project's own screenshots are published. [site.mjs](tools/site.mjs) copies them by name and stops if a file is missing, a path would not work under `/Tarazu-Hackathon/`, or something looks like a key.
 
 ## Change it
 
@@ -54,7 +52,7 @@ The page will then be public at the address GitHub shows. Only this folder is pu
 | Rebuild after a change in `src/` | `node docs/showcase/build.mjs` |
 | Record the figures again | `npx tsx docs/showcase/tools/make-demo-data.mts` |
 | Check links, paths and routes | `node docs/showcase/tools/check.mjs` |
-| Check in Chrome at five sizes too | `node docs/showcase/tools/check.mjs --browser` |
+| Check in Chrome at five sizes too | `node docs/showcase/tools/check.mjs --browser`. Set `SHOWCASE_URL` to check the published page instead |
 | Record the README animations again | `node docs/showcase/tools/record.mjs` (also needs Python with Pillow). Add names to record only those, such as `banner` or `icon-tara`. `GPU=1` is much faster |
 
 Rebuild and commit the `app/` folder with your change.

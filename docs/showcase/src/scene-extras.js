@@ -37,10 +37,10 @@ export function taraScene(host) {
     } });
 }
 
-const PROOF = [[1316, "unit and backend tests passed"], [20, "browser and API scripts passed"], [33, "API contract checks passed"], [7, "voice failures, typing still worked"]];
+const PROOF = [[1378, "unit and backend tests passed"], [23, "browser and API scripts passed"], [33, "API contract checks passed"], [7, "voice failures, typing still worked"]];
 export function proofScene(host) {
   let objs, nums, caps;
-  return loopScene(host, { label: "Test results: 1,316 unit and backend tests, 20 browser and API scripts and 33 API contract checks passed. In all 7 voice failures, typing still worked.", fov: 20, seconds: 8, still: 0.6,
+  return loopScene(host, { label: "Test results: 1,378 unit and backend tests, 23 browser and API scripts and 33 API contract checks passed. In all 7 voice failures, typing still worked.", fov: 20, seconds: 8, still: 0.6,
     build(s) {
       const m = mats(); light(s, { at: [-4, 9, 8], reach: 8, shadow: 0.4, floor: -0.1 }); fit(s, 20, 11.8, 4.3);
       objs = [shield(m), laptop(m), drum(m), bubble(m)].map((o, i) => { const x = -4.35 + i * 2.9, p = plate(2.3, 1.7, m.ink, 0.2, 0.36), t = plate(2.12, 1.52, m.deep, 0.1, 0.3); p.position.set(x, 0, 0); t.position.set(x, 0.09, 0); o.position.set(x, 0.14, i === 1 ? -0.3 : 0); o.scale.setScalar(i === 1 ? 0.78 : 1.12); s.scene.add(shade(p), shade(t), o); return o; });

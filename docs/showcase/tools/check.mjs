@@ -1,6 +1,7 @@
 // Checks the showcase and the documentation against the repository. Run from the repository root after `node docs/showcase/build.mjs`.
 //   node docs/showcase/tools/check.mjs            links, paths, routes, images, external requests
 //   node docs/showcase/tools/check.mjs --browser  also opens the page in Chrome at five widths (needs Chrome; set CHROME to its path)
+//   SITE=_site checks a collected copy, SHOWCASE_URL=https://... checks the published page
 import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process";
 import { NODES, EDGES } from "../src/architecture.js"; import { ENDPOINTS, PAGES } from "../src/routes-data.js";
 const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, has = (f) => fs.existsSync(f), read = (f) => fs.readFileSync(f, "utf8"); let n = 0;
@@ -26,7 +27,7 @@ console.log(`${n} paths, links and connections checked`);
 
 if (process.argv.includes("--browser")) {
   const { chromium } = await import("playwright-core"), port = 4199, srv = spawn(process.execPath, ["docs/showcase/serve.mjs"], { env: { ...process.env, PORT: String(port), BASE: "/Tarazu-Hackathon/" } }); await new Promise((r) => srv.stdout.once("data", r));
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] }), url = `http://localhost:${port}/Tarazu-Hackathon/`;
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] }), url = process.env.SHOWCASE_URL || `http://localhost:${port}/Tarazu-Hackathon/`;
   const open = async (o, init) => { const c = await b.newContext(o), p = await c.newPage(), log = []; if (init) await p.addInitScript(init); p.on("console", (m) => m.type() === "error" && log.push("console: " + m.text())); p.on("pageerror", (e) => log.push("error: " + e.message)); p.on("requestfailed", (r) => log.push("failed: " + r.url())); p.on("response", (r) => r.status() >= 400 && log.push(r.status() + " " + r.url())); p.on("request", (r) => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) log.push("outside request: " + r.url()); }); await p.goto(url); await p.waitForSelector("html[data-ready]"); return { p, c, log }; };
   const through = async (p) => { const h = await p.evaluate(() => document.body.scrollHeight), v = p.viewportSize().height; await p.evaluate(() => (document.documentElement.style.scrollBehavior = "auto")); for (let y = 0; y < h; y += v * 0.8) { await p.evaluate((q) => scrollTo(0, q), y); await p.waitForTimeout(220); } };
   for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1366, 768], [1920, 1080]]) {
