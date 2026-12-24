@@ -35,7 +35,7 @@ export async function until(page, fn, arg, { timeout = 30000 } = {}) { for (cons
 export const btn = (page, re) => page.getByRole("button", { name: re }).first();
 export async function keys(page, digits) { for (const d of digits) await page.locator(`button[aria-label="${d}"]`).click(); }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function waitText(page, re, ms = 15000) { await page.getByText(re).first().waitFor({ timeout: ms }); }
+export async function waitText(page, re, ms = APP_URL.startsWith("https") ? 45000 : 15000 /* the public address over a slow line, with other phones downloading beside it */) { await page.getByText(re).first().waitFor({ timeout: ms }); }
 export const expectEq = (label, got, want) => { if (got !== want) throw new Error(`FAIL ${label}: got ${got}, want ${want}`); console.log(`  ok  ${label}: ${got}`); };
 
 // ---- the redesigned login screen (frontend/src/app/page.tsx): signup is the first card, a password must be 15+ characters ----

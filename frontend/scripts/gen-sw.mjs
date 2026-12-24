@@ -36,13 +36,14 @@ const PAGES = "tarazu-pages";
 const remember = async (id) => { if (id) await (await caches.open(PAGES)).put("/" + id, new Response(VERSION)); };
 const versionOf = async (id) => { const r = id && (await caches.match("/" + id, { cacheName: PAGES })); return r ? r.text() : null; };
 const published = async () => { const r = await fetch("/version.json", { cache: "no-store" }); if (!r.ok || (await r.json()).build !== VERSION) throw new Error("another version is being published"); };
-const must = async (u) => { for (let i = 0; ; i++) { try { const r = await fetch(u, u.startsWith("/_next/static/") ? {} : { cache: "reload" }); if (r.ok) return r; throw new Error(u + " " + r.status); } catch (err) { if (i > 1) throw err; } } };
+const must = async (u) => { for (let i = 0; ; i++) { try { const r = await fetch(u, u.startsWith("/_next/static/") ? { priority: "low" } : { cache: "reload", priority: "low" }); if (r.ok) return r; throw new Error(u + " " + r.status); } catch (err) { if (i > 1) throw err; } } };
 // pictures, fonts and texts are most of the size and no sale needs them: they come after the app is ready, and go on at the next opening if cut off
+// "low": the screen somebody is opening goes first on a slow line
 const later = (u) => /\\.(webp|png|jpg|ico|woff2|csv|xlsx)$/.test(u) || u.startsWith("/licenses/") || u.startsWith("/barcode/LICENSE");
 let filling = null;
 const fill = () => filling ??= (async () => {
   const c = await caches.open(CACHE), todo = STATIC.filter(later);
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let u; (u = todo.shift()); ) if (!(await c.match(u))) await fetch(u).then((r) => r.ok && c.put(u, r)).catch(() => { filling = null; }); }));
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let u; (u = todo.shift()); ) if (!(await c.match(u))) await fetch(u, { priority: "low" }).then((r) => r.ok && c.put(u, r)).catch(() => { filling = null; }); }));
   await syncAssets(swDeps(), ASSETS).catch(() => { filling = null; });
 })();
 const installWhole = async () => {
