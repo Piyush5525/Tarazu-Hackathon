@@ -9,7 +9,7 @@ const RP = Number(process.env.E2E_RELAY_PORT || 8798), REAL = process.env.RELAY_
 if (!process.env.RELAY_URL) {
   if (!fs.existsSync(wr)) { console.error("Install the relay's tools first:  npm ci --prefix cloud/relay"); process.exit(1); }
   const keep = fs.mkdtempSync(path.join(os.tmpdir(), "tarazu-relay-")), env = { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" };
-  spawnSync(process.execPath, [wr, "d1", "migrations", "apply", "tarazu-sync-relay", "--local", "--persist-to", keep], { cwd: dir, env });
+  for (const d of ["tarazu-sync-relay", "tarazu-backup"]) spawnSync(process.execPath, [wr, "d1", "migrations", "apply", d, "--local", "--persist-to", keep], { cwd: dir, env });
   relayProc = spawn(process.execPath, [wr, "dev", "--local", "--port", String(RP), "--persist-to", keep, "--show-interactive-dev-session=false"], { cwd: dir, env, stdio: "ignore" });
 }
 for (let i = 0; ; i++) { try { if ((await fetch(REAL + "/health")).ok) break; } catch { /* starting */ } if (i > 60) throw new Error("relay did not start"); await sleep(500); }
