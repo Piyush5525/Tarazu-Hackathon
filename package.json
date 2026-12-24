@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node frontend/scripts/prep-barcode.mjs && next dev frontend",
+    "build:public": "node cloud/app/build.mjs",
     "build": "node frontend/scripts/prep-barcode.mjs && next build frontend && node frontend/scripts/gen-sw.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -17,10 +18,15 @@
     "test:harness": "node e2e/harness.mjs",
     "db:check": "tsx backend/scripts/migrate-check.ts",
     "db:restore": "node backend/scripts/restore.mjs",
+    "cost": "node tests/bench/cost.mjs",
+    "bench:relay": "tsx tests/bench/bench-relay.ts",
     "bench:backend": "tsx tests/bench/bench-backend.ts",
     "harness:build": "node native/harness/build.mjs",
     "test:e2e:workflows": "node e2e/workflows.mjs",
     "test:e2e:remote": "node e2e/remote.mjs",
+    "test:e2e:recovery": "node e2e/recovery.mjs",
+    "test:e2e:large": "node --import tsx e2e/large-shop.mts",
+    "test:e2e:closed-app": "node e2e/closed-app.mjs",
     "test:e2e:refund-ways": "node e2e/refund-ways.mjs",
     "test:e2e:finance-sync": "node e2e/finance-sync.mjs",
     "test:e2e:customer-edit": "node e2e/customer-edit.mjs",
@@ -80,6 +86,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.170.0",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.10.2",
     "playwright-core": "^1.66.1",
@@ -90,5 +97,10 @@
     "vitest": "^5.1.0",
     "zxing-wasm": "^3.1.9"
   },
-  "description": "Tarazu: an offline-first shop book (sales, stock, udhaar, payments) for two phones, with a local on-device-style assistant."
+  "description": "Tarazu: an offline-first shop book (sales, stock, udhaar, payments) for two phones, with a local on-device-style assistant.",
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
+  }
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, CheckCircle2, Download, FileText, HardDrive, Mic, MicOff, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { PHONE_ONLY } from "@/lib/host";
 import { cancelInstall, installPack, refreshPacks, removePack, useVoice, verifyPack, voiceSupported } from "@/lib/speech";
 import type { PackView } from "@/ai/speech/browser/protocol";
 import { Speak } from "@/components/ui";
@@ -25,7 +26,13 @@ export function errorText(t: ReturnType<typeof useT>, code: string): string {
   }
 }
 
-export default function VoicePacks() {
+/** The public app offers no voice packs while their licences are open, so it does not show an Install that cannot work. */
+export default function VoicePacks() { return PHONE_ONLY ? <NoVoice /> : <Packs />; }
+function NoVoice() {
+  const t = useT(), s = t({ en: "Speaking to Tara is not in this version yet. You can type to Tara, with or without internet.", hi: "Tara से बोलकर बात करना अभी इस वर्शन में नहीं है। आप Tara को लिख सकते हो, इंटरनेट हो या न हो।", bn: "Tara-র সাথে মুখে কথা বলা এখনো এই সংস্করণে নেই। ইন্টারনেট থাকুক বা না থাকুক, Tara-কে লিখতে পারো।" });
+  return <section className="card grid gap-3 p-4" aria-label={t({ en: "Voice", hi: "आवाज़", bn: "কণ্ঠ" })}><h2 className="flex items-center gap-2 text-xl font-semibold"><MicOff size={22} className="text-ink-3" />{t({ en: "Voice", hi: "आवाज़", bn: "কণ্ঠ" })}</h2><p className="text-ink-2">{s}</p><Speak text={s} className="justify-self-start" /></section>;
+}
+function Packs() {
   const t = useT(), v = useVoice(), [ok, setOk] = useState<boolean | null>(null), [checked, setChecked] = useState<Record<string, string>>({});
   useEffect(() => { const s = voiceSupported(); setOk(s); if (s) void refreshPacks(); }, []);
   const k = (p: PackView) => `${p.id}@${p.packVersion}`;

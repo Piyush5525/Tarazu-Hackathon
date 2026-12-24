@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CameraOff, Zap, ZoomIn } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { PHONE_ONLY } from "@/lib/host";
 import { ScanGate, type ScanRead } from "@/core/shop/scan-read";
 import { getReader } from "./reader";
 
@@ -82,7 +83,7 @@ export default function Camera({ onCode, paused, look, note, children }: { onCod
     none: t({ en: "No camera found here. Tap “No barcode” and type the number under the lines.", hi: "यहाँ कैमरा नहीं मिला। “बारकोड नहीं” दबाकर लाइनों के नीचे का नंबर लिखो।", bn: "এখানে ক্যামেরা নেই। “বারকোড নেই” চেপে দাগের নিচের নম্বর লেখো।" }),
     insecure: t({ en: "The camera works only when the address starts with https.", hi: "कैमरा तभी चलेगा जब पता https से शुरू हो।", bn: "ঠিকানা https দিয়ে শুরু হলেই ক্যামেরা চলবে।" }),
     busy: t({ en: "Another app is using the camera. Close it and try again.", hi: "कोई और ऐप कैमरा चला रहा है। उसे बंद करके फिर कोशिश करो।", bn: "অন্য অ্যাপ ক্যামেরা চালাচ্ছে। সেটা বন্ধ করে আবার চেষ্টা করো।" }),
-    reader: t({ en: "The barcode reader did not load. Connect to the shop computer once and try again.", hi: "बारकोड पढ़ने वाला नहीं खुला। एक बार दुकान के कंप्यूटर से जुड़कर फिर कोशिश करो।", bn: "বারকোড রিডার খোলেনি। একবার দোকানের কম্পিউটারে যুক্ত হয়ে আবার চেষ্টা করো।" }) }[state];
+    reader: PHONE_ONLY ? t({ en: "The barcode reader did not load. Connect to the internet once and try again.", hi: "बारकोड पढ़ने वाला नहीं खुला। एक बार इंटरनेट से जुड़कर फिर कोशिश करो।", bn: "বারকোড রিডার খোলেনি। একবার ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করো।" }) : t({ en: "The barcode reader did not load. Connect to the shop computer once and try again.", hi: "बारकोड पढ़ने वाला नहीं खुला। एक बार दुकान के कंप्यूटर से जुड़कर फिर कोशिश करो।", bn: "বারকোড রিডার খোলেনি। একবার দোকানের কম্পিউটারে যুক্ত হয়ে আবার চেষ্টা করো।" }) }[state];
   return (
     <div ref={box} className="tz-cam" data-look={look || undefined} data-state={state}>
       <video ref={video} onClick={focus} playsInline muted autoPlay aria-label={t({ en: "Camera", hi: "कैमरा", bn: "ক্যামেরা" })} />

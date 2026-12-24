@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, CloudOff, Pencil, TriangleAlert, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { PHONE_ONLY } from "@/lib/host";
 import { command, useShop } from "@/core/ledger/client";
 import { buildCustomerEdit, CUSTOMER_FIELDS, fieldValue, IDENTITY_FIELDS, possibleDuplicates, type FieldProblem } from "@/core/ledger/customer";
 import { aliasKey } from "@/core/ledger/project";
@@ -76,7 +77,7 @@ export function EditCustomerForm({ customerId, onClose, onDirty }: { customerId:
     return (
       <div className="grid gap-3">
         <p role="status" className="flex items-center gap-2 rounded-2xl bg-verdigris/10 p-3 text-lg font-semibold text-verdigris"><Check size={24} />{t({ en: "Customer updated successfully.", hi: "ग्राहक की जानकारी बदल गई।", bn: "গ্রাহকের তথ্য বদলানো হয়েছে।" })}</p>
-        {away && <p className="flex items-center gap-2 rounded-2xl bg-gold-2/30 p-3 font-semibold"><CloudOff size={22} className="shrink-0" />{t({ en: "Saved offline, on this phone. It goes to the shop computer when it can be reached.", hi: "ऑफ़लाइन, इसी फ़ोन पर सेव हुआ। दुकान का कंप्यूटर मिलते ही भेजा जाएगा।", bn: "অফলাইনে, এই ফোনে সেভ হয়েছে। দোকানের কম্পিউটার পেলেই পাঠানো হবে।" })}</p>}
+        {away && <p className="flex items-center gap-2 rounded-2xl bg-gold-2/30 p-3 font-semibold"><CloudOff size={22} className="shrink-0" />{PHONE_ONLY ? t({ en: "Saved offline, on this phone. It is sent when there is internet.", hi: "ऑफ़लाइन, इसी फ़ोन पर सेव हुआ। इंटरनेट आते ही भेजा जाएगा।", bn: "অফলাইনে, এই ফোনে সেভ হয়েছে। ইন্টারনেট পেলেই পাঠানো হবে।" }) : t({ en: "Saved offline, on this phone. It goes to the shop computer when it can be reached.", hi: "ऑफ़लाइन, इसी फ़ोन पर सेव हुआ। दुकान का कंप्यूटर मिलते ही भेजा जाएगा।", bn: "অফলাইনে, এই ফোনে সেভ হয়েছে। দোকানের কম্পিউটার পেলেই পাঠানো হবে।" })}</p>}
         <button type="button" className="btn btn-gold btn-xl" autoFocus onClick={onClose}>{t({ en: "Done", hi: "हो गया", bn: "হয়ে গেছে" })}</button>
       </div>);
   }

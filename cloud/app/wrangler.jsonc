@@ -1,0 +1,10 @@
+{
+  "$schema": "../relay/node_modules/wrangler/config-schema.json",
+  // The public Tarazu app: plain files only, no code runs on Cloudflare and nothing is stored there. Requests for files are free and not limited.
+  // Separate from the relay (cloud/relay) and from the 3D showcase (GitHub Pages).
+  "name": "tarazu-app",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+}

@@ -304,19 +304,19 @@ html:has(.lg) body::before { display: none; }
 /* ---------- added for Tarazu, in the same style ---------- */
 .lg-stage { position: relative; padding-top: max(72px, calc(60px + env(safe-area-inset-top, 0px))); padding-bottom: max(32px, calc(20px + env(safe-area-inset-bottom, 0px))); grid-template-columns: minmax(0, 1fr); }
 .lg-langs { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; display: flex; gap: 2px; font-size: 13px; }
-.lg-langs button { min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; color: var(--mute); font-weight: 500; }
+.lg-langs button { min-width: 48px; min-height: 48px; padding: 0 8px; border-radius: 999px; color: var(--mute); font-weight: 500; }
 .lg-langs button[aria-pressed='true'] { color: #fff; font-weight: 600; }
 /* a finger-sized touch area round the small eye */
-.pw-eye::after { content: ''; position: absolute; inset: -6px; }
+.pw-eye::after { content: ''; position: absolute; inset: -7px; }
 .lg-under { width: min(400px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.lg-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: #e9e0e4; font-size: 13px; font-weight: 500; line-height: 1.35; transition: background 0.2s; }
+.lg-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 22px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: #e9e0e4; font-size: 13px; font-weight: 500; line-height: 1.35; transition: background 0.2s; }
 .lg-pill:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
 .lg-pill:disabled { opacity: 0.5; cursor: default; }
 .lg-note { margin: -2px 0 18px; font-size: 13px; line-height: 1.45; color: var(--mute); }
 .lg-err { color: var(--bad); }
 /* a finger-sized touch area round the small text links */
 .lg-switch button { position: relative; }
-.lg-switch button::after { content: ''; position: absolute; inset: -15px -8px; }
+.lg-switch button::after { content: ''; position: absolute; inset: -16px -8px; }
 /* the owner's-code panel is shared with the rest of the app: give it this page's colours */
 .lg-peer { --color-ink: #fff; --color-ink-2: var(--mute); --color-ink-3: var(--mute); --color-line: rgba(255, 255, 255, 0.12); --color-verdigris: var(--good); --color-terracotta: var(--bad); line-height: 1.45; }
 html .lg .lg-peer textarea:not(#lg) { background: var(--field); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: none; }

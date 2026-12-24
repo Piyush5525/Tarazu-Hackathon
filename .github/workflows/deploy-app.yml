@@ -1,0 +1,50 @@
+# Publishes the public app (cloud/app) after a push to main. Only the plain files of the app: not the relay, no database, no model.
+# It does nothing until the owner of the repository has saved two secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a token that may only edit Workers   |   CLOUDFLARE_ACCOUNT_ID
+# Nothing is published when the checks fail. The relay is deployed by hand on purpose: it holds other people's waiting letters.
+name: Public app on Cloudflare
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "shared/**", "cloud/app/**", "Tarazu_ML/System_A/**", "package-lock.json", ".github/workflows/deploy-app.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-app
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAVE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - if: env.HAVE != 'true'
+        run: echo "::notice::Not published. Save CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets to switch this on (docs/PUBLIC_DEPLOYMENT_GUIDE.md)."
+      - if: env.HAVE == 'true'
+        uses: actions/checkout@v7
+      - if: env.HAVE == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.HAVE == 'true'
+        run: npm ci && npm ci --prefix cloud/relay
+      - if: env.HAVE == 'true'
+        run: npm run typecheck && npx vitest run tests/remote tests/shop
+      - if: env.HAVE == 'true'
+        run: npm run build:public
+      - if: env.HAVE == 'true'
+        working-directory: cloud/app
+        run: ../relay/node_modules/.bin/wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      - if: env.HAVE == 'true'
+        name: The published build is this commit
+        run: |
+          want=$(git rev-parse --short=12 HEAD)
+          for i in $(seq 1 20); do curl -fsS "https://tarazu-app.tarazu-sync-relay.workers.dev/version.json?$i" | grep -q "$want" && exit 0; sleep 6; done
+          echo "the public address does not show $want"; exit 1
