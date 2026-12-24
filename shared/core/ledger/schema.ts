@@ -25,7 +25,7 @@ const product = z.object({
   categoryId: id.optional(), variantOf: id.optional(), variantLabel: opt(40),
   category: opt(40), shelfLifeDays: int.min(1).max(3650).optional(), expiryTracked: z.boolean().optional(),
 }).strict();
-const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS", "POLICY_SET", "PAY_RECONCILE", "CUSTOMER_ALIAS", "CUSTOMER_EDIT"] as const;
+export const kinds = ["PRODUCT_SAVED", "CUSTOMER_SAVED", "SALE", "STOCK_IN", "STOCK_ADJUST", "CREDIT_GIVEN", "PAYMENT", "STOCK_COUNT", "BALANCE_SET", "REVERSAL", "RESOLUTION", "SUPPLIER_SAVED", "PURCHASE", "SUPPLIER_PAYMENT", "CATEGORY_SAVED", "UNIT_CONVERSION", "BARCODE_SET", "WITHHELD", "BARCODE_LINKED", "BATCH_OPEN", "BATCH_DATE_SET", "BATCH_RESERVE", "BATCH_STATUS", "POLICY_SET", "PAY_RECONCILE", "CUSTOMER_ALIAS", "CUSTOMER_EDIT"] as const;
 const pline = z.object({ productId: id, qtyBase: int.min(1).max(1_000_000_000), unit: opt(20), unitQty: int.min(1).max(1_000_000).optional(), lineCostPaise: nn.optional() }).strict();
 
 // customer profile values: `set` must already be in the stored form (customer.ts); `was` is what the author saw, possibly an old free-text value
@@ -124,12 +124,14 @@ export function allowed(role: Role, ev: Ev, denied: readonly string[] = []): str
 export function redactFor(role: Role, ev: Ev): Ev {
   if (role === "owner") return ev;
   const d = ev.data;
-  if ((d.k === "PRODUCT_SAVED" || d.k === "STOCK_IN") && d.costPaise !== undefined) { const { costPaise: _c, ...rest } = d; return { ...ev, data: rest as typeof d }; }
+  // the signature over the full entry goes too: whoever holds it could try out costs until one fits
+  const { sigx: _x, ...open } = ev;
+  if ((d.k === "PRODUCT_SAVED" || d.k === "STOCK_IN") && d.costPaise !== undefined) { const { costPaise: _c, ...rest } = d; return { ...open, data: rest as typeof d }; }
   if (d.k === "PURCHASE" && (d.totalPaise !== undefined || d.paidPaise !== undefined || d.lines.some((l) => l.lineCostPaise !== undefined))) {
     const { totalPaise: _t, paidPaise: _p, ...rest } = d;
-    return { ...ev, data: { ...rest, lines: d.lines.map(({ lineCostPaise: _l, ...l }) => l) } };
+    return { ...open, data: { ...rest, lines: d.lines.map(({ lineCostPaise: _l, ...l }) => l) } };
   }
-  if (d.k === "SUPPLIER_PAYMENT") return { ...ev, data: { k: "WITHHELD", was: "SUPPLIER_PAYMENT" } };
+  if (d.k === "SUPPLIER_PAYMENT") return { ...open, data: { k: "WITHHELD", was: "SUPPLIER_PAYMENT" } };
   return ev;
 }
 

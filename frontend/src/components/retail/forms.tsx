@@ -16,6 +16,8 @@ export const saveMessage = (e: unknown, t: ReturnType<typeof useT>) =>
     ? t({ en: "This phone is almost full. Free some space, then try again. Nothing was lost.", hi: "फ़ोन की जगह लगभग भर गई है। जगह बनाकर फिर कोशिश करो। कुछ खोया नहीं।", bn: "ফোনে জায়গা প্রায় শেষ। জায়গা করে আবার চেষ্টা করো। কিছু হারায়নি।" })
     : saveErrorText(e) === "permission_denied"
     ? t({ en: "Permission denied: the owner has switched this off for you. Nothing was saved.", hi: "अनुमति नहीं: मालिक ने यह आपके लिए बंद किया है। कुछ सेव नहीं हुआ।", bn: "অনুমতি নেই: মালিক এটা আপনার জন্য বন্ধ রেখেছেন। কিছু সেভ হয়নি।" })
+    : saveErrorText(e) === "moved"
+    ? t({ en: "This shop is on another phone now. Nothing was saved here. Write it on the new phone.", hi: "यह दुकान अब दूसरे फ़ोन पर है। यहाँ कुछ सेव नहीं हुआ। नए फ़ोन पर लिखो।", bn: "এই দোকান এখন অন্য ফোনে। এখানে কিছু সেভ হয়নি। নতুন ফোনে লেখো।" })
     : t({ en: "Could not save. Please try again.", hi: "सेव नहीं हो पाया। फिर कोशिश करो।", bn: "সেভ হয়নি। আবার চেষ্টা করো।" });
 
 /** shown wherever a helper would otherwise add or change a customer, once the owner has switched that off */

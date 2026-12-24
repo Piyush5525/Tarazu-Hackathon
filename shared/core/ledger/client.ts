@@ -11,6 +11,9 @@ import type { Projection } from "./project";
 import { refundProblem } from "../shop/policy";
 import { signEvent } from "../sync/crypto";
 import * as remote from "../sync/remote";
+import { SEND_TAG, waiting } from "../sync/background";
+import * as engine from "../backup/engine";
+import { followMove, genOf, inParts, readMoved } from "../backup/moved";
 
 /** server = a shop computer; hub = THIS phone is the shop server (owner, no computer); peer = a helper phone that syncs straight to the owner's phone. */
 export type Mode = "server" | "hub" | "peer";
@@ -27,6 +30,11 @@ export type SyncUi = {
 export type RemoteUi = { status: remote.RemoteStatus; url: string; reachable: boolean | null; busy: boolean; lastOkAt: number | null; /** why the last try did not finish: "slow_down", "try_later", "box_full"... */ detail?: string;
   /** owner: phones waiting for a yes, and letters that have not left this phone */ joins: HubJoin[]; toSend: number; /** new phone: its own request */ asking?: { check: string; shopName?: string; name: string }; why?: string };
 
+/** The locked backup as the screens need it. Never the same thing as "synced". `behind`: entries on this phone that are not in the backup yet. */
+export type BackupUi = { on: boolean; busy: boolean; okAt: number | null; count: number; behind: number; bytes: number; problem?: string };
+/** After a move: when the shop came to this phone, from a backup of when, and entries of the old phone that wait for the owner. */
+export type MovedUi = { at: number; from: number; count: number; seen?: boolean };
+
 type Shop = {
   phase: "boot" | "unpaired" | "ready";
   creds: Creds | null;
@@ -41,9 +49,11 @@ type Shop = {
    *  the shop computer enforces them. */
   denied: string[];
   remote: RemoteUi | null;
+  backup: BackupUi | null;
+  movedHere: MovedUi | null; held: { count: number; hidden: number }; /** this phone was the main phone once; the shop is on another one now */ movedAway: { at: number; left: number } | null;
 };
 export const useShop = create<Shop>(() => ({
-  phase: "boot", creds: null, rev: 0, persisted: null, storage: null, peers: 0, denied: [], remote: null,
+  phase: "boot", creds: null, rev: 0, persisted: null, storage: null, peers: 0, denied: [], remote: null, backup: null, movedHere: null, held: { count: 0, hidden: 0 }, movedAway: null,
   sync: { state: "idle", lastOkAt: null, pending: 0, rejected: 0, serverReachable: null, online: true, atRelay: 0 },
 }));
 const set = useShop.setState;
@@ -107,7 +117,7 @@ export async function boot() {
   await activate(c);
 }
 
-async function activate(c: Creds) {
+async function activate(c: Creds, here?: MovedUi) {
   creds = c;
   hub = c.mode === "hub" ? await openHub(db!) : null;
   // Entry kinds added later (CUSTOMER_EDIT, 2026-12) were skipped by an older app, which still moved its cursor past them. Read the shop
@@ -119,9 +129,9 @@ async function activate(c: Creds) {
   await loadAll();
   chan = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tarazu-retail") : null;
   if (chan) chan.onmessage = () => { void refresh(); void reloadDeliveryStates().then(bump); };
-  set({ phase: "ready", creds: c });
+  set({ phase: "ready", creds: c, ...(here ? { movedHere: here } : {}) });
   bump();
-  void askPersist(); void showRemote();
+  void askPersist(); void showRemote(); void showBackup();
   startSyncLoop();
 }
 
@@ -207,9 +217,33 @@ async function peerRpc<T>(req: HubRequest): Promise<T> {
   if (r.status !== 200) throw new TransportError("http", r.status, (r.body as { error?: string })?.error ?? "");
   return r.body as T;
 }
+type PeerPage = PullPage & { me?: { gen?: number; base?: number; head?: number } };
+/** Links on which the other phone has shown that it is the shop's main phone now, and not one that was replaced. */
+const sure = new WeakSet<LinkLike>();
+/** After the shop moved to a new phone: count anew from the backup, send my later entries again, and give back what only I still have. */
+async function meetOwner(me: PeerPage["me"]): Promise<boolean> {
+  const known = await genOf(db!), said = me?.gen ?? 1; if (said < known) throw new TransportError("http", 409, "old_phone");
+  const mv = readMoved(me), moved = !!mv && await withLock("tarazu-write", () => db!.transaction("rw", db!.events, db!.meta, db!.mailOut, () => followMove(db!, creds!.deviceId, mv)));
+  for (;;) {
+    const back = (await getMeta<Ev[]>(db!, "giveBack")) ?? []; if (!back.length) break;
+    const part = inParts(back)[0]; await peerRpc({ op: "return", token: creds!.token, events: part });
+    const gone = new Set(part.map((e) => e.id)); await withLock("tarazu-write", async () => putMeta(db!, "giveBack", ((await getMeta<Ev[]>(db!, "giveBack")) ?? []).filter((e) => !gone.has(e.id))));
+  }
+  if (peerLink) sure.add(peerLink); if (moved) { await reloadDeliveryStates(); bump(); } return moved;
+}
 const peerTransport: Transport = {
-  push: (events) => peerRpc<{ acks: Ack[] }>({ op: "push", token: creds!.token, events }),
-  pull: async (after, limit) => { const p = await peerRpc<PullPage & { me?: unknown }>({ op: "pull", token: creds!.token, after, limit }); await noteDenied(p.me); void noteRelay(p.me); return p; },
+  push: async (events) => {
+    if (peerLink && !sure.has(peerLink)) {
+      const p = await peerRpc<PeerPage>({ op: "pull", token: creds!.token, after: 0, limit: 1 });
+      if (await meetOwner(p.me)) events = await local.outbox(events.length || 100); // earlier entries have to go again first
+    }
+    return peerRpc<{ acks: Ack[] }>({ op: "push", token: creds!.token, events });
+  },
+  pull: async (after, limit) => {
+    let p = await peerRpc<PeerPage>({ op: "pull", token: creds!.token, after, limit });
+    if (await meetOwner(p.me)) p = await peerRpc<PeerPage>({ op: "pull", token: creds!.token, after: await local.cursor(), limit });
+    await noteDenied(p.me); void noteRelay(p.me); return p;
+  },
 };
 /** what the owner switched off for this person, as the shop computer or the owner's hub phone reports it on every pull; kept for restarts */
 async function noteDenied(me: unknown) {
@@ -249,9 +283,9 @@ export async function myAccount() {
 }
 export async function createInvite(role: Role = "helper") { if (hub) return withHub((h) => h.createInvite(role)); throw new Error("codes are only for the no-computer mode"); }
 export async function addHelper(p: { name: string; login: string; password: string }) { return post<{ ok: boolean; memberId: string; name: string; login: string }>("/api/shop/helper", p, creds!.token); }
-export async function revokeDevice(deviceId: string) { if (hub) { await withHub((h) => h.revoke(deviceId)); remoteSoon(); return { ok: true }; } return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
+export async function revokeDevice(deviceId: string) { if (hub) { await withHub((h) => h.revoke(deviceId)); remoteSoon(); backupSoon(); return { ok: true }; } return post<{ ok: boolean }>("/api/shop/revoke", { deviceId }, creds!.token); }
 /** Owner's phone: let a removed phone back in; it keeps its history and can send what it could not send. */
-export async function restoreDevice(deviceId: string) { await withHub((h) => h.restore(deviceId)); remoteSoon(); }
+export async function restoreDevice(deviceId: string) { await withHub((h) => h.restore(deviceId)); remoteSoon(); backupSoon(); }
 export type MemberRow = { id: string; name: string; role: Role; revoked: boolean; denied: string[]; granted: string[] };
 /** Owner only: the people of this shop and which abilities are switched off for each helper (the shop computer, or this phone when it is the hub). */
 export async function listMembers(): Promise<MemberRow[]> {
@@ -263,7 +297,7 @@ export async function listMembers(): Promise<MemberRow[]> {
 /** Owner only: store a helper's switched-off abilities. The shop computer (or hub) refuses anyone but the owner and refuses to restrict the
  *  owner; it enforces the new list on every entry from then on. The helper's phone learns it at its next sync (pull().me.denied). */
 export async function setMemberPermissions(memberId: string, denied: string[], granted: string[]) {
-  if (hub) { await withHub((h) => h.setPermissions(memberId, denied, granted)); remoteSoon(); return; }
+  if (hub) { await withHub((h) => h.setPermissions(memberId, denied, granted)); remoteSoon(); backupSoon(); return; }
   await post("/api/v1/members/permissions", { memberId, denied, granted }, creds!.token);
 }
 export async function listDevices() {
@@ -274,7 +308,7 @@ export async function listDevices() {
 }
 
 // ---------- commands: the only way to write ----------
-export class SaveError extends Error { constructor(public code: "storage_full" | "not_ready" | "permission_denied" | "failed", msg?: string) { super(msg ?? code); } }
+export class SaveError extends Error { constructor(public code: "storage_full" | "not_ready" | "permission_denied" | "moved" | "failed", msg?: string) { super(msg ?? code); } }
 
 /** Atomically stamps, stores and queues one event. Resolves only after the IndexedDB commit; a multi-leg sale is ONE event. */
 export async function command(data: EventData, opts: { reason?: string; opId?: string; at?: number } = {}): Promise<Ev> {
@@ -285,6 +319,7 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
       const est = await navigator.storage?.estimate?.();
       if (est?.quota && est.usage !== undefined && est.quota - est.usage < 2_000_000) throw new SaveError("storage_full", "phone storage is almost full");
     } catch (e) { if (e instanceof SaveError) throw e; }
+    if (hub && (await getMeta<{ movedAway?: unknown }>(db!, "hub"))?.movedAway) throw new SaveError("moved", "the shop is on another phone now");
     const before = core!.events.size;
     // once this phone knows the owner switched customer management off for this helper, a new customer or a customer edit is not even
     // recorded here (the shop computer would refuse it): the same rule the server uses, whichever screen asked. A repeat of an operation
@@ -302,8 +337,9 @@ export async function command(data: EventData, opts: { reason?: string; opId?: s
     }
     let ev = core!.create(data, opts);
     if (core!.events.size === before) return ev; // same opId: already saved
-    // a helper's phone with a key signs every entry, so nobody on the way (the relay, another phone) can write in this person's name
-    if (creds!.role === "helper") { const rc = await remote.remoteCfg(db!); if (rc && rc.status !== "off") { ev = signEvent(ev, rc.id.seed); core!.events.set(ev.id, ev); } }
+    // a phone with a key signs every entry, so nobody on the way (the relay, another phone) can write in this person's name. The owner's too: if the
+    // shop moves to a new phone, helpers give back entries that were not in the backup, and the signature shows they are genuine
+    { const rc = await remote.remoteCfg(db!); if (rc && (hub || rc.status !== "off")) { ev = signEvent(ev, rc.id.seed); core!.events.set(ev.id, ev); } }
     try {
       const d: Delivery = hub ? "synced" : "local"; // the owner's phone IS the shop record: nothing to send
       const n = await db!.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: d, ev });
@@ -365,7 +401,7 @@ const local: Local = {
     await db!.transaction("rw", db!.events, db!.meta, async () => {
       for (const { cursor, ev } of items) {
         const have = await db!.events.where("id").equals(ev.id).first();
-        if (have) { if (have.delivery === "local" && ev.deviceId === creds!.deviceId) await db!.events.update(have.n!, { delivery: "synced", cursor }); continue; }
+        if (have) { if (have.delivery === "local" && ev.deviceId === creds!.deviceId) await db!.events.update(have.n!, { delivery: "synced", cursor }); else if (ev.deviceId !== creds!.deviceId && have.cursor !== cursor) await db!.events.update(have.n!, { cursor }); continue; }
         const p = parseEv(ev);
         if (!p.ok) continue; // a malformed entry from the server is never trusted into the book
         await db!.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: "synced", cursor, ev });
@@ -384,7 +420,7 @@ const local: Local = {
 let running = false;
 export async function syncNow(): Promise<void> {
   if (!db || !core || !creds || running) return;
-  if (hub) { setLinks(); await remoteIfDue(); return; } // the owner's phone is the server; helpers come to it, or write to it through the relay
+  if (hub) { setLinks(); await remoteIfDue(); await backupIfDue(); return; } // the owner's phone is the server; helpers come to it, or write to it through the relay
   // no direct link right now: the internet connection does the work, and says how it went
   if (creds.mode === "peer" && useShop.getState().remote && (!peerLink || peerLink.state !== "open")) { await remoteIfDue(); return; }
   running = true;
@@ -417,17 +453,34 @@ function startSyncLoop() {
   const poke = () => { backoff = 0; remoteSoon(500); scheduleSync(200); };
   window.addEventListener("online", poke);
   window.addEventListener("offline", () => set((s) => ({ sync: { ...s.sync, online: false } })));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poke(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") return poke();
+    void sendLater().catch(() => {}); // not allowed or not supported: the next opening sends it
+    // leaving the app: a good moment to bring the backup up to date. If it is cut off, the last good one stays and the next goes on from there.
+    if (hub && Date.now() - (useShop.getState().backup?.okAt ?? 0) > 120_000) void backupIfDue(true);
+  });
   window.addEventListener("focus", poke);
 }
 export const syncSoon = () => { backoff = 0; remoteDue = 0; scheduleSync(100); };
 
 // ---------- the internet connection (shared/core/sync/remote.ts): sealed letters through a relay, for phones that are never online together ----------
 // How long a change may wait for company before it is sent, and how often to look when nothing happens. Together these decide the relay's cost:
-// docs/REMOTE_SYNC_COST_ESTIMATE.md. While the app is not on the screen it only sends what is waiting; closed, it does nothing.
+// docs/SCALABILITY_AND_COST_REPORT.md. While the app is not on the screen it only sends what is waiting; closed, it does nothing.
 const HELPER_WAIT = 3_000, OWNER_WAIT = 10_000, LOOK = [20_000, 30_000, 60_000, 120_000, 300_000];
 let remoteDue = 0, /** the relay asked for quiet, or a limit is used up: nothing but a person's "Sync now" goes before this */ hold = 0, wanted = Infinity, quiet = 0, fails = 0, remoteTimer: ReturnType<typeof setTimeout> | null = null, remoteBusy = false;
-const remoteCtx = (): remote.RemoteCtx => ({ db: db!, lock: (fn) => withLock("tarazu-write", fn) });
+// settings that belong to the person, not the shop. On a new phone they fill only what was not chosen there yet
+const PREFS = ["tarazu-lang", "tarazu-digits", "tarazu-autoread", "tarazu-barcode-right"];
+const prefs = {
+  get: () => { const o: Record<string, string> = {}; try { for (const k of PREFS) { const v = localStorage.getItem(k); if (v !== null && v.length < 20_000) o[k] = v; } } catch { /* storage blocked */ } return o; },
+  put: (p: Record<string, string>) => { try { for (const k of PREFS) if (typeof p[k] === "string" && localStorage.getItem(k) === null) localStorage.setItem(k, p[k]); } catch { /* storage blocked */ } },
+};
+const remoteCtx = (): remote.RemoteCtx => ({ db: db!, lock: (fn) => withLock("tarazu-write", fn), prefs });
+/** The app is being left with something unsent: ask the browser to wake the service worker when there is internet (Chrome only; see sync/background.ts). */
+async function sendLater() {
+  if (!db || !("serviceWorker" in navigator) || !(await waiting(db))) return;
+  const reg = await navigator.serviceWorker.getRegistration() as (ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } }) | undefined;
+  await reg?.sync?.register(SEND_TAG);
+}
 
 async function showRemote(p: Partial<RemoteUi> = {}) {
   if (!db) return;
@@ -468,13 +521,14 @@ async function runRemote(force: boolean) {
   const wait = ok ? LOOK[Math.min(quiet >> 1, LOOK.length - 1)] : r.state === "revoked" ? 600_000 : Math.min(600_000, (r.state === "busy" ? 120_000 : 4_000) * 2 ** (fails - 1));
   remoteDue = Date.now() + Math.round(wait * (0.85 + Math.random() * 0.3)); hold = r.state === "busy" ? remoteDue : 0;
   if (wanted < Infinity) { const w = Math.max(0, wanted - Date.now()); wanted = Infinity; remoteDue = 0; remoteSoon(w); }
+  if (r.state === "moved") { remoteDue = Date.now() + 600_000; hub = await openHub(db); await showBackup(); }
   if (moved || r.state === "revoked") { await refresh(); await reloadDeliveryStates(); const dn = await getMeta<string[]>(db, "denied"); if (dn && creds?.role === "helper") set({ denied: dn }); chan?.postMessage("p"); bump(); for (const l of helperLinks) l.poke(); }
   if (!direct()) {
     const reach = ok || r.state === "revoked";
     set((s) => ({ sync: { ...s.sync, state: ok ? "ok" : r.state === "revoked" ? "revoked" : r.state === "error" ? "error" : r.state === "off" ? s.sync.state === "syncing" ? "idle" : s.sync.state : "offline", serverReachable: reach, detail: r.detail, online: navigator.onLine, lastOkAt: ok ? Date.now() : s.sync.lastOkAt } }));
     if (ok) await persistLastOk(true);
   } else if (creds?.mode === "hub" && ok) { set((s) => ({ sync: { ...s.sync, online: true, lastOkAt: Date.now() } })); await persistLastOk(true); }
-  await pendingCount(); await showRemote({ busy: false, reachable: r.state === "offline" ? false : r.state === "off" ? null : true, detail: ok ? undefined : r.detail });
+  await pendingCount(); await showRemote({ busy: false, reachable: r.state === "offline" ? false : r.state === "off" ? null : true, detail: ok || r.state === "moved" ? undefined : r.detail });
 }
 /** "Sync now" and "Try again": at once, whatever the plan was. */
 export async function syncAll() { backoff = 0; fails = 0; remoteDue = 0; if (!hub && (creds?.mode !== "peer" || peerLink?.state === "open")) await syncNow(); await remoteIfDue(true); }
@@ -483,9 +537,9 @@ export async function remoteTurnOn(url: string) {
   if (!(await remote.relayHealth(url))) throw Object.assign(new Error("unreachable"), { code: "unreachable" });
   const r = await withLock("tarazu-remote", () => remote.turnOn(remoteCtx(), url)); hub = await openHub(db!); await showRemote({ reachable: r.state !== "offline", detail: r.detail }); for (const l of helperLinks) l.poke(); remoteSoon(); return r;
 }
-export async function remoteTurnOff() { await withLock("tarazu-remote", () => remote.turnOff(remoteCtx())); hub = await openHub(db!); await showRemote({ reachable: null }); }
+export async function remoteTurnOff() { await withLock("tarazu-remote", () => remote.turnOff(remoteCtx(), !!useShop.getState().backup?.on)); hub = await openHub(db!); await showRemote({ reachable: null }); }
 export const remoteInvite = (denied: string[] = []) => remote.invite(remoteCtx(), denied);
-export async function remoteAnswer(pub: string, yes: boolean) { await remote.answerJoin(remoteCtx(), pub, yes); await showRemote(); await remoteIfDue(true); }
+export async function remoteAnswer(pub: string, yes: boolean) { await remote.answerJoin(remoteCtx(), pub, yes); await showRemote(); await remoteIfDue(true); backupSoon(); }
 /** New phone: ask to join over the internet, then wait for the owner's yes. The waiting goes on after the app is closed and opened again. */
 export async function remoteJoin(p: { code: string; name: string; deviceName: string; url: string }) { db ??= new RetailDb(); await remote.askToJoin(remoteCtx(), p); await showRemote(); waitForOwner(); }
 export async function remoteForgetJoin() { if (db) await remote.forgetJoin(remoteCtx()); await showRemote(); }
@@ -511,7 +565,53 @@ async function noteRelay(me: unknown) {
   } catch { /* the link closed: the next pull tries again */ }
 }
 
-// ---------- backup / restore ----------
+// ---------- locked backup of the owner's phone, and moving the shop to a new phone (shared/core/backup) ----------
+/** How often at most, while the app is open. A change of people or rights does not wait. */
+const BACKUP_EVERY = 10 * 60_000;
+let backupBusy = false, backupNow_ = false;
+async function showBackup(p: Partial<BackupUi> = {}) {
+  if (!db || !creds) return;
+  const b = await engine.backupMeta(db), st = creds.mode === "hub" ? await getMeta<{ held?: { why: string }[]; movedAway?: { at: number; left: number } }>(db, "hub") : undefined, here = await getMeta<MovedUi>(db, "movedHere");
+  const total = b?.on ? await db.events.count() : 0, held = st?.held ?? [];
+  set((s) => ({ movedHere: here ?? null, movedAway: st?.movedAway ?? null, held: { count: held.filter((h) => h.why !== "hidden").length, hidden: held.filter((h) => h.why === "hidden").length },
+    backup: creds?.mode === "hub" ? { busy: false, ...s.backup, on: !!b?.on, okAt: b?.okAt ?? null, count: b?.count ?? 0, behind: Math.max(0, total - (b?.count ?? 0)), bytes: b?.bytes ?? 0, problem: b?.problem, ...p } : null }));
+}
+function backupSoon() { backupNow_ = true; scheduleSync(1500); }
+async function backupIfDue(force = false): Promise<engine.BackupResult | null> {
+  if (!db || !hub || backupBusy) return null;
+  const b = await engine.backupMeta(db); if (!b?.on) { await showBackup(); return null; }
+  if (!force && !backupNow_ && Date.now() - Math.max(b.okAt ?? 0, b.triedAt ?? 0) < BACKUP_EVERY) { await showBackup(); return null; }
+  if (!navigator.onLine) { await showBackup(); return null; }
+  backupBusy = true; backupNow_ = false; await showBackup({ busy: true });
+  try {
+    // one tab at a time; a normal sync may run beside it
+    const r = await withLock("tarazu-backup", () => engine.backupRun(remoteCtx(), force)); if (r.state === "moved") { hub = await openHub(db!); await showRemote(); } return r;
+  } finally { backupBusy = false; await showBackup({ busy: false }); }
+}
+export const backupMakeCode = engine.makeCode;
+/** Owner, after typing the code back. The relay is needed for it, so the internet connection is switched on with it. */
+export async function backupTurnOn(code: string, url: string) {
+  if (!hub) throw new Error("only the owner's phone can do this");
+  const c = await remote.remoteCfg(db!); if (!c || (c.status === "off" && !c.holder)) await remoteTurnOn(url);
+  const r = await withLock("tarazu-backup", () => engine.backupOn(remoteCtx(), code)); await showBackup(); await showRemote(); return r;
+}
+export const backupNow = () => backupIfDue(true);
+export async function backupTurnOff() { await withLock("tarazu-backup", () => engine.backupOff(remoteCtx())); await showBackup(); }
+export const backupDownload = async () => JSON.stringify(await engine.backupFile(remoteCtx()));
+export type { Found, Opened } from "../backup/engine";
+const noShopYet = () => { if (creds) throw new Error("already_in_a_shop"); db ??= new RetailDb(); };
+export async function restoreFind(p: { code: string; url: string; file?: string }) { noShopYet(); return p.file ? engine.findInFile(p.code, p.file) : engine.findBackup(remoteCtx(), p.code, p.url); }
+export async function restoreOpen(f: engine.Found, version?: number) { noShopYet(); return engine.openBackup(remoteCtx(), f, version); }
+export async function restoreHere(o: engine.Opened, deviceName: string, onStep?: (done: number, all: number) => void) {
+  noShopYet(); const c = await withLock("tarazu-remote", () => engine.moveHere(remoteCtx(), o, deviceName, onStep));
+  await activate(c as Creds, await getMeta<MovedUi>(db!, "movedHere")); remoteSoon();
+}
+/** The owner looked at the note about the new phone. */
+export async function movedHereSeen() { const m = await getMeta<MovedUi>(db!, "movedHere"); if (m) await putMeta(db!, "movedHere", { ...m, seen: true }); await showBackup(); }
+export const heldEntries = async () => (hub ? withHub((h) => h.heldNow()) : []);
+export async function answerHeld(yes: boolean) { const r = await withHub((h) => h.answerHeld(yes)); await loadAll(); chan?.postMessage("p"); bump(); await showBackup(); remoteSoon(); backupSoon(); for (const l of helperLinks) l.poke(); return r; }
+
+// ---------- plain backup file (a shop with a computer, or an owner without a recovery code) ----------
 export async function exportBackup(): Promise<string> {
   const rows = await db!.events.toArray();
   return JSON.stringify({ format: "tarazu-backup-1", exportedAt: Date.now(), shopId: creds!.shopId, shopName: creds!.shopName, deviceId: creds!.deviceId, events: rows.map((r) => ({ ev: r.ev, delivery: r.delivery })) });
@@ -561,7 +661,7 @@ export async function dropLocalDataAndUnpair() {
   for (const l of helperLinks) l.close(); helperLinks.clear(); peerLink?.close(); peerLink = null; hub = null;
   if (remoteTimer) clearTimeout(remoteTimer); remoteTimer = null; if (asking) clearTimeout(asking); asking = null;
   await db?.delete(); db = null; core = null; creds = null; delivery.clear(); started = false;
-  set({ phase: "unpaired", creds: null, rev: 0, remote: null });
+  set({ phase: "unpaired", creds: null, rev: 0, remote: null, backup: null, movedHere: null, movedAway: null, held: { count: 0, hidden: 0 } });
 }
 export const saveErrorText = (e: unknown) => (e instanceof SaveError ? e.code : "failed");
 export const roleOf = () => creds?.role ?? "helper";

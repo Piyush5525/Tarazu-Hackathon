@@ -31,6 +31,7 @@ export const dexLog = (db: RetailDb): HubLog => ({
   find: async (id) => { const r = await db.events.where("id").equals(id).first(); return r ? { cursor: r.n!, ev: r.ev } : undefined; },
   hasOp: async (op) => (await db.events.where("ev.opId").equals(op).count()) > 0,
   append: async (ev) => db.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: "synced", ev }),
+  fill: async (ev) => { await db.events.where("id").equals(ev.id).modify({ ev }); },
   range: async (after, limit) => (await db.events.where("n").above(after).limit(limit).toArray()).map((r) => ({ cursor: r.n!, ev: r.ev })),
   latest: async () => (await db.events.orderBy("n").last())?.n ?? 0,
 });

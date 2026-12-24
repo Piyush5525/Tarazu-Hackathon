@@ -10,11 +10,13 @@ import { useStore } from "@/lib/store";
 import { confirmPasswordReset, passwordLogin, requestPasswordReset, pairCreate, pairCreateLocal, useShop } from "@/core/ledger/client";
 import { HelperConnect } from "@/components/retail/PeerConnect";
 import PasswordField, { type Ch, type Phase } from "@/components/auth/PasswordField";
+import { PHONE_ONLY } from "@/lib/host";
+import { RestoreShop } from "@/components/retail/BackupPanel";
 import { MIN, rate, type Rating } from "@/components/auth/strength";
 import "@/components/auth/login.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--lg-font", display: "swap" });
-type View = "signup" | "login" | "peer" | "forgot";
+type View = "signup" | "login" | "peer" | "forgot" | "restore";
 /** What the person typed, kept while they move between the cards. */
 type Draft = { login: string; shop: string; name: string; device: string };
 type CardProps = { draft: Draft; set: (p: Partial<Draft>) => void; go: (v: View) => void; celebrate: (on: boolean) => void; done: () => void };
@@ -38,11 +40,12 @@ export default function Home() {
   const [view, setView] = useState<View>("signup"), [draft, setDraft] = useState<Draft>({ login: "", shop: "", name: "", device: "" });
   const [naming, setNaming] = useState(false), local = useRef<() => void>(() => {}), celebrating = useRef(false);
   // someone who has logged in on this phone before sees Log in first
-  useEffect(() => { try { if (localStorage.getItem(KNOWN)) setView("login"); } catch { /* storage blocked */ } }, []);
+  useEffect(() => { try { if (!PHONE_ONLY && localStorage.getItem(KNOWN)) setView("login"); } catch { /* storage blocked */ } }, []);
   useEffect(() => {
     if (phase !== "ready") return;
     try { localStorage.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
-    if (!celebrating.current) router.replace("/counter");
+    const m = useShop.getState().movedHere; // right after a restore the owner first looks at the list of phones
+    if (!celebrating.current) router.replace(m && !m.seen ? "/devices" : "/counter");
   }, [phase, router]);
   // this phone already asked a far-away owner to let it in: show the wait, also after the app was closed
   const asking = useShop((s) => s.phase === "unpaired" && (s.remote?.status === "pending" || s.remote?.status === "refused"));
@@ -50,6 +53,7 @@ export default function Home() {
   if (phase === "boot" || (phase === "ready" && !celebrating.current)) return <div className="grid min-h-[60vh] place-items-center"><Image src="/images/logo-tarazu.svg" alt="" width={72} height={72} /></div>;
 
   const card: CardProps = { draft, set: (p) => setDraft((d) => ({ ...d, ...p })), go: setView, celebrate: (on) => { celebrating.current = on; }, done: () => router.replace("/counter") };
+  const again = <button type="button" className="lg-pill" data-testid="go-restore" onClick={() => setView("restore")}>{t({ en: "Lost your phone? Get your shop back", hi: "फ़ोन खो गया? दुकान वापस लाओ", bn: "ফোন হারিয়েছে? দোকান ফিরিয়ে আনো" })}</button>;
   return (
     <div className={`lg ${inter.variable}`}>
       <div className="lg-stage">
@@ -58,14 +62,18 @@ export default function Home() {
         </div>
         <div className="lg-card-wrap">
           <span className="lg-card-glow" aria-hidden="true" />
-          {view === "signup" ? <SignupCard key="signup" {...card} naming={naming} local={local} />
+          {view === "signup" && PHONE_ONLY ? <StartCard key="start" {...card} />
+            : view === "signup" ? <SignupCard key="signup" {...card} naming={naming} local={local} />
             : view === "login" ? <LoginCard key="login" {...card} />
             : view === "forgot" ? <ForgotCard key="forgot" {...card} />
+            : view === "restore" ? <RestoreCard key="restore" {...card} />
             : <PeerCard key="peer" {...card} />}
         </div>
-        {view === "signup" && <div className="lg-under">
+        {view === "signup" && PHONE_ONLY && <div className="lg-under"><button type="button" className="lg-pill" data-testid="go-helper" onClick={() => setView("peer")}>{t({ en: "Helper? Connect to the owner's phone", hi: "हेल्पर? मालिक के फ़ोन से जुड़ो", bn: "সহকারী? মালিকের ফোনের সঙ্গে জোড়ো" })}</button>{again}</div>}
+        {view === "signup" && !PHONE_ONLY && <div className="lg-under">
           <button type="button" className="lg-pill" data-testid="start-local" onClick={() => local.current()}>{t({ en: "No computer? Use this phone as the main phone", hi: "कंप्यूटर नहीं? इस फ़ोन को मुख्य फ़ोन बनाओ", bn: "কম্পিউটার নেই? এই ফোনকে মূল ফোন করো" })}</button>
           <button type="button" className="lg-pill" onClick={() => setView("peer")}>{t({ en: "Helper? Connect to the owner's phone", hi: "हेल्पर? मालिक के फ़ोन से जुड़ो", bn: "সহকারী? মালিকের ফোনের সঙ্গে জোড়ো" })}</button>
+          {again}
           {!naming && <button type="button" className="lg-pill" onClick={() => setNaming(true)}>{t({ en: "Name this phone", hi: "इस फ़ोन को नाम दो", bn: "এই ফোনের নাম দাও" })}</button>}
         </div>}
         {view === "login" && <div className="lg-under"><button type="button" className="lg-pill" onClick={() => setView("forgot")}>{t({ en: "Forgot password?", hi: "पासवर्ड भूल गए?", bn: "পাসওয়ার্ড ভুলে গেছ?" })}</button></div>}
@@ -220,6 +228,27 @@ function SignupCard({ draft, set, go, celebrate, done, naming, local }: CardProp
   );
 }
 
+/** The public app: a shop is started on this phone with two names. There is no account and no password, because there is no server that would keep them. */
+function StartCard({ draft, set, celebrate, done }: CardProps) {
+  const t = useT(), [shake, setShake] = useState(0), [step, setStep] = useState(0), [err, setErr] = useState("");
+  useFirstBox(["lg-shop", "lg-name"]);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); if (step) return;
+    if (!draft.shop.trim() || !draft.name.trim()) { setErr(t({ en: "Write the shop name and your name first.", hi: "पहले दुकान का नाम और अपना नाम लिखो।", bn: "আগে দোকানের নাম আর নিজের নাম লেখো।" })); setShake((n) => n + 1); document.getElementById(draft.shop.trim() ? "lg-name" : "lg-shop")?.focus(); return; }
+    try { celebrate(true); setStep(1); await pairCreateLocal({ shopName: draft.shop.trim(), ownerName: draft.name.trim(), deviceName: draft.device.trim() || "Owner phone" }); setStep(2); await wait(700); done(); }
+    catch { celebrate(false); setStep(0); setErr(t({ en: "This phone could not save the shop. Free some space, or leave private mode, and try again.", hi: "यह फ़ोन दुकान सेव नहीं कर पाया। थोड़ी जगह ख़ाली करो या प्राइवेट मोड बंद करो, फिर कोशिश करो।", bn: "এই ফোন দোকান সেভ করতে পারেনি। একটু জায়গা খালি করো বা প্রাইভেট মোড বন্ধ করো, আবার চেষ্টা করো।" })); }
+  };
+  return (
+    <form className="lg-card" onSubmit={submit} noValidate>
+      <Head title={t({ en: "Start your shop", hi: "अपनी दुकान शुरू करो", bn: "নিজের দোকান শুরু করো" })} sub={t({ en: "This phone keeps the shop's book. It works without internet.", hi: "यह फ़ोन दुकान का खाता रखेगा। बिना इंटरनेट चलता है।", bn: "এই ফোন দোকানের খাতা রাখবে। ইন্টারনেট ছাড়াই চলে।" })} />
+      <Text id="lg-shop" label={t({ en: "Shop name", hi: "दुकान का नाम", bn: "দোকানের নাম" })} value={draft.shop} onChange={(v) => { set({ shop: v }); setErr(""); }} bad={!draft.shop.trim()} shake={shake} disabled={step > 0} autoComplete="organization" maxLength={60} />
+      <Text id="lg-name" label={t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })} value={draft.name} onChange={(v) => { set({ name: v }); setErr(""); }} bad={!draft.name.trim()} shake={shake} disabled={step > 0} autoComplete="name" maxLength={60} />
+      {err && <p className="lg-hint" data-level="common" role="alert">{err}</p>}
+      <Submit step={step} labels={[t({ en: "Start my shop", hi: "दुकान शुरू करो", bn: "দোকান শুরু করো" }), t({ en: "Setting up your shop", hi: "दुकान तैयार हो रही है", bn: "দোকান তৈরি হচ্ছে" }), t({ en: "Shop is ready", hi: "दुकान तैयार है", bn: "দোকান তৈরি" })]} />
+    </form>
+  );
+}
+
 function LoginCard({ draft, set, go, celebrate, done }: CardProps) {
   const t = useT(), errText = useErrText(), pw = usePassword("lg-pw", "current-password");
   useFirstBox(["lg-login", "lg-pw"]);
@@ -247,6 +276,18 @@ function LoginCard({ draft, set, go, celebrate, done }: CardProps) {
   );
 }
 
+/** The owner's phone was lost or changed: the recovery code brings the shop to this phone. */
+function RestoreCard({ go }: CardProps) {
+  const t = useT();
+  return (
+    <div className="lg-card">
+      <Head title={t({ en: "Get my shop back", hi: "मेरी दुकान वापस लाओ", bn: "আমার দোকান ফিরিয়ে আনো" })} sub={t({ en: "For the owner, on a new phone. You need the recovery code you wrote on paper.", hi: "मालिक के लिए, नए फ़ोन पर। काग़ज़ पर लिखा कोड चाहिए।", bn: "মালিকের জন্য, নতুন ফোনে। কাগজে লেখা কোড লাগবে।" })} />
+      <div className="lg-peer"><RestoreShop deviceName="Owner phone" /></div>
+      <p className="lg-switch"><button type="button" onClick={() => go("signup")}>{t({ en: "Go back", hi: "वापस जाओ", bn: "ফিরে যাও" })}</button></p>
+    </div>
+  );
+}
+
 function PeerCard({ draft, set, go }: CardProps) {
   const t = useT(), asking = useShop((s) => s.remote?.status === "pending" || s.remote?.status === "refused"), [ready, setReady] = useState(asking), [shake, setShake] = useState(0);
   useFirstBox(["lg-name"]);
@@ -258,7 +299,8 @@ function PeerCard({ draft, set, go }: CardProps) {
         <Text id="lg-dev" label={t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })} value={draft.device} onChange={(v) => set({ device: v })} bad={false} shake={0} placeholder="Helper phone" />
         <button type="submit" className="lg-submit" data-testid="join-peer" data-step={0}><span className="lg-submit-track"><span>{t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" })}</span></span></button>
       </> : <div className="lg-peer"><HelperConnect join name={draft.name} deviceName={draft.device.trim() || "Helper phone"} /></div>}
-      <p className="lg-switch">{t({ en: "Have a login?", hi: "लॉगिन है?", bn: "লগইন আছে?" })}{" "}<button type="button" onClick={() => go("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button></p>
+      {PHONE_ONLY ? <p className="lg-switch">{t({ en: "Starting your own shop?", hi: "अपनी दुकान शुरू करनी है?", bn: "নিজের দোকান শুরু করবে?" })}{" "}<button type="button" onClick={() => go("signup")}>{t({ en: "Go back", hi: "वापस जाओ", bn: "ফিরে যাও" })}</button></p>
+        : <p className="lg-switch">{t({ en: "Have a login?", hi: "लॉगिन है?", bn: "লগইন আছে?" })}{" "}<button type="button" onClick={() => go("login")}>{t({ en: "Log in", hi: "लॉगिन", bn: "লগইন" })}</button></p>}
     </form>
   );
 }

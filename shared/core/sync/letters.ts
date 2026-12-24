@@ -11,19 +11,27 @@ import { roomText, type Mail } from "./relay-api";
 
 export type Letter =
   /** helper -> owner: entries, and how far I have the book. `again`: something is missing here, start over from `have` */
-  | { t: "push"; events: Ev[]; have: number; again?: boolean }
+  | { t: "push"; events: Ev[]; have: number; again?: boolean; gen?: number }
   | { t: "join"; lookup: string; code: string; name: string; deviceName: string }
   /** owner -> helper: the owner's answers, and the part of the book between `from` and `to` this person may see */
-  | { t: "update"; n: number; acks: Ack[]; from: number; to: number; events: { cursor: number; ev: Ev }[]; me: { shopName: string; denied: string[] } }
+  | { t: "update"; n: number; acks: Ack[]; from: number; to: number; events: { cursor: number; ev: Ev }[]; me: { shopName: string; denied: string[] }; /** only after the shop moved to a new main phone, see backup/moved.ts */ gen?: number; base?: number; head?: number }
+  /** helper -> new main phone: entries of other phones that the new main phone did not have in its backup */
+  | { t: "return"; events: Ev[] }
+  /** the replaced phone -> the main phone: what was written on it after the last backup. Never taken without the owner's yes */
+  | { t: "leftover"; events: Ev[] }
+  /** new main phone -> a phone it does not know (it joined after the last backup) */
+  | { t: "who" }
+  /** its answer. The owner has to say yes again */
+  | { t: "again"; name: string; deviceName: string; deviceId: string; memberId: string; tokenHash: string; denied: string[] }
   | { t: "joined"; creds: Creds }
   | { t: "refused"; reason: string };
 
-const b64u = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
-const unb64u = (s: string) => { const t = atob(s.replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+export const b64u = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+export const unb64u = (s: string) => { const t = atob(s.replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
 /** A small sealed letter could unpack to something huge; stop at 8 MB. */
-function unpack(z: Uint8Array): string {
+export function unpack(z: Uint8Array, max = 8_000_000): string {
   const parts: Uint8Array[] = []; let n = 0;
-  const inf = new Inflate((c) => { n += c.length; if (n > 8_000_000) throw new Error("letter too large"); parts.push(c); });
+  const inf = new Inflate((c) => { n += c.length; if (n > max) throw new Error("letter too large"); parts.push(c); });
   for (let i = 0; i < z.length; i += 2048) inf.push(z.subarray(i, i + 2048), i + 2048 >= z.length);
   const all = new Uint8Array(n); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
   return strFromU8(all);

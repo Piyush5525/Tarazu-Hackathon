@@ -8,7 +8,7 @@ export type Ack =
 export type PullPage = { events: { cursor: number; ev: Ev }[]; nextCursor: number; hasMore: boolean; serverCursor: number };
 
 export class TransportError extends Error {
-  constructor(public kind: "network" | "http", public status = 0, public code = "") { super(`${kind}:${status}:${code}`); }
+  constructor(public kind: "network" | "http", public status = 0, public code = "", /** what else the answer said */ public info?: Record<string, unknown>) { super(`${kind}:${status}:${code}`); }
 }
 export interface Transport {
   push(events: Ev[]): Promise<{ acks: Ack[] }>;

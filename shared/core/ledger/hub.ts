@@ -14,15 +14,20 @@ import type { Ev, Role } from "./types";
 
 export type HubMember = { id: string; name: string; role: Role; revoked: boolean; /** abilities the owner switched off */ denied?: string[]; /** opt-in abilities the owner switched on */ granted?: string[] };
 export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number; /** public key registered by this phone; once set, every entry from it must be signed */ pubkey?: string | null;
-  /** internet connection, owner's phone only: how far this phone has been sent the book through the relay */ remote?: RemoteState };
+  /** internet connection, owner's phone only: how far this phone has been sent the book through the relay */ remote?: RemoteState; /** an owner's phone that was replaced by a new one: its entries stay, but it writes no more */ replaced?: boolean };
 /** `sent`: the book has been put in letters for this phone up to here. `n`: number of the last letter. `view`: the rights it was made for.
  *  `open`: letters since the phone was last heard from. `told`: what the relay was told about this phone. */
-export type RemoteState = { sent: number; n: number; view: string; open: number; last?: string; /** how far this phone last said it has the book */ have?: number; told?: "active" | "revoked"; heardAt?: number };
+export type RemoteState = { sent: number; n: number; view: string; open: number; last?: string; /** how far this phone last said it has the book */ have?: number; told?: "active" | "revoked"; heardAt?: number; /** it has not heard yet that the shop moved to this phone */ greet?: boolean };
 export type HubInvite = { codeHash: string; role: Role; expiresAt: number; usedAt: number | null; /** abilities switched off from the start */ denied?: string[]; /** internet invitation: its public part */ lookup?: string; /** the relay's own clock for the end of it */ relayEnds?: number; tries?: number };
 /** A phone that asked to join over the internet and waits for the owner's yes. */
-export type HubJoin = { pub: string; name: string; deviceName: string; /** the same number stands on the new phone */ check: string; at: number; denied: string[] };
+export type HubJoin = { pub: string; name: string; deviceName: string; /** the same number stands on the new phone */ check: string; at: number; denied: string[]; /** a phone that belonged to this shop already, but joined after the backup this phone was restored from */ known?: { deviceId: string; memberId: string; tokenHash: string } };
+/** An entry that came back from another phone after the shop moved, and could not simply be put in the book. The owner decides; nothing is thrown away. */
+export type HeldEntry = { ev: unknown; why: "old_phone" | "hidden" | "gap" | "unsigned" | "unknown_phone" | "removed_phone" | "invalid"; from: string; at: number };
 export type HubQuarantine = { deviceId: string; eventId: string; reason: string; at: number };
-export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[]; joins?: HubJoin[]; /** where helpers can reach this shop over the internet; absent = switched off */ relay?: { url: string; room: string; owner: string } };
+export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[]; joins?: HubJoin[]; /** where helpers can reach this shop over the internet; absent = switched off */ relay?: { url: string; room: string; owner: string };
+  /** goes up each time the shop moves to a new main phone; absent = 1 */ gen?: number; /** arrival number of the last entry this phone was restored with */ base?: number;
+  /** this phone is no longer the main phone: it writes nothing and answers no helper */ movedAway?: { at: number; left: number }; /** just restored: ask the relay which phones were let in or removed since the backup */ settle?: boolean;
+  held?: HeldEntry[]; /** held entries the owner said no to: kept, not counted */ leftOut?: HeldEntry[] };
 
 /** The owner's event log. The cursor is its arrival order, so a helper pulling "after N" gets exactly what arrived after N. */
 export interface HubLog {
@@ -31,6 +36,7 @@ export interface HubLog {
   append(ev: Ev): Promise<number>;
   range(after: number, limit: number): Promise<{ cursor: number; ev: Ev }[]>;
   latest(): Promise<number>;
+  /** the full form of an entry that came back without its cost */ fill?(ev: Ev): Promise<void>;
 }
 
 export type Creds = { token: string; shopId: string; shopName: string; memberId: string; memberName: string; role: Role; deviceId: string; deviceName: string };
@@ -38,7 +44,9 @@ export type HubRequest =
   | { op: "join"; code: string; name: string; deviceName: string }
   | { op: "key"; token: string; publicKey: string }
   | { op: "push"; token: string; events: unknown[] }
-  | { op: "pull"; token: string; after: number; limit: number };
+  | { op: "pull"; token: string; after: number; limit: number }
+  /** after the shop moved to a new phone: entries of other phones that the new one does not have */
+  | { op: "return"; token: string; events: unknown[] };
 export type HubReply = { status: number; body: unknown };
 
 const INVITE_TTL_MS = 15 * 60_000;
@@ -98,11 +106,11 @@ export class Hub {
   /** Owner-only: let a removed phone back in. It keeps its own numbering, so entries it could not send still fit. */
   async restore(deviceId: string) {
     const d = this.state.devices.find((x) => x.id === deviceId);
-    if (!d) return false;
+    if (!d || d.replaced) return false;
     d.revoked = false; await this.save(this.state); return true;
   }
   devices() {
-    return this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { id: d.id, name: d.name, member: m.name, role: m.role, revoked: d.revoked, lastSeq: d.lastSeq, lastSyncAt: d.lastSyncAt, createdAt: d.createdAt, remote: !!d.pubkey && !!this.state.relay }; });
+    return this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { id: d.id, name: d.name, member: m.name, role: m.role, revoked: d.revoked, replaced: !!d.replaced, lastSeq: d.lastSeq, lastSyncAt: d.lastSyncAt, createdAt: d.createdAt, remote: !!d.pubkey && !!this.state.relay }; });
   }
 
   /** Requests are handled one at a time: two arriving together can never interleave inside one transaction's worth of checks. */
@@ -145,23 +153,87 @@ export class Hub {
   }
   async allowJoin(pub: string): Promise<Creds | null> {
     const j = this.state.joins?.find((x) => x.pub === pub); if (!j) return null;
-    const memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
     this.state.joins = this.state.joins!.filter((x) => x !== j);
+    if (j.known && !this.state.devices.some((d) => d.id === j.known!.deviceId)) {
+      // the same phone and person as before the shop moved: its own numbering goes on, so everything it has fits in again
+      if (!this.state.members.some((m) => m.id === j.known!.memberId)) this.state.members.push({ id: j.known.memberId, name: j.name, role: "helper", revoked: false, denied: j.denied });
+      this.state.devices.push({ id: j.known.deviceId, memberId: j.known.memberId, name: j.deviceName, tokenHash: j.known.tokenHash, revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: this.clock(), pubkey: pub });
+      await this.save(this.state); return null;
+    }
+    const memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
     this.state.members.push({ id: memberId, name: j.name, role: "helper", revoked: false, denied: j.denied });
     this.state.devices.push({ id: deviceId, memberId, name: j.deviceName, tokenHash: hash(token), revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: this.clock(), pubkey: pub });
     await this.save(this.state);
     return { token, shopId: this.state.shopId, shopName: this.state.shopName, memberId, memberName: j.name, role: "helper", deviceId, deviceName: j.deviceName };
   }
-  async refuseJoin(pub: string) { this.state.joins = (this.state.joins ?? []).filter((j) => j.pub !== pub); await this.save(this.state); }
+  /** A phone the relay still lets in, but that this phone (restored from an older backup) does not know. The owner has to say yes again. */
+  async askAgain(p: { pub: string; name: string; deviceName: string; check: string; deviceId: string; memberId: string; tokenHash: string; denied?: unknown }) {
+    const name = String(p.name ?? "").trim(), dev = String(p.deviceName ?? "").trim(), member = this.state.members.find((m) => m.id === p.memberId);
+    if (!isPub(p.pub) || !name || !dev || name.length > 60 || dev.length > 60 || !/^d_[0-9a-f]{16}$/.test(String(p.deviceId)) || !/^m_[0-9a-f]{16}$/.test(String(p.memberId)) || !/^[0-9a-f]{64}$/.test(String(p.tokenHash))) return;
+    if (member?.role === "owner" || this.state.devices.some((d) => d.pubkey === p.pub || d.id === p.deviceId) || this.state.joins?.some((j) => j.pub === p.pub)) return;
+    (this.state.joins ??= []).push({ pub: p.pub, name: member?.name ?? name, deviceName: dev, check: p.check, at: this.clock(), denied: member?.denied ?? (Array.isArray(p.denied) ? p.denied.filter(isPermission) : []), known: { deviceId: p.deviceId, memberId: p.memberId, tokenHash: p.tokenHash } });
+    await this.save(this.state);
+  }
+  // ---------- after the shop moved to this phone: entries that were not in the backup come back from other phones ----------
+  /** Entries by the owner's old phone or by other helpers. A signature proves who wrote each one, whoever brings it. `ask`: nothing is taken without the owner's yes. */
+  async takeBack(raw: unknown[], o: { ownerPub?: string; from: string; ask?: boolean }) {
+    let added = 0; const now = this.clock(), held = (this.state.held ??= []);
+    const list = raw.slice(0, 500).map((x) => ({ x, p: parseEv(x) })).sort((a, b) => (a.p.ok && b.p.ok ? (a.p.ev.deviceId < b.p.ev.deviceId ? -1 : a.p.ev.deviceId > b.p.ev.deviceId ? 1 : a.p.ev.seq - b.p.ev.seq) : 0));
+    const idOf = (e: unknown) => (e as { id?: unknown })?.id;
+    const hold = (ev: unknown, why: HeldEntry["why"]) => {
+      const i = held.findIndex((h) => idOf(h.ev) === idOf(ev)), h = { ev, why, from: o.from, at: now };
+      if (i >= 0) { if (held[i].why === "hidden" && why !== "hidden") held[i] = h; } // now the full entry is here instead of the note that something was there
+      else if (!this.state.leftOut?.some((x) => x.why !== "hidden" && idOf(x.ev) === idOf(ev))) held.push(h);
+    };
+    for (const { x, p } of list) {
+      if (!p.ok) { hold(x, "invalid"); continue; }
+      const ev = p.ev, have = await this.log.find(ev.id);
+      if (have) { if (ev.sigx && !have.ev.sigx && o.ownerPub && verifyEvent(ev, o.ownerPub) && ev.sig === have.ev.sig) await this.log.fill?.(ev); continue; } // the same entry, now with its cost
+      if (await this.log.hasOp(ev.opId)) continue;
+      const d = this.state.devices.find((y) => y.id === ev.deviceId), m = this.state.members.find((y) => y.id === d?.memberId), key = m?.role === "owner" ? o.ownerPub : d?.pubkey;
+      const why: HeldEntry["why"] | null = !d || !m ? "unknown_phone" : !key || !verifyEvent(ev, key) || ev.actorId !== m.id || ev.actorRole !== m.role ? "unsigned" : ev.data.k === "WITHHELD" ? "hidden" : o.ask ? "old_phone" : m.role === "owner" ? null : d.revoked || m.revoked ? "removed_phone" : ev.seq !== d.lastSeq + 1 ? "gap" : null;
+      if (why) { hold(ev, why); continue; }
+      await this.log.append(ev); d!.lastSeq = Math.max(d!.lastSeq, ev.seq); added++;
+    }
+    await this.save(this.state); return { added, held: held.length };
+  }
+  /** Held entries that are still open. Those that arrived another way meanwhile are dropped from the list. */
+  async heldNow(): Promise<HeldEntry[]> {
+    const h = this.state.held ?? [], open: HeldEntry[] = [];
+    for (const e of h) { const id = (e.ev as Partial<Ev>)?.id; if (!(id && (await this.log.find(String(id))))) open.push(e); }
+    if (open.length !== h.length) { this.state.held = open; await this.save(this.state); }
+    return open;
+  }
+  /** The owner's decision about all of them. Yes: they go into the book in their old order. No: they are kept aside and never count. */
+  async answerHeld(yes: boolean) {
+    const open = (await this.heldNow()).slice().sort((a, b) => ((a.ev as Ev).seq ?? 0) - ((b.ev as Ev).seq ?? 0)); let added = 0;
+    for (const h of open) {
+      const p = parseEv(h.ev);
+      if (yes && p.ok && p.ev.data.k !== "WITHHELD" && !(await this.log.hasOp(p.ev.opId))) {
+        await this.log.append(p.ev); added++;
+        // a helper's own number moves on only without a hole: its phone may still send the entry in between
+        const d = this.state.devices.find((x) => x.id === p.ev.deviceId); if (d && (d.replaced || p.ev.seq === d.lastSeq + 1)) d.lastSeq = Math.max(d.lastSeq, p.ev.seq);
+      }
+      else (this.state.leftOut ??= []).push(h);
+    }
+    this.state.held = []; await this.save(this.state); return { added, left: open.length - added };
+  }
+  async refuseJoin(pub: string) {
+    const k = this.state.joins?.find((j) => j.pub === pub), d = k?.known;
+    // the relay still lets this phone in, so it has to be told: keep it in the list as a removed phone
+    if (k && d) { if (!this.state.members.some((m) => m.id === d.memberId)) this.state.members.push({ id: d.memberId, name: k.name, role: "helper", revoked: false, denied: k.denied }); this.state.devices.push({ id: d.deviceId, memberId: d.memberId, name: k.deviceName, tokenHash: d.tokenHash, revoked: true, lastSeq: 0, lastSyncAt: null, createdAt: this.clock(), pubkey: pub }); }
+    this.state.joins = (this.state.joins ?? []).filter((j) => j.pub !== pub); await this.save(this.state); }
 
   private async dispatch(req: HubRequest): Promise<HubReply> {
     try {
+      if (this.state.movedAway) return err(409, "moved", "the shop is on another phone now");
       if (req.op === "join") return await this.join(req);
       const a = this.auth((req as { token?: string }).token);
       if ("status" in a) return a;
       if (req.op === "key") return await this.registerKey(a, req.publicKey);
       if (req.op === "push") return await this.push(a, req.events);
       if (req.op === "pull") return await this.pull(a, req.after, req.limit);
+      if (req.op === "return") { if (!Array.isArray(req.events) || req.events.length > 500) return err(400, "bad_batch"); return { status: 200, body: await this.takeBack(req.events, { ownerPub: this.state.relay?.owner, from: a.member.name }) }; }
       return err(400, "unknown");
     } catch (e) { return err(500, "hub_failed", e instanceof Error ? e.message : String(e)); }
   }
@@ -283,7 +355,7 @@ export class Hub {
       hasMore: rows.length > lim,
       serverCursor: await this.log.latest(),
       deviceLastSeq: a.device.lastSeq,
-      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id, denied: a.member.role === "owner" ? [] : a.member.denied ?? [], ...(this.state.relay ? { relay: this.state.relay } : {}) },
+      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id, denied: a.member.role === "owner" ? [] : a.member.denied ?? [], ...(this.state.relay ? { relay: this.state.relay } : {}), ...((this.state.gen ?? 1) > 1 ? { gen: this.state.gen, base: this.state.base ?? 0, head: a.device.lastSeq } : {}) },
     };
     return out;
   }

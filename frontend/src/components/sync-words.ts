@@ -6,7 +6,10 @@ import { useShop } from "@/core/ledger/client";
 
 export type SyncWord = { kind: "ok" | "wait" | "offline" | "busy" | "look"; text: string };
 export function useSyncWord(): SyncWord | null {
-  const t = useT(), s = useShop((x) => x.sync), r = useShop((x) => x.remote), mode = useShop((x) => x.creds?.mode);
+  const t = useT(), s = useShop((x) => x.sync), r = useShop((x) => x.remote), mode = useShop((x) => x.creds?.mode), away = useShop((x) => !!x.movedAway), held = useShop((x) => x.held.count), alarm = useShop((x) => !!x.backup?.on && !!x.backup.problem);
+  if (away) return { kind: "look", text: t({ en: "The shop is on another phone now", hi: "दुकान अब दूसरे फ़ोन पर है", bn: "দোকান এখন অন্য ফোনে" }) };
+  if (held) return { kind: "look", text: t({ en: "Entries from the old phone. Look", hi: "पुराने फ़ोन की एंट्री। देखो", bn: "পুরনো ফোনের এন্ট্রি। দেখো" }) };
+  if (alarm) return { kind: "look", text: t({ en: "Backup needs attention", hi: "बैकअप पर ध्यान दो", bn: "ব্যাকআপে নজর দাও" }) };
   if (!r || r.status === "off" || s.state === "revoked") return null;
   const n = s.pending;
   if (r.joins.length) return { kind: "look", text: t({ en: "A phone wants to join. See it", hi: "एक फ़ोन जुड़ना चाहता है। देखो", bn: "একটি ফোন যোগ দিতে চায়। দেখো" }) };

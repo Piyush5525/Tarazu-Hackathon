@@ -16,7 +16,7 @@ import type { RemoteCtx, RemoteResult } from "@/core/sync/remote";
 import type { Ev, EventData } from "@/core/ledger/types";
 
 export const URL_ = "https://relay.test";
-const MIGRATION = fs.readFileSync(path.resolve("cloud/relay/migrations/0001_init.sql"), "utf8");
+const sqlOf = (dir: string) => fs.readdirSync(path.resolve(dir)).sort().map((f) => fs.readFileSync(path.resolve(dir, f), "utf8")).join("\n");
 
 /** Cloudflare's D1 interface over node's SQLite: same SQL, same database engine. A batch is one transaction, as on D1. */
 export function d1(db: DatabaseSync): D1 {
@@ -29,12 +29,12 @@ export function d1(db: DatabaseSync): D1 {
 }
 
 export class Relay {
-  sql = new DatabaseSync(":memory:"); env: Env; down = false; log: { path: string; body: string; status: number }[] = [];
+  sql = new DatabaseSync(":memory:"); vault = new DatabaseSync(":memory:"); env: Env; down = false; log: { path: string; body: string; status: number }[] = [];
   /** change what comes back or goes in, to play the network's tricks */ onReply?: (path: string, r: Response) => Promise<Response> | Response; onRequest?: (path: string, body: string) => string;
   constructor(env: Partial<Env> = {}) {
-    this.sql.exec(MIGRATION);
+    this.sql.exec(sqlOf("cloud/relay/migrations")); this.vault.exec(sqlOf("cloud/relay/migrations-backup"));
     const free = { limit: async () => ({ success: true }) };
-    this.env = { DB: d1(this.sql), RL_OPEN: free, RL_PHONE: free, ...env };
+    this.env = { DB: d1(this.sql), VAULT: d1(this.vault), RL_OPEN: free, RL_PHONE: free, ...env };
   }
   fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     if (this.down) throw new TypeError("Failed to fetch");
@@ -44,7 +44,7 @@ export class Relay {
     return this.onReply ? this.onReply(p, r) : r;
   };
   /** everything the relay has on disk, as text */
-  dump() { return ["rooms", "devices", "invites", "mail"].map((t) => JSON.stringify(this.sql.prepare(`SELECT * FROM ${t}`).all())).join("\n"); }
+  dump() { return ["rooms", "devices", "invites", "mail"].map((t) => JSON.stringify(this.sql.prepare(`SELECT * FROM ${t}`).all())).concat(["parts", "versions"].map((t) => JSON.stringify(this.vault.prepare(`SELECT * FROM ${t}`).all()))).join("\n"); }
   waiting(pub?: string) { return (this.sql.prepare(`SELECT COUNT(*) AS n FROM mail WHERE taken_at IS NULL ${pub ? "AND recipient = ?" : ""}`).get(...(pub ? [pub] : [])) as { n: number }).n; }
 }
 
@@ -73,7 +73,7 @@ export class Phone {
   async make(data: EventData, o: { opId?: string; at?: number; reason?: string } = {}): Promise<Ev> {
     return this.ctx.lock(async () => {
       await this.load(); const n = this.core.events.size; let ev = this.core.create(data, o); if (this.core.events.size === n) return ev;
-      const cfg = await remote.remoteCfg(this.db); if (cfg && this.creds.role === "helper") { ev = signEvent(ev, cfg.id.seed); this.core.events.set(ev.id, ev); }
+      const cfg = await remote.remoteCfg(this.db); if (cfg) { ev = signEvent(ev, cfg.id.seed); this.core.events.set(ev.id, ev); }
       await this.db.events.add({ id: ev.id, deviceId: ev.deviceId, seq: ev.seq, delivery: this.creds.role === "owner" ? "synced" : "local", ev }); return ev;
     });
   }

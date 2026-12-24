@@ -9,6 +9,7 @@ export const LIMITS = {
   /** ids in one confirm or status question */ ids: 100,
   /** how long a new phone may use an invitation */ inviteMs: 15 * 60_000,
   /** phones that may ask to join with one invitation (the owner accepts one) */ inviteUses: 3,
+  /** backup: one locked part, and parts in one version */ partBytes: 400_000, parts: 400,
   /** how far a phone's clock may be off before the relay answers with its own time */ clockMs: 5 * 60_000,
 } as const;
 
@@ -20,8 +21,10 @@ export type MailState = "waiting" | "taken" | "unknown";
 export type RelayError = { error: string; now?: number };
 
 /** What a phone signs for every request, so the relay needs no password or token for it. */
-export const requestText = (method: string, path: string, room: string, time: number, bodyHash: string) => [method, path, room, time, bodyHash].join("\n");
-export const HEAD = { key: "x-tz-key", room: "x-tz-room", time: "x-tz-time", sig: "x-tz-sig" } as const;
+export const requestText = (method: string, path: string, room: string, time: number, bodyHash: string, holder?: string) => [method, path, room, time, bodyHash, ...(holder ? [holder] : [])].join("\n");
+/** A finished backup, as the relay knows it: it cannot see inside. */
+export type BackupVersion = { version: number; hash: string; bytes: number; at: number };
+export const HEAD = { key: "x-tz-key", room: "x-tz-room", time: "x-tz-time", sig: "x-tz-sig", /** the owner's side only: which phone is speaking, so that a replaced phone is noticed */ holder: "x-tz-holder" } as const;
 /** The text hashed to make a shop's room name from the owner phone's public key: nobody else can claim it. */
 export const roomText = (ownerPub: string) => `tarazu/room/1\n${ownerPub}`;
 /** The same tagged digest crypto.ts signText() uses, spelled out for the relay, which uses the platform's own Ed25519. */

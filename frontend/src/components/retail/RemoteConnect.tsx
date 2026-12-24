@@ -29,14 +29,15 @@ const codeOf = (e: unknown) => (e as { code?: string }).code || (e as Error).mes
 const when = (ts: number | null | undefined, t: T) => (ts ? new Date(ts).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : t({ en: "never", hi: "कभी नहीं", bn: "কখনো না" }));
 
 function JoinRequest({ j }: { j: HubJoin }) {
-  const t = useT(), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
-  const say = t({ en: `${j.name} wants to join from "${j.deviceName}". The number ${j.check.split("").join(" ")} must be on that phone too. Allow it?`, hi: `${j.name} "${j.deviceName}" से जुड़ना चाहता है। उस फ़ोन पर भी नंबर ${j.check.split("").join(" ")} होना चाहिए। अनुमति दें?`, bn: `${j.name} "${j.deviceName}" থেকে যোগ দিতে চায়। ওই ফোনেও ${j.check.split("").join(" ")} নম্বর থাকতে হবে। অনুমতি দেবে?` });
+  const t = useT(), known = !!j.known, [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const say = known ? t({ en: `${j.name} ("${j.deviceName}") joined the shop after your last backup. Is this your helper? Allow the phone again?`, hi: `${j.name} ("${j.deviceName}") आपके आख़िरी बैकअप के बाद जुड़ा था। क्या यह आपका हेल्पर है? फ़ोन को फिर अनुमति दें?`, bn: `${j.name} ("${j.deviceName}") তোমার শেষ ব্যাকআপের পরে যোগ দিয়েছিল। এ কি তোমার সহকারী? ফোনকে আবার অনুমতি দেবে?` })
+    : t({ en: `${j.name} wants to join from "${j.deviceName}". The number ${j.check.split("").join(" ")} must be on that phone too. Allow it?`, hi: `${j.name} "${j.deviceName}" से जुड़ना चाहता है। उस फ़ोन पर भी नंबर ${j.check.split("").join(" ")} होना चाहिए। अनुमति दें?`, bn: `${j.name} "${j.deviceName}" থেকে যোগ দিতে চায়। ওই ফোনেও ${j.check.split("").join(" ")} নম্বর থাকতে হবে। অনুমতি দেবে?` });
   const answer = async (yes: boolean) => { setBusy(true); setErr(null); try { await remoteAnswer(j.pub, yes); } catch (e) { setErr(remoteProblem(t, codeOf(e))); } setBusy(false); };
   return (
     <div data-testid="join-request" className="rounded-2xl border-2 border-gold p-3">
       <ReadBack say={say} busy={busy} error={err} onNo={() => void answer(false)} onYes={() => void answer(true)} yesLabel={{ en: "Yes, allow", hi: "हाँ, जोड़ो", bn: "হ্যাঁ, যোগ করো" }} noLabel={{ en: "No, refuse", hi: "नहीं, मना करो", bn: "না, মানা করো" }}>
-        <p className="num text-center text-4xl font-bold tracking-[0.2em]" data-testid="owner-check">{j.check}</p>
-        <p className="text-sm text-ink-2">{t({ en: "Call the helper and compare. If the number is different, say no.", hi: "हेल्पर को फ़ोन करके मिलाओ। नंबर अलग हो तो मना करो।", bn: "সহকারীকে ফোন করে মিলিয়ে নাও। নম্বর আলাদা হলে না বলো।" })}</p>
+        {!known && <><p className="num text-center text-4xl font-bold tracking-[0.2em]" data-testid="owner-check">{j.check}</p>
+        <p className="text-sm text-ink-2">{t({ en: "Call the helper and compare. If the number is different, say no.", hi: "हेल्पर को फ़ोन करके मिलाओ। नंबर अलग हो तो मना करो।", bn: "সহকারীকে ফোন করে মিলিয়ে নাও। নম্বর আলাদা হলে না বলো।" })}</p></>}
       </ReadBack>
     </div>
   );
@@ -85,7 +86,7 @@ function TurnOn() {
 export default function RemotePanel() {
   const t = useT(), mode = useShop((s) => s.creds?.mode), r = useShop((s) => s.remote), s = useShop((x) => x.sync), book = useBook(), [off, setOff] = useState(false), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const owner = mode === "hub"; if (mode !== "hub" && mode !== "peer") return null;
-  if (!owner && !r) return null;
+  if ((!owner && !r) || r?.status === "moved") return null;
   const on = !!r && r.status !== "off", trouble = on && (r.reachable === false || !!r.detail), conflicts = book?.conflicts.filter((c) => c.open).length ?? 0, unsent = s.pending - s.atRelay;
   const line = !on ? null : r.status === "revoked" ? { I: ShieldOff, c: "text-terracotta", x: t({ en: "This phone's access was removed by the owner. Your own entries are still here. Ask the owner to allow it again.", hi: "मालिक ने इस फ़ोन की अनुमति हटा दी। आपकी एंट्री यहीं हैं। मालिक से फिर अनुमति माँगो।", bn: "মালিক এই ফোনের অনুমতি সরিয়েছেন। তোমার এন্ট্রি এখানেই আছে। মালিকের কাছে আবার অনুমতি চাও।" }) }
     : r.busy ? { I: RefreshCw, c: "animate-spin text-gold-deep", x: t({ en: "Syncing changes…", hi: "बदलाव भेज रहे हैं…", bn: "বদল পাঠানো হচ্ছে…" }) }
@@ -110,7 +111,7 @@ export default function RemotePanel() {
         </ul>
         <button className="btn btn-gold" data-testid="remote-sync" disabled={r.busy} onClick={() => void syncAll()}><RefreshCw size={20} className={r.busy ? "animate-spin" : ""} />{trouble || r.status === "revoked" ? t({ en: "Try again", hi: "फिर कोशिश करो", bn: "আবার চেষ্টা করো" }) : t({ en: "Sync now", hi: "अभी भेजो", bn: "এখনই পাঠাও" })}</button></>}
       {on && owner && <Invite />}
-      {on && <p className="flex items-start gap-2 text-sm text-ink-3"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{t({ en: "This is not a backup. When the app is closed it does not sync; it goes on when you open it.", hi: "यह बैकअप नहीं है। ऐप बंद होने पर सिंक नहीं होता; खोलते ही फिर चलता है।", bn: "এটা ব্যাকআপ নয়। অ্যাপ বন্ধ থাকলে সিঙ্ক হয় না; খুললেই আবার চলে।" })}</p>}
+      {on && <p className="flex items-start gap-2 text-sm text-ink-3"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{t({ en: "This is not a backup; see “If this phone is lost”. When the app is closed it does not sync; it goes on when you open it.", hi: "यह बैकअप नहीं है; “अगर यह फ़ोन खो जाए” देखो। ऐप बंद होने पर सिंक नहीं होता; खोलते ही फिर चलता है।", bn: "এটা ব্যাকআপ নয়; “যদি এই ফোন হারায়” দেখো। অ্যাপ বন্ধ থাকলে সিঙ্ক হয় না; খুললেই আবার চলে।" })}</p>}
       {on && <details className="rounded-xl border border-line p-3"><summary className="flex min-h-12 cursor-pointer items-center font-bold text-ink-2">{t({ en: "Details for support", hi: "मदद के लिए जानकारी", bn: "সাহায্যের জন্য তথ্য" })}</summary>
         <p className="font-mono text-xs [overflow-wrap:anywhere]">{r.url} · {r.status} · {r.reachable === null ? "-" : r.reachable ? "reachable" : "unreachable"}{r.detail ? ` · ${r.detail}` : ""}</p>
         {owner && (off ? <div className="mt-3"><ReadBack busy={busy} error={err} onNo={() => setOff(false)} yesLabel={{ en: "Yes, switch off", hi: "हाँ, बंद करो", bn: "হ্যাঁ, বন্ধ করো" }} noLabel={{ en: "Not now", hi: "अभी नहीं", bn: "এখন না" }} say={t({ en: "Switch the internet connection off? Helpers far away will no longer sync. Their entries stay on their phones. What was waiting on the way is deleted.", hi: "इंटरनेट कनेक्शन बंद करें? दूर के हेल्पर सिंक नहीं कर पाएँगे। उनकी एंट्री उनके फ़ोन में रहेंगी। रास्ते में जो था वह मिट जाएगा।", bn: "ইন্টারনেট সংযোগ বন্ধ করবে? দূরের সহকারীরা আর সিঙ্ক করতে পারবে না। তাদের এন্ট্রি তাদের ফোনে থাকবে। পথে যা ছিল তা মুছে যাবে।" })}

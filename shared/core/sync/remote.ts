@@ -7,6 +7,7 @@
 // Every step is written to the phone's database before the next one starts, and every step may be repeated: letters may arrive twice, late or
 // out of order, a phone may stop anywhere. The hub's entry ids and sequence numbers make sure each entry counts once.
 import type { Creds } from "../ledger/client";
+import { followMove, genOf, inParts, readMoved } from "../backup/moved";
 import { getMeta, openHub, putMeta, type OutRow, type RetailDb, type Row } from "../ledger/db";
 import type { Hub, HubJoin } from "../ledger/hub";
 import { parseEv } from "../ledger/schema";
@@ -18,7 +19,8 @@ import { HEAD, LIMITS, requestText, type Mail, type MailState, type Receipt, typ
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 
-export type RemoteStatus = "off" | "pending" | "active" | "refused" | "revoked";
+/** moved = this was the owner's phone, and the shop is on another one now */
+export type RemoteStatus = "off" | "pending" | "active" | "refused" | "revoked" | "moved";
 export type RemoteCfg = {
   url: string; room: string; owner: string; role: Role; id: Identity; status: RemoteStatus;
   /** relay's clock minus this phone's */ skew: number;
@@ -26,40 +28,41 @@ export type RemoteCfg = {
   /** order of my own letters */ out: number;
   /** ask the owner to start over from what I have */ again?: boolean;
   /** helper that joined over the direct link: the owner's phone has this phone's key */ keySent?: boolean;
-  /** owner: the relay knows this shop */ opened?: boolean;
+  /** owner: the relay knows this shop */ opened?: boolean; /** owner: this phone's own random number at the relay, so that a copy of the shop on another phone is never mistaken for it */ holder?: string;
   join?: { lookup: string; code: string; name: string; deviceName: string; check: string; shopName?: string; sent?: boolean };
   why?: string; lastOkAt?: number; askedAt?: number;
 };
 export type RemoteCtx = {
   db: RetailDb; fetch?: typeof fetch; now?: () => number;
   /** the app's one write lock: nothing else writes entries or the shop record meanwhile */ lock: <T>(fn: () => Promise<T>) => Promise<T>;
+  /** this phone's own settings (language, digits, reading aloud), kept outside the database: they go into the backup */ prefs?: { get(): Record<string, string>; put(p: Record<string, string>): void };
   /** tests only: stop here as if the phone died */ crash?: (at: string) => void;
 };
-export type RemoteResult = { state: "ok" | "offline" | "busy" | "off" | "pending" | "refused" | "revoked" | "error"; detail?: string; got: number; sent: number; joined?: Creds };
+export type RemoteResult = { state: "ok" | "offline" | "busy" | "off" | "pending" | "refused" | "revoked" | "moved" | "error"; detail?: string; got: number; sent: number; joined?: Creds };
 
 /** Letters a phone may leave unread before the owner's phone waits for it, and how often to ask the relay about old letters. */
 export const TUNE = { events: 100, eventBytes: 150_000, page: 300, pagesPerRun: 8, unread: 40, askMs: 10 * 60_000, repeatMs: 24 * 3_600_000, findAgainMs: 1500 };
 
 const clock = (c: RemoteCtx) => (c.now ?? Date.now)();
 export const remoteCfg = (db: RetailDb) => getMeta<RemoteCfg>(db, "remote");
-async function patch(c: RemoteCtx, p: Partial<RemoteCfg>) {
+export async function patch(c: RemoteCtx, p: Partial<RemoteCfg>) {
   return c.db.transaction("rw", c.db.meta, async () => { const now = await remoteCfg(c.db); if (now) await putMeta(c.db, "remote", { ...now, ...p }); });
 }
 
 // ---------- talking to the relay ----------
-async function call<T>(c: RemoteCtx, cfg: RemoteCfg, method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+export async function call<T>(c: RemoteCtx, cfg: Pick<RemoteCfg, "url" | "room" | "id" | "skew" | "holder">, method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const text = body === undefined ? "" : JSON.stringify(body), hash = bytesToHex(sha256(utf8ToBytes(text)));
   for (let turn = 0; ; turn++) {
     const time = Math.round(clock(c) + cfg.skew), stop = new AbortController(), t = setTimeout(() => stop.abort(), 20_000);
     let r: Response, j: RelayError & T;
     try {
       r = await (c.fetch ?? fetch)(cfg.url + path, { method, signal: stop.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", ...(text ? { body: text } : {}),
-        headers: { ...(text ? { "content-type": "application/json" } : {}), [HEAD.key]: cfg.id.pub, [HEAD.room]: cfg.room, [HEAD.time]: String(time), [HEAD.sig]: signText("relay", requestText(method, path, cfg.room, time, hash), cfg.id.seed) } });
+        headers: { ...(text ? { "content-type": "application/json" } : {}), [HEAD.key]: cfg.id.pub, [HEAD.room]: cfg.room, [HEAD.time]: String(time), [HEAD.sig]: signText("relay", requestText(method, path, cfg.room, time, hash, cfg.holder), cfg.id.seed), ...(cfg.holder ? { [HEAD.holder]: cfg.holder } : {}) } });
       j = await r.json() as RelayError & T;
     } catch { throw new TransportError("network"); } finally { clearTimeout(t); }
     if (r.ok) return j;
     if (j?.error === "clock" && typeof j.now === "number" && turn === 0) { cfg.skew = j.now - clock(c); await patch(c, { skew: cfg.skew }); continue; } // this phone's clock is wrong: use the relay's, never the phone's date
-    throw new TransportError("http", r.status, j?.error ?? "");
+    throw new TransportError("http", r.status, j?.error ?? "", j as Record<string, unknown>);
   }
 }
 export async function relayHealth(url: string, f: typeof fetch = fetch): Promise<boolean> {
@@ -115,10 +118,12 @@ async function collect(c: RemoteCtx, me: string) {
   await c.lock(() => c.db.transaction("rw", c.db.events, c.db.mailOut, c.db.meta, async () => {
     const cfg = (await remoteCfg(c.db))!, have = (await getMeta<number>(c.db, "cursor")) ?? 0;
     const rows = (await c.db.events.where("delivery").equals("local").filter((r) => r.deviceId === me && !r.mail).toArray()).sort((a, b) => a.seq - b.seq);
-    let again = !!cfg.again, out = cfg.out;
+    let again = !!cfg.again, out = cfg.out; const gen = await genOf(c.db), back = (await getMeta<Ev[]>(c.db, "giveBack")) ?? [];
+    for (const events of inParts(back)) { const m = writeLetter(cfg.room, cfg.id, cfg.owner, newId(), { t: "return", events }); await c.db.mailOut.add({ id: m.id, to: m.to, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++out, kind: "note" }); }
+    if (back.length) await putMeta(c.db, "giveBack", []);
     const put = async (part: Row[]) => {
       const events = part.map((r) => (r.ev.sig ? r.ev : signEvent(r.ev, cfg.id.seed)));
-      const m = writeLetter(cfg.room, cfg.id, cfg.owner, newId(), { t: "push", events, have, ...(again ? { again: true } : {}) });
+      const m = writeLetter(cfg.room, cfg.id, cfg.owner, newId(), { t: "push", events, have, ...(again ? { again: true } : {}), ...(gen > 1 ? { gen } : {}) });
       if (m.body.length > LIMITS.mailBytes && part.length > 1) { const h = part.length >> 1; await put(part.slice(0, h)); await put(part.slice(h)); return; }
       again = false;
       await c.db.mailOut.add({ id: m.id, to: m.to, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++out, kind: "push" });
@@ -141,8 +146,10 @@ async function requeue(c: RemoteCtx, ids: string[]) {
 async function applyUpdates(c: RemoteCtx, me: string, updates: Extract<Letter, { t: "update" }>[]): Promise<number> {
   let fresh = 0;
   await c.lock(() => c.db.transaction("rw", c.db.events, c.db.meta, c.db.mailOut, async () => {
-    const cfg = (await remoteCfg(c.db))!; let cur = (await getMeta<number>(c.db, "cursor")) ?? 0, resend = Infinity, again = cfg.again, n = cfg.n, denied: string[] | null = null;
-    for (const u of [...updates].sort((a, b) => a.n - b.n)) {
+    const cfg = (await remoteCfg(c.db))!; let cur = (await getMeta<number>(c.db, "cursor")) ?? 0, resend = Infinity, again = cfg.again, n = cfg.n, denied: string[] | null = null, gen = await genOf(c.db);
+    for (const u of [...updates].sort((a, b) => (a.gen ?? 1) - (b.gen ?? 1) || a.n - b.n)) {
+      if ((u.gen ?? 1) < gen) continue; // from a phone that is no longer the main phone: its answers do not count any more
+      const mv = readMoved(u); if (mv && await followMove(c.db, me, mv)) { gen = mv.gen; cur = (await getMeta<number>(c.db, "cursor")) ?? 0; n = 0; resend = Infinity; again = true; }
       for (const a of u.acks) {
         if (a.status === "gap") { resend = Math.min(resend, a.expectedSeq); continue; }
         const row = await c.db.events.where("id").equals(a.id).first();
@@ -154,7 +161,7 @@ async function applyUpdates(c: RemoteCtx, me: string, updates: Extract<Letter, {
       else {
         for (const { cursor, ev } of u.events) {
           const have = await c.db.events.where("id").equals(ev.id).first();
-          if (have) { if (have.delivery === "local" && ev.deviceId === me) await c.db.events.update(have.n!, { delivery: "synced", cursor, mail: undefined, sentAt: undefined }); continue; }
+          if (have) { if (have.delivery === "local" && ev.deviceId === me) await c.db.events.update(have.n!, { delivery: "synced", cursor, mail: undefined, sentAt: undefined }); else if (ev.deviceId !== me && have.cursor !== cursor) await c.db.events.update(have.n!, { cursor }); continue; }
           const p = parseEv(ev); if (!p.ok) continue;
           await c.db.events.add({ id: p.ev.id, deviceId: p.ev.deviceId, seq: p.ev.seq, delivery: "synced", cursor, ev: p.ev }); fresh++;
         }
@@ -189,13 +196,20 @@ async function helperRun(c: RemoteCtx, cfg: RemoteCfg, force: boolean): Promise<
   await collect(c, creds.deviceId); c.crash?.("collected");
   let up = await upload(c, cfg); out.sent += up.sent;
   const mails = await fetchAll(c, cfg), updates: Extract<Letter, { t: "update" }>[] = [];
-  for (const m of mails) { const l = m.from === cfg.owner ? readLetter(cfg.room, cfg.id, m) : null; if (l?.t === "update") updates.push(l); }
+  for (const m of mails) {
+    const l = m.from === cfg.owner ? readLetter(cfg.room, cfg.id, m) : null; if (l?.t === "update") updates.push(l);
+    // the shop was restored on a new phone from a backup older than my joining: tell it who I am, and wait for the owner's yes
+    if (l?.t === "who") await c.lock(() => c.db.transaction("rw", c.db.mailOut, c.db.meta, async () => {
+      const now = (await remoteCfg(c.db))!, a = writeLetter(now.room, now.id, now.owner, newId(), { t: "again", name: creds.memberName, deviceName: creds.deviceName, deviceId: creds.deviceId, memberId: creds.memberId, tokenHash: bytesToHex(sha256(utf8ToBytes(creds.token))), denied: (await getMeta<string[]>(c.db, "denied")) ?? [] });
+      await c.db.mailOut.add({ id: a.id, to: a.to, body: a.body, sig: a.sig, state: "new", at: clock(c), order: now.out + 1, kind: "note" }); await putMeta(c.db, "remote", { ...now, out: now.out + 1 });
+    }));
+  }
   c.crash?.("downloaded");
   if (updates.length) out.got = await applyUpdates(c, creds.deviceId, updates);
   c.crash?.("applied");
   await confirm(c, cfg, mails.map((m) => m.id)); // also the unreadable ones: they can never become readable
   const lost = await chase(c, cfg, force), after = (await remoteCfg(c.db))!;
-  if (lost || after.again || (updates.length && await c.db.events.where("delivery").equals("local").filter((r) => !r.mail && r.deviceId === creds.deviceId).count())) { await collect(c, creds.deviceId); up = await upload(c, after); out.sent += up.sent; }
+  if (lost || after.again || mails.length && await c.db.mailOut.where("state").equals("new").count() || (updates.length && await c.db.events.where("delivery").equals("local").filter((r) => !r.mail && r.deviceId === creds.deviceId).count())) { await collect(c, creds.deviceId); up = await upload(c, after); out.sent += up.sent; }
   if (up.trouble) return { ...out, state: "busy", detail: up.trouble };
   return out;
 }
@@ -238,7 +252,7 @@ async function publish(c: RemoteCtx, cfg: RemoteCfg, hub: Hub, pub: string, acks
     const p = await hub.pageFor(pub, r.sent, limit); if (!p) break;
     const events = p.events.filter((e) => e.ev.deviceId !== d.id); // its own entries are already there
     if (!events.length && !say) break;
-    const m = writeLetter(cfg.room, cfg.id, pub, newId(), { t: "update", n: r.n + 1, acks, from: r.sent, to: p.nextCursor, events, me: { shopName: hub.state.shopName, denied: hub.state.members.find((x) => x.id === d.memberId)?.denied ?? [] } });
+    const m = writeLetter(cfg.room, cfg.id, pub, newId(), { t: "update", n: r.n + 1, acks, from: r.sent, to: p.nextCursor, events, me: { shopName: hub.state.shopName, denied: hub.state.members.find((x) => x.id === d.memberId)?.denied ?? [] }, ...((hub.state.gen ?? 1) > 1 ? { gen: hub.state.gen, base: hub.state.base ?? 0, head: d.lastSeq } : {}) });
     if (m.body.length > LIMITS.mailBytes && limit > 1) { limit = Math.max(1, limit >> 2); continue; }
     add.push({ id: m.id, to: pub, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++cfg.out, kind: "update", from: r.sent, acks });
     r.n++; r.open++; r.sent = p.nextCursor; acks = []; say = false;
@@ -250,6 +264,7 @@ async function publish(c: RemoteCtx, cfg: RemoteCfg, hub: Hub, pub: string, acks
 async function ownerRun(c: RemoteCtx, cfg: RemoteCfg): Promise<RemoteResult> {
   const out: RemoteResult = { state: "ok", got: 0, sent: 0 };
   if (!cfg.opened) { await call(c, cfg, "POST", "/v1/rooms", {}); await patch(c, { opened: true }); cfg.opened = true; }
+  if ((await openHub(c.db, c.now)).state.settle) await settle(c, cfg);
   // the relay learns who may use the room, and who no longer may
   for (const d of mine(await openHub(c.db, c.now))) {
     const want = d.revoked ? "revoked" as const : "active" as const; if (d.remote?.told === want) continue;
@@ -274,11 +289,17 @@ async function ownerRun(c: RemoteCtx, cfg: RemoteCfg): Promise<RemoteResult> {
       if (l.t === "join") {
         const why = await hub.askToJoin({ pub: m.from, lookup: String(l.lookup), code: String(l.code), name: l.name, deviceName: l.deviceName, check: checkNumber(cfg.owner, m.from, String(l.code)), relayAt: m.at });
         if (why) { const n = writeLetter(cfg.room, cfg.id, m.from, newId(), { t: "refused", reason: why }); notes.push({ id: n.id, to: n.to, body: n.body, sig: n.sig, state: "new", at: now, order: ++cfg.out, kind: "note" }); }
-      } else if (l.t === "push" && d && !d.revoked) {
+      } else if (l.t === "leftover" && m.from === cfg.owner) await hub.takeBack(Array.isArray(l.events) ? l.events : [], { ownerPub: cfg.owner, from: "old_phone", ask: true });
+      else if (l.t === "return" && d && !d.revoked) { const r = await hub.takeBack(Array.isArray(l.events) ? l.events : [], { ownerPub: cfg.owner, from: hub.state.members.find((x) => x.id === d.memberId)?.name ?? d.name }); out.got += r.added; }
+      else if (l.t === "again" && !d) await hub.askAgain({ ...l, pub: m.from, check: "" });
+      else if (l.t === "push" && d && !d.revoked) {
         const list = Array.isArray(l.events) ? l.events.slice(0, 500) : [], have = Number.isSafeInteger(l.have) && l.have >= 0 ? l.have : 0;
         if (list.length) { const r = await hub.handleFrom(m.from, { op: "push", events: list }); if (r.status !== 200) throw new Error("hub: " + r.status); answers.set(m.from, [...(answers.get(m.from) ?? []), ...(r.body as { acks: Ack[] }).acks]); out.got += list.length; c.crash?.("judged"); }
         const r = (d.remote ??= { sent: -1, n: 0, view: "", open: 0, told: "active" });
-        r.open = 0; r.heardAt = now; r.have = have;
+        r.open = 0; r.heardAt = now;
+        // before it knows that the shop moved here, its place in the book is counted in the old phone's numbers
+        if ((l.gen ?? 1) !== (hub.state.gen ?? 1) && r.sent >= 0) { if (!answers.has(m.from)) answers.set(m.from, []); continue; }
+        r.have = have;
         if (l.again || r.sent < 0) { r.sent = have; if (!answers.has(m.from)) answers.set(m.from, []); }
       }
     }
@@ -306,6 +327,7 @@ export async function remoteRun(c: RemoteCtx, opts: { force?: boolean } = {}): P
   if (!cfg || cfg.status === "off") return { state: "off", ...none };
   if (cfg.status === "refused") return { state: "refused", detail: cfg.why, ...none };
   try {
+    if (cfg.status === "moved") { const up = await upload(c, cfg); return { state: "moved", got: 0, sent: up.sent }; } // only hands over what it still has
     const r = cfg.role === "owner" ? await ownerRun(c, cfg) : cfg.status === "pending" ? await pendingRun(c, cfg) : await helperRun(c, cfg, !!opts.force);
     if (r.state === "ok") await patch(c, { lastOkAt: clock(c), ...(cfg.status === "revoked" ? { status: "active" as const } : {}) });
     return r;
@@ -314,6 +336,7 @@ export async function remoteRun(c: RemoteCtx, opts: { force?: boolean } = {}): P
     if (e.kind === "network") return { state: "offline", ...none };
     if (cfg.status === "pending" && ["bad_code", "code_expired", "code_used", "revoked"].includes(e.code)) { await patch(c, { status: "refused", why: e.code }); return { state: "refused", detail: e.code, ...none }; }
     if (cfg.role === "helper" && e.code === "revoked") { await patch(c, { status: "revoked" }); return { state: "revoked", ...none }; }
+    if (cfg.role === "owner" && e.code === "moved") { await steppedDown(c, Number(e.info?.base)); return { state: "moved", got: 0, sent: await upload(c, (await remoteCfg(c.db))!).then((u) => u.sent, () => 0) }; }
     if (cfg.role === "owner" && e.code === "unknown_phone") {
       // the relay lost its data: open the room again and start each phone from what it last said it has
       await c.lock(async () => { const hub = await openHub(c.db, c.now); for (const d of hub.state.devices) if (d.remote) { d.remote.told = undefined; d.remote.open = 0; if (d.remote.have !== undefined && d.remote.sent > d.remote.have) d.remote.sent = d.remote.have; } await putMeta(c.db, "hub", hub.state); });
@@ -321,6 +344,33 @@ export async function remoteRun(c: RemoteCtx, opts: { force?: boolean } = {}): P
     }
     return { state: "busy", detail: e.code || String(e.status), ...none };
   }
+}
+
+/** The relay says the shop lives on another phone now. Write nothing more here, and hand over everything after the backup it was moved with. */
+export async function steppedDown(c: RemoteCtx, base: number) {
+  await c.lock(() => c.db.transaction("rw", c.db.meta, c.db.mailOut, c.db.events, async () => {
+    const hub = await openHub(c.db, c.now), cfg = (await remoteCfg(c.db))!; if (hub.state.movedAway) return;
+    const rest = (await c.db.events.where("n").above(Number.isSafeInteger(base) && base >= 0 ? base : 0).toArray()).map((r) => r.ev.sig || r.deviceId !== hub.state.devices[0].id ? r.ev : signEvent(r.ev, cfg.id.seed));
+    await c.db.mailOut.clear(); let out = cfg.out; // letters to helpers from here no longer count
+    for (const events of inParts(rest)) { const m = writeLetter(cfg.room, cfg.id, cfg.owner, newId(), { t: "leftover", events }); await c.db.mailOut.add({ id: m.id, to: m.to, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++out, kind: "note" }); }
+    hub.state.movedAway = { at: clock(c), left: rest.length }; await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { ...cfg, status: "moved", out });
+  }));
+}
+/** First thing after a restore: a phone removed since the backup stays removed, and one let in since then is asked who it is. */
+async function settle(c: RemoteCtx, cfg: RemoteCfg) {
+  const { devices } = await call<{ devices: { pub: string; role: Role; status: string }[] }>(c, cfg, "GET", "/v1/devices");
+  await c.lock(() => c.db.transaction("rw", c.db.meta, c.db.mailOut, async () => {
+    const hub = await openHub(c.db, c.now), now = (await remoteCfg(c.db))!; if (!hub.state.settle) return;
+    for (const r of devices) {
+      if (r.role === "owner") continue; const d = hub.state.devices.find((x) => x.pubkey === r.pub);
+      if (d) { if (r.status === "revoked") d.revoked = true; }
+      else if (r.status === "active") {
+        hub.state.joins = (hub.state.joins ?? []).filter((j) => j.pub !== r.pub);
+        const m = writeLetter(now.room, now.id, r.pub, newId(), { t: "who" }); await c.db.mailOut.add({ id: m.id, to: r.pub, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++now.out, kind: "note" });
+      }
+    }
+    delete hub.state.settle; await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { ...(await remoteCfg(c.db))!, out: now.out });
+  }));
 }
 
 // ---------- what a person does ----------
@@ -331,15 +381,15 @@ export async function turnOn(c: RemoteCtx, url: string) {
     const hub = await openHub(c.db, c.now), old = await remoteCfg(c.db), id = old?.id ?? newIdentity(), room = roomOf(id.pub);
     hub.state.relay = { url: at, room, owner: id.pub };
     if (old?.url !== at || old.status !== "active") for (const d of hub.state.devices) if (d.remote) { d.remote.told = undefined; d.remote.sent = Math.min(d.remote.sent, d.remote.have ?? 0); }
-    await c.db.transaction("rw", c.db.meta, async () => { await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { url: at, room, owner: id.pub, role: "owner", id, status: "active", skew: 0, n: 0, out: old?.out ?? 0 } satisfies RemoteCfg); });
+    await c.db.transaction("rw", c.db.meta, async () => { await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { url: at, room, owner: id.pub, role: "owner", id, status: "active", skew: 0, n: 0, out: old?.out ?? 0, ...(old?.holder ? { holder: old.holder } : {}) } satisfies RemoteCfg); });
   });
   return remoteRun(c);
 }
 /** Owner: switch it off and have the relay forget this shop. Needs the relay once, so that it is really forgotten. */
-export async function turnOff(c: RemoteCtx) {
+export async function turnOff(c: RemoteCtx, keepBackup = false) {
   const cfg = await remoteCfg(c.db); if (!cfg || cfg.role !== "owner") return;
-  try { await call(c, cfg, "POST", "/v1/rooms/close", {}); } catch (e) { if (!(e instanceof TransportError && e.code === "unknown_phone")) throw e; }
-  await c.lock(async () => { const hub = await openHub(c.db, c.now); delete hub.state.relay; hub.state.joins = []; await c.db.transaction("rw", c.db.meta, c.db.mailOut, async () => { await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { ...cfg, status: "off", opened: false }); await c.db.mailOut.clear(); }); });
+  try { await call(c, cfg, "POST", "/v1/rooms/close", keepBackup ? { keepBackup } : {}); } catch (e) { if (!(e instanceof TransportError && e.code === "unknown_phone")) throw e; }
+  await c.lock(async () => { const hub = await openHub(c.db, c.now); delete hub.state.relay; hub.state.joins = []; await c.db.transaction("rw", c.db.meta, c.db.mailOut, async () => { await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", { ...cfg, status: "off", opened: false, ...(keepBackup ? {} : { holder: undefined }) }); await c.db.mailOut.clear(); }); });
 }
 /** Owner: a single-use invitation, good for 15 minutes. */
 export async function invite(c: RemoteCtx, denied: string[] = []) {
@@ -357,8 +407,10 @@ export async function invite(c: RemoteCtx, denied: string[] = []) {
 export async function answerJoin(c: RemoteCtx, pub: string, yes: boolean) {
   await c.lock(() => c.db.transaction("rw", c.db.meta, c.db.mailOut, async () => {
     const hub = await openHub(c.db, c.now), cfg = (await remoteCfg(c.db))!; let l: Letter = { t: "refused", reason: "owner_said_no" };
-    if (yes) { const creds = await hub.allowJoin(pub); if (!creds) return; hub.state.devices.find((d) => d.pubkey === pub)!.remote = { sent: 0, n: 0, view: "", open: 0 }; l = { t: "joined", creds }; }
+    const known = !!hub.state.joins?.find((j) => j.pub === pub)?.known;
+    if (yes) { const creds = await hub.allowJoin(pub); if (!creds && !known) return; hub.state.devices.find((d) => d.pubkey === pub)!.remote = { sent: 0, n: 0, view: "", open: 0 }; if (creds) l = { t: "joined", creds }; }
     else await hub.refuseJoin(pub);
+    if (known) { await putMeta(c.db, "hub", hub.state); return; } // it still has its papers: the next letters, or the removal at the relay, tell it
     const m = writeLetter(cfg.room, cfg.id, pub, newId(), l);
     await c.db.mailOut.add({ id: m.id, to: pub, body: m.body, sig: m.sig, state: "new", at: clock(c), order: ++cfg.out, kind: "note" });
     await putMeta(c.db, "hub", hub.state); await putMeta(c.db, "remote", cfg);
@@ -369,7 +421,7 @@ export async function askToJoin(c: RemoteCtx, p: { code: string; name: string; d
   const i = readInvitation(p.code), url = i.url ?? relayUrl(p.url ?? ""), id = newIdentity();
   let owner = i.owner;
   if (!owner) {
-    const find = () => call<{ owner: string }>(c, { url, room: roomOf(id.pub), owner: "", role: "helper", id, status: "pending", skew: 0, n: 0, out: 0 }, "POST", "/v1/invites/find", { lookup: i.lookup });
+    const find = () => call<{ owner: string }>(c, { url, room: roomOf(id.pub), id, skew: 0 }, "POST", "/v1/invites/find", { lookup: i.lookup });
     // the only step of joining that a person waits for with nothing saved yet. It reads and changes nothing, so a weak connection gets two more tries
     const lost = (e: unknown) => { if (!(e instanceof TransportError) || e.kind !== "network") throw e; return new Promise((ok) => setTimeout(ok, TUNE.findAgainMs)); };
     const found = await find().catch((e) => lost(e).then(find)).catch((e) => lost(e).then(find));
