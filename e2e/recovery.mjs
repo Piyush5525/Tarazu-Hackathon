@@ -6,7 +6,7 @@ import { farPhone, RELAY, startRelay } from "./far.mjs";
 
 const relay = await startRelay(), server = await startServer(), browser = await launch(), t0 = Date.now(), log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`), shots = process.env.SHOTS, all = []; let failed = false;
 const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; };
-const go = async (D, u) => { await D.page.goto(BASE + u); await sleep(500); };
+const go = async (D, u) => { await D.page.goto(BASE + u, { waitUntil: "domcontentloaded" }); await sleep(500); };
 const sheet = (D) => D.page.locator('[role="dialog"]').last();
 const shot = async (D, n) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await D.page.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); } };
 const sale = async (D, qty, expect = /Saved on this phone/) => { await go(D, "/counter"); await btn(D.page, /^Sale/).click(); await btn(D.page, /Add item/).click(); await sheet(D).getByRole("button", { name: /Maggi/ }).first().click(); await keys(D.page, qty); await btn(D.page, /^Add$/).click(); await btn(D.page, /Next: payment/).click(); await btn(D.page, /^Cash$/).click(); await btn(D.page, /Next: check/).click(); await btn(D.page, /Yes, save/).click(); await waitText(D.page, expect); };

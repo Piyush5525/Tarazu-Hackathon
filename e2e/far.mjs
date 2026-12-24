@@ -31,7 +31,7 @@ export async function farPhone(browser, name, o = {}) {
   D.open = async (p = "/counter") => {
     D.page = await ctx.newPage(); const bad = (x) => { D.errors++; console.log(`[${name}]`, x.slice(0, 300)); };
     D.page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|integrity|Hydration|Minified React/i.test(m.text())) bad(m.text()); }); D.page.on("pageerror", (e) => bad(e.message));
-    await D.page.goto(BASE + p); await sleep(400);
+    await D.page.goto(BASE + p, { waitUntil: "domcontentloaded" }); await sleep(400);
   };
   D.close = async () => { await D.page.close(); };
   return D;

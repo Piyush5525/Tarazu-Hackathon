@@ -4,7 +4,7 @@
 import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText, until } from "./lib.mjs";
 import { farPhone, RELAY, startRelay } from "./far.mjs";
 const relay = await startRelay(), server = await startServer(), browser = await launch(), all = []; let failed = false;
-const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; }, go = async (D, u) => { await D.page.goto(BASE + u); await sleep(500); };
+const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; }, go = async (D, u) => { await D.page.goto(BASE + u, { waitUntil: "domcontentloaded" }); await sleep(500); };
 const sheet = (D) => D.page.locator('[role="dialog"]').last(), idle = (D) => D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 25000 });
 const sync = async (D) => { await go(D, "/devices"); await D.page.getByTestId("remote-sync").waitFor(); await idle(D); await D.page.getByTestId("remote-sync").click(); await sleep(300); await idle(D); await sleep(300); };
 const stockOf = async (D) => { await go(D, "/stock"); await waitText(D.page, /Maggi/); return Number(/(-?\d+) packet/.exec(await D.page.locator("button", { hasText: "Maggi" }).first().innerText())?.[1]); };
