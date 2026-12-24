@@ -2,29 +2,18 @@
 // Connect two phones directly, no computer and no internet: the owner's phone shows a code (QR), the helper's phone scans it and shows
 // a code back, the owner's phone scans that. After this the two phones talk to each other while they are near and on the same Wi-Fi/hotspot.
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
-import { Camera, CheckCircle2, ClipboardPaste, Copy, Link2, Loader2, Smartphone } from "lucide-react";
+import { Camera, CheckCircle2, ClipboardPaste, Link2, Loader2, Smartphone } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { PeerLink, p2pSupported } from "@/lib/p2p";
-import { attachOwnerLink, createInvite, pairJoinPeer, serveHelper, useShop } from "@/core/ledger/client";
+import { attachOwnerLink, createInvite, pairJoinPeer, remoteJoin, serveHelper, useShop } from "@/core/ledger/client";
 import { decodeSignal } from "@/core/ledger/frames";
+import { isInvitation, readInvitation } from "@/core/sync/letters";
+import { DEFAULT_RELAY } from "@/lib/relay";
+import { CodeBox } from "./CodeBox";
 import { Field, inputCls } from "./primitives";
+import { remoteProblem, RemoteWaiting } from "./RemoteConnect";
 
 const useScanSupported = () => { const [ok, set] = useState(false); useEffect(() => set(typeof window !== "undefined" && "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia), []); return ok; };
-
-function CodeBox({ code, label, id }: { code: string; label: string; id: string }) {
-  const t = useT(), [qr, setQr] = useState(""), [copied, setCopied] = useState(false);
-  useEffect(() => { void QRCode.toDataURL(code, { margin: 2, width: 360, errorCorrectionLevel: "L" }).then(setQr); }, [code]);
-  return (
-    <div className="grid place-items-center gap-2 rounded-2xl border-2 border-gold p-3 text-center">
-      <p className="font-bold">{label}</p>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {qr && <img src={qr} alt="QR" width={300} height={300} className="max-w-full" />}
-      <textarea readOnly data-testid={`code-${id}`} value={code} rows={3} className="w-full rounded-xl border border-line bg-white p-2 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
-      <button className="btn btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { /* user can select the text */ } }}><Copy size={20} />{copied ? t({ en: "Copied", hi: "कॉपी हुआ", bn: "কপি হয়েছে" }) : t({ en: "Copy the code", hi: "कोड कॉपी करो", bn: "কোড কপি করো" })}</button>
-    </div>
-  );
-}
 
 function Scanner({ onCode, onClose }: { onCode: (c: string) => void; onClose: () => void }) {
   const t = useT(), v = useRef<HTMLVideoElement>(null), [err, setErr] = useState("");
@@ -37,7 +26,7 @@ function Scanner({ onCode, onClose }: { onCode: (c: string) => void; onClose: ()
         v.current!.srcObject = stream; await v.current!.play();
         const Det = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => { detect(i: HTMLVideoElement): Promise<{ rawValue: string }[]> } }).BarcodeDetector;
         const det = new Det({ formats: ["qr_code"] });
-        timer = setInterval(async () => { try { const r = await det.detect(v.current!); const hit = r.find((x) => x.rawValue.startsWith("TZ1.")); if (hit) { onCode(hit.rawValue); } } catch { /* frame not ready */ } }, 300);
+        timer = setInterval(async () => { try { const r = await det.detect(v.current!); const hit = r.find((x) => /^TZR?1\./.test(x.rawValue)); if (hit) { onCode(hit.rawValue); } } catch { /* frame not ready */ } }, 300);
       } catch { setErr(t({ en: "The camera did not open. Paste the code instead.", hi: "कैमरा नहीं खुला। कोड पेस्ट करो।", bn: "ক্যামেরা খোলেনি। কোড পেস্ট করো।" })); }
     })();
     return () => { stop = true; if (timer) clearInterval(timer); stream?.getTracks().forEach((x) => x.stop()); };
@@ -51,9 +40,9 @@ function Scanner({ onCode, onClose }: { onCode: (c: string) => void; onClose: ()
   );
 }
 
-function CodeInput({ onCode, label, id }: { onCode: (c: string) => void; label: string; id: string }) {
+function CodeInput({ onCode, label, id, invitations = false }: { onCode: (c: string) => void; label: string; id: string; /** also take an invitation for the internet connection */ invitations?: boolean }) {
   const t = useT(), canScan = useScanSupported(), [text, setText] = useState(""), [cam, setCam] = useState(false), [err, setErr] = useState("");
-  const use = (c: string) => { try { decodeSignal(c); setErr(""); setCam(false); onCode(c); } catch (e) { setErr((e as Error).message); } };
+  const use = (c: string) => { try { if (!(invitations && isInvitation(c))) decodeSignal(c); setErr(""); setCam(false); onCode(c); } catch (e) { setErr((e as Error).message); } };
   return (
     <div className="grid gap-2 rounded-2xl border-2 border-line p-3">
       <p className="font-bold">{label}</p>
@@ -115,10 +104,16 @@ export function OwnerConnect({ newHelper }: { newHelper: boolean }) {
 
 /** Helper's phone: scan the owner's code, show the answer. `join` = first time (needs your name); otherwise re-connect an already-joined phone. */
 export function HelperConnect({ join, name, deviceName }: { join: boolean; name?: string; deviceName?: string }) {
-  const t = useT();
+  const t = useT(), asking = useShop((s) => s.remote?.status === "pending" || s.remote?.status === "refused");
   const [answer, setAnswer] = useState<string | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [ok, setOk] = useState(false);
   const got = async (offerCode: string) => {
     setBusy(true); setErr("");
+    if (join && isInvitation(offerCode)) { // the owner is far away: ask over the internet
+      try { await remoteJoin({ code: offerCode, name: name || "Helper", deviceName: deviceName || "Helper phone", url: readInvitation(offerCode).url ?? DEFAULT_RELAY }); }
+      catch (e) { setErr(remoteProblem(t, (e as { code?: string }).code || (e as Error).message)); }
+      setBusy(false); return;
+    }
+    if (!p2pSupported()) { setErr(t({ en: "This browser cannot connect two phones directly. Use Chrome on Android.", hi: "यह ब्राउज़र दो फ़ोन को सीधे नहीं जोड़ सकता। Android पर Chrome इस्तेमाल करो।", bn: "এই ব্রাউজার দুটি ফোন সরাসরি জুড়তে পারে না। Android-এ Chrome ব্যবহার করো।" })); setBusy(false); return; }
     try {
       const g = await PeerLink.guest(offerCode);
       setAnswer(g.answer);
@@ -137,11 +132,12 @@ export function HelperConnect({ join, name, deviceName }: { join: boolean; name?
     }
     setBusy(false);
   };
-  if (!p2pSupported()) return noWebrtc(t);
+  if (join && asking) return <RemoteWaiting />;
+  if (!join && !p2pSupported()) return noWebrtc(t);
   return (
     <div className="grid gap-3" data-testid="helper-connect">
       {ok && <p role="status" className="flex items-center gap-2 rounded-2xl bg-verdigris/15 p-3 font-bold"><CheckCircle2 className="text-verdigris" size={24} />{t({ en: "Connected to the owner's phone.", hi: "मालिक के फ़ोन से जुड़ गया।", bn: "মালিকের ফোনের সঙ্গে জোড়া লেগেছে।" })}</p>}
-      {!ok && !answer && <CodeInput id="offer" onCode={got} label={t({ en: "The owner's code (scan or paste)", hi: "मालिक का कोड (स्कैन या पेस्ट)", bn: "মালিকের কোড (স্ক্যান বা পেস্ট)" })} />}
+      {!ok && !answer && <CodeInput id="offer" invitations={join} onCode={got} label={t({ en: "The owner's code (scan or paste)", hi: "मालिक का कोड (स्कैन या पेस्ट)", bn: "মালিকের কোড (স্ক্যান বা পেস্ট)" })} />}
       {answer && <>
         <p className="text-sm text-ink-2">{t({ en: "Now show this to the owner's phone and wait.", hi: "अब इसे मालिक के फ़ोन को दिखाओ और रुको।", bn: "এখন এটা মালিকের ফোনকে দেখাও আর অপেক্ষা করো।" })}</p>
         <CodeBox id="answer" code={answer} label={t({ en: "My code (show this to the owner)", hi: "मेरा कोड (मालिक को दिखाओ)", bn: "আমার কোড (মালিককে দেখাও)" })} />

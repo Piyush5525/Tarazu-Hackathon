@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Banknote, BookUser, ChevronLeft, CircleCheck, CloudOff, Ellipsis, Package, PackagePlus, Search, ShoppingBag, TriangleAlert, UserRound, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { useSyncWord } from "@/components/sync-words";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 import { LANGS, useT, type LT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -59,9 +60,9 @@ function Side({ items, path, open, folded, fold, find }: { items: DeskItem[]; pa
   const swell = (y: number) => { if (!folded || calm()) return; nav.current?.querySelectorAll<HTMLElement>(".dk-item").forEach((a) => { const r = a.getBoundingClientRect(), d = (y - (r.top + r.bottom) / 2) / 56; a.style.scale = (1 + 0.24 * Math.exp(-d * d)).toFixed(3); }); };
   const flat = () => nav.current?.querySelectorAll<HTMLElement>(".dk-item").forEach((a) => { a.style.scale = ""; });
   useEffect(flat, [folded]);
-  const bad = sync.state === "revoked" || sync.rejected > 0, wait = sync.pending > 0 || sync.serverReachable === false;
+  const word = useSyncWord(), bad = sync.state === "revoked" || sync.rejected > 0 || word?.kind === "look", wait = sync.pending > 0 || sync.serverReachable === false || (!!word && word.kind !== "ok");
   const time = sync.lastOkAt ? new Date(sync.lastOkAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "";
-  const state = sync.state === "revoked" ? t({ en: "This phone was removed", hi: "यह फ़ोन हटा दिया गया", bn: "এই ফোন সরানো হয়েছে" }) : sync.rejected > 0 ? t({ en: `${sync.rejected} entries need a look`, hi: `${sync.rejected} एंट्री देखनी हैं`, bn: `${sync.rejected}টি এন্ট্রি দেখুন` })
+  const state = word ? word.text : sync.state === "revoked" ? t({ en: "This phone was removed", hi: "यह फ़ोन हटा दिया गया", bn: "এই ফোন সরানো হয়েছে" }) : sync.rejected > 0 ? t({ en: `${sync.rejected} entries need a look`, hi: `${sync.rejected} एंट्री देखनी हैं`, bn: `${sync.rejected}টি এন্ট্রি দেখুন` })
     : sync.pending > 0 ? t({ en: `${sync.pending} waiting to send`, hi: `${sync.pending} भेजना बाकी`, bn: `${sync.pending} পাঠানো বাকি` }) : sync.serverReachable === false ? t({ en: "Saved here, shop not reachable", hi: "यहाँ सेव है, दुकान नहीं मिली", bn: "এখানে সেভ, দোকান পাওয়া যায়নি" }) : t({ en: "All saved", hi: "सब सेव है", bn: "সব সেভ" });
   const name = creds?.memberName ?? "", first = name.trim().charAt(0).toUpperCase() || "T";
   const known = new Set(GROUPS.flatMap((g) => g.has)), groups = GROUPS.map((g, i) => ({ name: t(g.name), list: items.filter((n) => g.has.includes(n.href) || (i === 2 && !known.has(n.href))) })).filter((g) => g.list.length);

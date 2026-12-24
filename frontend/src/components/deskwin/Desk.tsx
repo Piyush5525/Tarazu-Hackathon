@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as PE } from "react";
 import { createPortal } from "react-dom";
 import { Banknote, Bell, BookUser, ChevronLeft, ChevronRight, CloudCheck, CloudOff, Ellipsis, Package, PackagePlus, Search, ShoppingBag, TriangleAlert, UserRound, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { useSyncWord } from "@/components/sync-words";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 import { LANGS, useT, type LT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -41,9 +42,9 @@ function Side({ items, path, open, folded, fold }: { items: DeskItem[]; path: st
   // folded: buttons near the pointer grow
   const swell = (e: PE) => { if (!folded || matchMedia("(prefers-reduced-motion: reduce)").matches) return; nav.current?.querySelectorAll<HTMLElement>(".dw-item").forEach((a) => { const r = a.getBoundingClientRect(), d = (e.clientY - (r.top + r.bottom) / 2) / 62; a.style.scale = (1 + 0.28 * Math.exp(-d * d)).toFixed(3); }); };
   const calm = () => nav.current?.querySelectorAll<HTMLElement>(".dw-item").forEach((a) => { a.style.scale = ""; });
-  const bad = sync.state === "revoked" || sync.rejected > 0, wait = sync.pending > 0 || sync.serverReachable === false;
+  const word = useSyncWord(), bad = sync.state === "revoked" || sync.rejected > 0 || word?.kind === "look", wait = sync.pending > 0 || sync.serverReachable === false || (!!word && word.kind !== "ok");
   const time = sync.lastOkAt ? new Date(sync.lastOkAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "";
-  const state = sync.state === "revoked" ? t({ en: "This phone was removed", hi: "यह फ़ोन हटा दिया गया", bn: "এই ফোন সরানো হয়েছে" }) : sync.rejected > 0 ? t({ en: `${sync.rejected} entries need a look`, hi: `${sync.rejected} एंट्री देखनी हैं`, bn: `${sync.rejected}টি এন্ট্রি দেখুন` })
+  const state = word ? word.text : sync.state === "revoked" ? t({ en: "This phone was removed", hi: "यह फ़ोन हटा दिया गया", bn: "এই ফোন সরানো হয়েছে" }) : sync.rejected > 0 ? t({ en: `${sync.rejected} entries need a look`, hi: `${sync.rejected} एंट्री देखनी हैं`, bn: `${sync.rejected}টি এন্ট্রি দেখুন` })
     : sync.pending > 0 ? t({ en: `${sync.pending} waiting to send`, hi: `${sync.pending} भेजना बाकी`, bn: `${sync.pending} পাঠানো বাকি` }) : sync.serverReachable === false ? t({ en: "Saved here, shop not reachable", hi: "यहाँ सेव है, दुकान नहीं मिली", bn: "এখানে সেভ, দোকান পাওয়া যায়নি" }) : t({ en: "All saved", hi: "सब सेव है", bn: "সব সেভ" });
   const name = creds?.memberName ?? "", first = name.trim().charAt(0).toUpperCase() || "T";
   return (

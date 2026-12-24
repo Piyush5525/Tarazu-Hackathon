@@ -75,7 +75,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 }
 
 /** "Is this right?" read-back: sentence, Listen, big green yes / red no. Nothing is saved until Yes. */
-export function ReadBack({ say, children, onYes, onNo, busy, yesLabel, error }: { say: string; children?: ReactNode; onYes: () => void; onNo: () => void; busy?: boolean; yesLabel?: LT; error?: string | null }) {
+export function ReadBack({ say, children, onYes, onNo, busy, yesLabel, noLabel, error }: { say: string; children?: ReactNode; onYes: () => void; onNo: () => void; busy?: boolean; yesLabel?: LT; noLabel?: LT; error?: string | null }) {
   const t = useT();
   return (
     <div className="grid gap-3">
@@ -86,7 +86,7 @@ export function ReadBack({ say, children, onYes, onNo, busy, yesLabel, error }: 
       {children}
       {error && <p role="alert" className="rounded-xl bg-terracotta/10 p-3 font-semibold text-terracotta">{error}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <motion.button whileTap={{ scale: 0.96, y: 3 }} type="button" onClick={onNo} disabled={busy} className="btn btn-no btn-xl"><X size={26} />{t({ en: "No, change", hi: "नहीं, बदलो", bn: "না, বদলাও" })}</motion.button>
+        <motion.button whileTap={{ scale: 0.96, y: 3 }} type="button" onClick={onNo} disabled={busy} className="btn btn-no btn-xl"><X size={26} />{t(noLabel ?? { en: "No, change", hi: "नहीं, बदलो", bn: "না, বদলাও" })}</motion.button>
         <motion.button whileTap={{ scale: 0.96, y: 3 }} type="button" onClick={onYes} disabled={busy} className="btn btn-yes btn-xl sheen"><Check size={26} />{t(yesLabel ?? { en: "Yes, save", hi: "हाँ, सेव करो", bn: "হ্যাঁ, সেভ" })}</motion.button>
       </div>
     </div>

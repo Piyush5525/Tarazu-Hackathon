@@ -45,16 +45,17 @@ export function verifyEvent(ev: Ev, pubHex: string): boolean {
 // ---------- sealed envelopes (X25519 key agreement + XChaCha20-Poly1305), addressed to a device's Ed25519 public key ----------
 export type Sealed = { e: string; n: string; c: string };
 const kdf = (shared: Uint8Array, eph: Uint8Array, rcpt: Uint8Array) => hkdf(sha256, shared, new Uint8Array([...eph, ...rcpt]), utf8ToBytes("tarazu/seal/1"), 32);
-export function seal(plain: string, recipientPubHex: string): Sealed {
+export function seal(plain: string | Uint8Array, recipientPubHex: string): Sealed {
   const rcpt = edwardsToMontgomeryPub(hexToBytes(recipientPubHex)), es = x25519.utils.randomPrivateKey(), ep = x25519.getPublicKey(es);
   const key = kdf(x25519.getSharedSecret(es, rcpt), ep, rcpt), nonce = randomBytes(24);
-  return { e: bytesToHex(ep), n: bytesToHex(nonce), c: bytesToHex(xchacha20poly1305(key, nonce).encrypt(utf8ToBytes(plain))) };
+  return { e: bytesToHex(ep), n: bytesToHex(nonce), c: bytesToHex(xchacha20poly1305(key, nonce).encrypt(typeof plain === "string" ? utf8ToBytes(plain) : plain)) };
 }
 /** Throws if it is not addressed to this device or was changed. */
-export function open(s: Sealed, seedHex: string): string {
+export const open = (s: Sealed, seedHex: string): string => new TextDecoder().decode(openBytes(s, seedHex));
+export function openBytes(s: Sealed, seedHex: string): Uint8Array {
   const priv = edwardsToMontgomeryPriv(hexToBytes(seedHex)), pubM = x25519.getPublicKey(priv), ep = hexToBytes(s.e);
   const key = kdf(x25519.getSharedSecret(priv, ep), ep, pubM);
-  return new TextDecoder().decode(xchacha20poly1305(key, hexToBytes(s.n)).decrypt(hexToBytes(s.c)));
+  return xchacha20poly1305(key, hexToBytes(s.n)).decrypt(hexToBytes(s.c));
 }
 
 // ---------- the server's proofs: a relay cannot invent "accepted" or a pull page ----------

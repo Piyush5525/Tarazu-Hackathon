@@ -68,6 +68,7 @@ export default function HistoryPage() {
         const d = describe(e, book, lang, nd), st = book.status.get(e.id), dl = deliveryOf(e.id), eff = book.effects.get(e.id) ?? [];
         const stLabel = dl.d === "rejected" || dl.d === "quarantined" ? { i: Ban, c: "chip-warn", l: t({ en: "Rejected", hi: "नामंज़ूर", bn: "প্রত্যাখ্যাত" }) }
           : st === "disputed" || st === "duplicate_reversal" ? { i: CircleAlert, c: "chip-warn", l: t({ en: "Needs review", hi: "जाँच चाहिए", bn: "যাচাই দরকার" }) }
+          : dl.d === "local" && dl.sent ? { i: Hourglass, c: "chip-gold", l: t({ en: "Sent, waiting for the owner's phone", hi: "भेजा, मालिक के फ़ोन का इंतज़ार", bn: "পাঠানো, মালিকের ফোনের অপেক্ষা" }) }
           : dl.d === "local" ? { i: CloudUpload, c: "chip-gold", l: t({ en: "Saved on this phone", hi: "सिर्फ़ इस फ़ोन में सेव", bn: "শুধু এই ফোনে সেভ" }) }
           : { i: CloudCheck, c: "chip-ok", l: t({ en: "Synced", hi: "भेजा जा चुका", bn: "পাঠানো হয়েছে" }) };
         const reversed = st === "reversed", part = reversed && e.data.k === "SALE" ? keptBill(book, e.id) : undefined, back = e.data.k === "SALE" && !reversed ? [...returnedBefore(book, e.id)] : [];

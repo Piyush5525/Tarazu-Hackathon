@@ -44,6 +44,9 @@ export default function Home() {
     try { localStorage.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
     if (!celebrating.current) router.replace("/counter");
   }, [phase, router]);
+  // this phone already asked a far-away owner to let it in: show the wait, also after the app was closed
+  const asking = useShop((s) => s.phase === "unpaired" && (s.remote?.status === "pending" || s.remote?.status === "refused"));
+  useEffect(() => { if (asking) setView("peer"); }, [asking]);
   if (phase === "boot" || (phase === "ready" && !celebrating.current)) return <div className="grid min-h-[60vh] place-items-center"><Image src="/images/logo-tarazu.svg" alt="" width={72} height={72} /></div>;
 
   const card: CardProps = { draft, set: (p) => setDraft((d) => ({ ...d, ...p })), go: setView, celebrate: (on) => { celebrating.current = on; }, done: () => router.replace("/counter") };
@@ -245,12 +248,12 @@ function LoginCard({ draft, set, go, celebrate, done }: CardProps) {
 }
 
 function PeerCard({ draft, set, go }: CardProps) {
-  const t = useT(), [ready, setReady] = useState(false), [shake, setShake] = useState(0);
+  const t = useT(), asking = useShop((s) => s.remote?.status === "pending" || s.remote?.status === "refused"), [ready, setReady] = useState(asking), [shake, setShake] = useState(0);
   useFirstBox(["lg-name"]);
   return (
     <form className="lg-card" noValidate onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) setReady(true); else setShake((n) => n + 1); }}>
       <Head title={t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })} sub={t({ en: "For shops with no computer. The owner shows a connect code on their phone.", hi: "बिना कंप्यूटर वाली दुकान के लिए। मालिक अपने फ़ोन पर कनेक्ट कोड दिखाएगा।", bn: "কম্পিউটার ছাড়া দোকানের জন্য। মালিক নিজের ফোনে কানেক্ট কোড দেখাবেন।" })} />
-      {!ready ? <>
+      {!ready && !asking ? <>
         <Text id="lg-name" label={t({ en: "Your name", hi: "आपका नाम", bn: "আপনার নাম" })} value={draft.name} onChange={(v) => set({ name: v })} bad={!draft.name.trim()} shake={shake} autoComplete="name" />
         <Text id="lg-dev" label={t({ en: "Name of this phone", hi: "इस फ़ोन का नाम", bn: "এই ফোনের নাম" })} value={draft.device} onChange={(v) => set({ device: v })} bad={false} shake={0} placeholder="Helper phone" />
         <button type="submit" className="lg-submit" data-testid="join-peer" data-step={0}><span className="lg-submit-track"><span>{t({ en: "Continue", hi: "आगे बढ़ो", bn: "এগোও" })}</span></span></button>

@@ -2,7 +2,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff, TrendingUp, Camera } from "lucide-react";
+import { ArrowLeft, Store, Users, ClipboardCheck, Smartphone, MoreHorizontal, Volume2, CloudOff, CloudCheck, RefreshCw, TriangleAlert, ShoppingBasket, Boxes, History, LineChart, WifiOff, TrendingUp, Camera, Clock, CloudUpload } from "lucide-react";
+import { useSyncWord } from "@/components/sync-words";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MotionConfig, MotionGlobalConfig, motion } from "framer-motion";
 
@@ -57,11 +58,12 @@ const HELP: Record<string, LT> = {
 
 export function SyncChip() {
   const t = useT();
-  const s = useShop((x) => x.sync), phase = useShop((x) => x.phase);
+  const s = useShop((x) => x.sync), phase = useShop((x) => x.phase), word = useSyncWord();
   if (phase !== "ready") return null;
   const tm = s.lastOkAt ? new Date(s.lastOkAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : null;
   let Icon = CloudCheck, cls = "chip-ok", text: string, suffix = "";
   if (s.state === "revoked") { Icon = TriangleAlert; cls = "chip-warn"; text = t({ en: "This phone was removed by the owner", hi: "मालिक ने इस फ़ोन को हटा दिया", bn: "মালিক এই ফোন সরিয়েছে" }); }
+  else if (word) { Icon = { ok: CloudCheck, wait: Clock, offline: WifiOff, busy: CloudUpload, look: TriangleAlert }[word.kind]; cls = word.kind === "ok" ? "chip-ok" : word.kind === "look" ? "chip-warn" : "chip-gold"; text = word.text; if (word.kind === "ok" && tm) suffix = ` · ${tm}`; }
   else if (s.state === "syncing") { Icon = RefreshCw; cls = "chip-gold"; text = t({ en: "Syncing…", hi: "भेज रहे हैं…", bn: "পাঠানো হচ্ছে…" }); }
   else if (s.pending > 0) { Icon = CloudOff; cls = "chip-gold"; text = t({ en: `Saved on this phone · ${s.pending} waiting`, hi: `फ़ोन में सेव · ${s.pending} भेजना बाकी`, bn: `ফোনে সেভ · ${s.pending} পাঠানো বাকি` }); }
   else if (s.rejected > 0) { Icon = TriangleAlert; cls = "chip-warn"; text = t({ en: `${s.rejected} entries need a look`, hi: `${s.rejected} एंट्री देखनी हैं`, bn: `${s.rejected}টি এন্ট্রি দেখুন` }); }
@@ -116,14 +118,14 @@ export default function Shell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [more]);
 
-  const open = useReviewCount(rev);
+  const open = useReviewCount(rev), joins = useShop((s) => s.remote?.joins.length ?? 0);
   const items = NAV.filter((n) => !n.owner || role === "owner");
   const tabs = items.slice(0, 4), rest = items.slice(4);
   const active = (href: string) => path.startsWith(href);
   const readLabel = t({ en: "Read every screen to me", hi: "हर पन्ना पढ़कर सुनाओ", bn: "প্রতিটা পাতা পড়ে শোনাও" });
   const showNav = phase === "ready" && path !== "/";
   const here = items.find((n) => active(n.href)), restOn = rest.some((r) => active(r.href));
-  const alarm = sync.state === "revoked" || (sync.pending === 0 && sync.rejected > 0); // only real trouble takes space at the top
+  const alarm = sync.state === "revoked" || joins > 0 || (sync.pending === 0 && sync.rejected > 0); // only real trouble takes space at the top
   const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
   const langs = (
     <div className={`grid grid-cols-3 gap-2`} role="group" aria-label="Language">

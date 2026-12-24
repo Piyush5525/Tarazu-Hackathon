@@ -6,17 +6,23 @@ import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { allowed, parseEv, viewFor } from "./schema";
 import { isOptIn, isPermission, type Policy } from "./permissions";
-import { isPub, verifyEvent } from "../sync/crypto";
+import { canonical, isPub, verifyEvent } from "../sync/crypto";
 import { refundProblem } from "../shop/policy";
 import { refProblem } from "./customer";
 import type { Ack, PullPage } from "./syncer";
 import type { Ev, Role } from "./types";
 
 export type HubMember = { id: string; name: string; role: Role; revoked: boolean; /** abilities the owner switched off */ denied?: string[]; /** opt-in abilities the owner switched on */ granted?: string[] };
-export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number; /** public key registered by this phone; once set, every entry from it must be signed */ pubkey?: string | null };
-export type HubInvite = { codeHash: string; role: Role; expiresAt: number; usedAt: number | null };
+export type HubDevice = { id: string; memberId: string; name: string; tokenHash: string; revoked: boolean; lastSeq: number; lastSyncAt: number | null; createdAt: number; /** public key registered by this phone; once set, every entry from it must be signed */ pubkey?: string | null;
+  /** internet connection, owner's phone only: how far this phone has been sent the book through the relay */ remote?: RemoteState };
+/** `sent`: the book has been put in letters for this phone up to here. `n`: number of the last letter. `view`: the rights it was made for.
+ *  `open`: letters since the phone was last heard from. `told`: what the relay was told about this phone. */
+export type RemoteState = { sent: number; n: number; view: string; open: number; last?: string; /** how far this phone last said it has the book */ have?: number; told?: "active" | "revoked"; heardAt?: number };
+export type HubInvite = { codeHash: string; role: Role; expiresAt: number; usedAt: number | null; /** abilities switched off from the start */ denied?: string[]; /** internet invitation: its public part */ lookup?: string; /** the relay's own clock for the end of it */ relayEnds?: number; tries?: number };
+/** A phone that asked to join over the internet and waits for the owner's yes. */
+export type HubJoin = { pub: string; name: string; deviceName: string; /** the same number stands on the new phone */ check: string; at: number; denied: string[] };
 export type HubQuarantine = { deviceId: string; eventId: string; reason: string; at: number };
-export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[] };
+export type HubState = { shopId: string; shopName: string; members: HubMember[]; devices: HubDevice[]; invites: HubInvite[]; quarantine: HubQuarantine[]; joins?: HubJoin[]; /** where helpers can reach this shop over the internet; absent = switched off */ relay?: { url: string; room: string; owner: string } };
 
 /** The owner's event log. The cursor is its arrival order, so a helper pulling "after N" gets exactly what arrived after N. */
 export interface HubLog {
@@ -41,6 +47,7 @@ const hex = (n: number) => bytesToHex(globalThis.crypto.getRandomValues(new Uint
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(8)), (b) => ALPHABET[b % ALPHABET.length]).join("");
 const norm = (c: string) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const sameContent = (a: Ev, b: Ev) => { const bare = ({ sig: _s, sigx: _x, ...r }: Ev) => canonical(r); return bare(a) === bare(b); };
 const err = (status: number, code: string, message?: string): HubReply => ({ status, body: { error: code, message } });
 
 export function newHubState(p: { shopName: string; ownerName: string; deviceName: string }, now = Date.now()): { state: HubState; owner: Creds } {
@@ -60,9 +67,10 @@ export class Hub {
   private queue: Promise<unknown> = Promise.resolve();
 
   /** Owner-only: a single-use 15-minute code for a new phone. */
-  async createInvite(role: Role = "helper") {
+  async createInvite(role: Role = "helper", opts: { denied?: string[]; lookup?: string; relayEnds?: number } = {}) {
     const code = newCode(), expiresAt = this.clock() + INVITE_TTL_MS;
-    this.state.invites.push({ codeHash: hash(code), role, expiresAt, usedAt: null });
+    if (opts.denied && !opts.denied.every(isPermission)) throw new Error("unknown permission");
+    this.state.invites.push({ codeHash: hash(code), role, expiresAt, usedAt: null, ...opts });
     await this.save(this.state);
     return { code, expiresAt, role };
   }
@@ -87,8 +95,14 @@ export class Hub {
     if (!d) return false;
     d.revoked = true; await this.save(this.state); return true;
   }
+  /** Owner-only: let a removed phone back in. It keeps its own numbering, so entries it could not send still fit. */
+  async restore(deviceId: string) {
+    const d = this.state.devices.find((x) => x.id === deviceId);
+    if (!d) return false;
+    d.revoked = false; await this.save(this.state); return true;
+  }
   devices() {
-    return this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { id: d.id, name: d.name, member: m.name, role: m.role, revoked: d.revoked, lastSeq: d.lastSeq, lastSyncAt: d.lastSyncAt, createdAt: d.createdAt }; });
+    return this.state.devices.map((d) => { const m = this.state.members.find((x) => x.id === d.memberId)!; return { id: d.id, name: d.name, member: m.name, role: m.role, revoked: d.revoked, lastSeq: d.lastSeq, lastSyncAt: d.lastSyncAt, createdAt: d.createdAt, remote: !!d.pubkey && !!this.state.relay }; });
   }
 
   /** Requests are handled one at a time: two arriving together can never interleave inside one transaction's worth of checks. */
@@ -97,6 +111,49 @@ export class Hub {
     this.queue = run.catch(() => undefined);
     return run;
   }
+  /** The same request from a phone that already proved who it is another way (a letter signed with its registered key, see sync/remote.ts). */
+  handleFrom(pub: string, req: Extract<HubRequest, { op: "push" | "pull" }> | { op: "push"; events: unknown[] }): Promise<HubReply> {
+    const run = this.queue.then(async () => {
+      const device = this.state.devices.find((d) => d.pubkey === pub);
+      if (!device) return err(401, "unknown_phone");
+      const member = this.state.members.find((m) => m.id === device.memberId)!;
+      if (device.revoked || member.revoked) return err(403, "revoked", "this phone was removed by the owner");
+      try { return req.op === "push" ? await this.push({ device, member }, req.events) : await this.pull({ device, member }, req.after, req.limit); }
+      catch (e) { return err(500, "hub_failed", e instanceof Error ? e.message : String(e)); }
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  // ---------- joining over the internet: the code is checked at once, but nobody is let in before the owner says yes ----------
+  /** null = the request now waits for the owner. The invitation is used up here, so it cannot serve a second phone. */
+  async askToJoin(p: { pub: string; lookup: string; code: string; name: string; deviceName: string; check: string; relayAt: number }): Promise<string | null> {
+    const name = String(p.name ?? "").trim(), dev = String(p.deviceName ?? "").trim();
+    if (!isPub(p.pub) || !name || !dev || name.length > 60 || dev.length > 60) return "bad_input";
+    if (this.state.devices.some((d) => d.pubkey === p.pub) || this.state.joins?.some((j) => j.pub === p.pub)) return null;
+    const inv = this.state.invites.find((i) => i.lookup === p.lookup && !i.usedAt);
+    if (!inv) return "code_used";
+    if (inv.codeHash !== hash(norm(p.code))) {
+      inv.tries = (inv.tries ?? 0) + 1; if (inv.tries >= 5) inv.usedAt = this.clock();
+      await this.save(this.state); return "bad_code";
+    }
+    // in time by the relay's clock (when the request arrived there), and never more than a day old on this phone
+    if (p.relayAt > (inv.relayEnds ?? 0) || this.clock() > inv.expiresAt + 86_400_000) return "code_expired";
+    inv.usedAt = this.clock();
+    (this.state.joins ??= []).push({ pub: p.pub, name, deviceName: dev, check: p.check, at: this.clock(), denied: inv.denied ?? [] });
+    await this.save(this.state); return null;
+  }
+  async allowJoin(pub: string): Promise<Creds | null> {
+    const j = this.state.joins?.find((x) => x.pub === pub); if (!j) return null;
+    const memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
+    this.state.joins = this.state.joins!.filter((x) => x !== j);
+    this.state.members.push({ id: memberId, name: j.name, role: "helper", revoked: false, denied: j.denied });
+    this.state.devices.push({ id: deviceId, memberId, name: j.deviceName, tokenHash: hash(token), revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: this.clock(), pubkey: pub });
+    await this.save(this.state);
+    return { token, shopId: this.state.shopId, shopName: this.state.shopName, memberId, memberName: j.name, role: "helper", deviceId, deviceName: j.deviceName };
+  }
+  async refuseJoin(pub: string) { this.state.joins = (this.state.joins ?? []).filter((j) => j.pub !== pub); await this.save(this.state); }
+
   private async dispatch(req: HubRequest): Promise<HubReply> {
     try {
       if (req.op === "join") return await this.join(req);
@@ -131,7 +188,7 @@ export class Hub {
     if (inv.expiresAt < now) return err(410, "code_expired");
     inv.usedAt = now;
     const memberId = "m_" + hex(8), deviceId = "d_" + hex(8), token = hex(24);
-    this.state.members.push({ id: memberId, name, role: inv.role, revoked: false });
+    this.state.members.push({ id: memberId, name, role: inv.role, revoked: false, ...(inv.denied?.length ? { denied: inv.denied } : {}) });
     this.state.devices.push({ id: deviceId, memberId, name: dev, tokenHash: hash(token), revoked: false, lastSeq: 0, lastSyncAt: null, createdAt: now });
     await this.save(this.state);
     const creds: Creds = { token, shopId: this.state.shopId, shopName: this.state.shopName, memberId, memberName: name, role: inv.role, deviceId, deviceName: dev };
@@ -169,7 +226,12 @@ export class Hub {
       const sigBad = !!device.pubkey && (!ev.sig || !verifyEvent(ev, device.pubkey));
       const existing = await this.log.find(ev.id);
       if (existing) {
-        if (JSON.stringify(existing.ev) === JSON.stringify(ev)) acks.push({ id: ev.id, status: "duplicate", cursor: existing.cursor }); else { quarantine(ev.id, "same id, different content"); acks.push({ id: ev.id, status: "quarantined", reason: "an entry with this id already exists with different content" }); }
+        // the same entry may come once unsigned (before this phone had a key) and once signed: only the content decides
+        if (sameContent(existing.ev, ev)) {
+          acks.push({ id: ev.id, status: "duplicate", cursor: existing.cursor });
+          // stored, but this phone stopped before it could note the number: catch up, or every later entry would look like a gap
+          if (ev.deviceId === device.id && ev.seq === device.lastSeq + 1) device.lastSeq = ev.seq;
+        } else { quarantine(ev.id, "same id, different content"); acks.push({ id: ev.id, status: "quarantined", reason: "an entry with this id already exists with different content" }); }
         continue;
       }
       if (ev.seq <= device.lastSeq) { quarantine(ev.id, "sequence already used by a different event"); acks.push({ id: ev.id, status: "quarantined", reason: "device sequence already used" }); continue; }
@@ -202,20 +264,28 @@ export class Hub {
   }
 
   private async pull(a: { device: HubDevice; member: HubMember }, after: number, limit: number): Promise<HubReply> {
+    a.device.lastSyncAt = this.clock();
+    await this.save(this.state);
+    return { status: 200, body: await this.page(a, after, limit) };
+  }
+  /** The same page a phone would pull, made without that phone being there: it goes into a letter. null = not a phone of this shop, or removed. */
+  async pageFor(pub: string, after: number, limit: number) {
+    const device = this.state.devices.find((d) => d.pubkey === pub), member = this.state.members.find((m) => m.id === device?.memberId);
+    return !device || !member || device.revoked || member.revoked ? null : this.page({ device, member }, after, limit);
+  }
+  private async page(a: { device: HubDevice; member: HubMember }, after: number, limit: number) {
     const lim = Math.max(1, Math.min(1000, (limit | 0) || 300)), from = Math.max(0, after | 0);
     const rows = await this.log.range(from, lim + 1);
     const page = rows.slice(0, lim);
-    a.device.lastSyncAt = this.clock();
-    await this.save(this.state);
     const out: PullPage & { deviceLastSeq: number; me: unknown } = {
       events: page.flatMap((r) => { const v = viewFor(a.member.role, this.policyOf(a.member), r.ev); return v ? [{ cursor: r.cursor, ev: v }] : []; }),
       nextCursor: page.length ? page[page.length - 1].cursor : from,
       hasMore: rows.length > lim,
       serverCursor: await this.log.latest(),
       deviceLastSeq: a.device.lastSeq,
-      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id, denied: a.member.role === "owner" ? [] : a.member.denied ?? [] },
+      me: { shopId: this.state.shopId, shopName: this.state.shopName, role: a.member.role, memberId: a.member.id, deviceId: a.device.id, denied: a.member.role === "owner" ? [] : a.member.denied ?? [], ...(this.state.relay ? { relay: this.state.relay } : {}) },
     };
-    return { status: 200, body: out };
+    return out;
   }
 }
 

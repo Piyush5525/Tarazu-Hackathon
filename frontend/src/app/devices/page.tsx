@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Database, Download, Hourglass, KeyRound, RefreshCw, ShieldOff, Upload, XCircle } from "lucide-react";
+import { CheckCircle2, Database, Download, Hourglass, KeyRound, RefreshCw, ShieldCheck, ShieldOff, Upload, XCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import InstallCard from "@/components/retail/InstallCard";
 import { HelperConnect, OwnerConnect } from "@/components/retail/PeerConnect";
-import { exportBackup, listDevices, modeOf, readiness, restoreBackup, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
+import RemotePanel from "@/components/retail/RemoteConnect";
+import { exportBackup, listDevices, modeOf, readiness, restoreBackup, restoreDevice, revokeDevice, syncNow, useShop } from "@/core/ledger/client";
 import { useBook, useRole } from "@/core/ledger/hooks";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
@@ -15,11 +16,11 @@ import HelperPermissions from "@/components/retail/HelperPermissions";
 
 type Dev = Awaited<ReturnType<typeof listDevices>>[number];
 export default function Devices() {
-  const t = useT(), role = useRole(), creds = useShop((s) => s.creds), sync = useShop((s) => s.sync), rev = useShop((s) => s.rev), peers = useShop((s) => s.peers), { digits, setDigits } = useStore();
+  const t = useT(), role = useRole(), creds = useShop((s) => s.creds), sync = useShop((s) => s.sync), rev = useShop((s) => s.rev), peers = useShop((s) => s.peers), remoteOn = useShop((s) => !!s.remote && s.remote.status !== "off"), joins = useShop((s) => s.remote?.joins.length ?? 0), { digits, setDigits } = useStore();
   const [devs, setDevs] = useState<Dev[] | null>(null), [derr, setDerr] = useState(false);
   const [ready, setReady] = useState<Awaited<ReturnType<typeof readiness>>>([]), [msg, setMsg] = useState<string | null>(null);
   const load = () => { if (role === "owner") listDevices().then((d) => { setDevs(d); setDerr(false); }).catch(() => setDerr(true)); };
-  useEffect(load, [role, sync.lastOkAt, peers]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [role, sync.lastOkAt, peers, joins]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void readiness().then(setReady); }, [rev, sync.state]);
   const book = useBook(), waiting = book ? book.events.filter((e) => e.data.k === "CUSTOMER_EDIT" && book.status.get(e.id) === "waiting").length : 0;
   if (!creds) return null;
@@ -41,7 +42,7 @@ export default function Devices() {
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
       <PageHero kind="phones" title={t({ en: "Phones & backup", hi: "फ़ोन और बैकअप", bn: "ফোন ও ব্যাকআপ" })} sub={creds.shopName}>
-        <StageChip tone="ok">{t({ en: "No internet used", hi: "इंटरनेट नहीं लगता", bn: "ইন্টারনেট লাগে না" })}</StageChip>
+        <StageChip tone="ok">{remoteOn ? t({ en: "Works without internet", hi: "बिना इंटरनेट चलता है", bn: "ইন্টারনেট ছাড়াও চলে" }) : t({ en: "No internet used", hi: "इंटरनेट नहीं लगता", bn: "ইন্টারনেট লাগে না" })}</StageChip>
       </PageHero>
       <section className="card grid gap-2 p-4"><h2 className="text-2xl font-semibold">{creds.shopName}</h2>
         <p className="text-ink-2">{creds.memberName} · {creds.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })} · {creds.deviceName}</p>
@@ -49,6 +50,7 @@ export default function Devices() {
         {waiting > 0 && <Link href="/history?show=waiting" data-waiting-edits className="btn btn-ghost"><Hourglass size={20} />{t({ en: `${waiting} customer change waiting for the customer to arrive. See it`, hi: `${waiting} ग्राहक बदलाव, ग्राहक के आने का इंतज़ार। देखो`, bn: `${waiting}টি গ্রাহক বদল, গ্রাহক আসার অপেক্ষায়। দেখো` })}</Link>}
         <p className="text-sm text-ink-3">{creds.mode === "hub" ? t({ en: "This phone keeps the shop's book. Helpers connect to it directly.", hi: "यह फ़ोन दुकान का खाता रखता है। हेल्पर सीधे इससे जुड़ते हैं।", bn: "এই ফোন দোকানের খাতা রাখে। সহকারীরা সরাসরি এর সঙ্গে জোড়ে।" }) : creds.mode === "peer" ? (sync.serverReachable ? t({ en: "Connected to the owner's phone.", hi: "मालिक के फ़ोन से जुड़ा है।", bn: "মালিকের ফোনের সঙ্গে যুক্ত।" }) : t({ en: "Not connected to the owner's phone. Everything is saved here and will go across when you connect.", hi: "मालिक के फ़ोन से जुड़ा नहीं। सब यहीं सेव है, जुड़ते ही चला जाएगा।", bn: "মালিকের ফোনের সঙ্গে যুক্ত নয়। সব এখানে সেভ আছে, জোড়া লাগলেই চলে যাবে।" })) : sync.serverReachable === false ? (sync.online ? t({ en: "Internet may be on, but the shop computer cannot be reached.", hi: "इंटरनेट चालू हो सकता है, पर दुकान का कंप्यूटर नहीं मिल रहा।", bn: "ইন্টারনেট চালু থাকতে পারে, কিন্তু দোকানের কম্পিউটার পাওয়া যাচ্ছে না।" }) : t({ en: "This phone has no network. Everything is saved here.", hi: "इस फ़ोन में नेटवर्क नहीं। सब यहीं सेव है।", bn: "এই ফোনে নেটওয়ার্ক নেই। সব এখানে সেভ আছে।" })) : t({ en: "Shop computer reachable.", hi: "दुकान का कंप्यूटर मिल रहा है।", bn: "দোকানের কম্পিউটার পাওয়া যাচ্ছে।" })}</p>
         {creds.mode !== "hub" && <button className="btn btn-gold" onClick={() => syncNow()} disabled={sync.state === "syncing"}><RefreshCw size={20} className={sync.state === "syncing" ? "animate-spin" : ""} />{t({ en: "Sync now", hi: "अभी भेजो", bn: "এখনই পাঠাও" })}</button>}</section>
+      <RemotePanel />
       {creds.mode === "peer" && <section className="card grid gap-3 p-4"><h2 className="text-xl font-semibold">{t({ en: "Connect to the owner's phone", hi: "मालिक के फ़ोन से जुड़ो", bn: "মালিকের ফোনের সঙ্গে জোড়ো" })}</h2><HelperConnect join={false} /></section>}
       <section className="card p-4"><h2 className="text-xl font-semibold">{t({ en: "Ready to work offline?", hi: "बिना इंटरनेट चलने को तैयार?", bn: "অফলাইনে চলতে তৈরি?" })}</h2>
         <ul className="mt-2 grid gap-2">{ready.map((c) => <li key={c.id} className="flex items-start gap-2">{c.ok ? <CheckCircle2 className="mt-0.5 shrink-0 text-verdigris" size={22} /> : <XCircle className="mt-0.5 shrink-0 text-terracotta" size={22} />}<span><b>{{ sw: t({ en: "App saved on phone", hi: "ऐप फ़ोन में सेव", bn: "অ্যাপ ফোনে সেভ" }), cache: t({ en: "Files cached", hi: "फ़ाइलें सेव", bn: "ফাইল সেভ" }), shop: t({ en: "Shop paired", hi: "दुकान जुड़ी", bn: "দোকান যুক্ত" }), data: t({ en: "Shop data here", hi: "दुकान का डेटा यहाँ", bn: "ডেটা এখানে" }), persist: t({ en: "Protected from clearing", hi: "मिटने से सुरक्षित", bn: "মুছে যাওয়া থেকে সুরক্ষিত" }), space: t({ en: "Free space", hi: "खाली जगह", bn: "খালি জায়গা" }) }[c.id]}</b><span className="block text-sm text-ink-3">{detail(c)}</span></span></li>)}</ul>
@@ -56,11 +58,11 @@ export default function Devices() {
       {role === "owner" && (
         <section className="card grid grid-cols-[minmax(0,1fr)] gap-3 p-4"><h2 className="text-xl font-semibold">{t({ en: "Phones in this shop", hi: "इस दुकान के फ़ोन", bn: "এই দোকানের ফোন" })}</h2>
           {derr && <p className="text-ink-3">{t({ en: "The device list needs the shop computer.", hi: "फ़ोन की सूची के लिए दुकान का कंप्यूटर चाहिए।", bn: "ফোনের তালিকার জন্য দোকানের কম্পিউটার লাগবে।" })}</p>}
-          {devs?.map((d) => <div key={d.id} className="flex items-center gap-2 rounded-xl border border-line bg-white p-3"><div className="min-w-0 flex-1"><p className="truncate font-bold">{d.name} <span className="font-normal text-ink-3">· {d.member} ({d.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })})</span></p><p className="text-sm text-ink-3">{t({ en: "last sync", hi: "आख़िरी भेजा", bn: "শেষ পাঠানো" })}: {ago(d.lastSyncAt)}</p></div>
-            {d.revoked ? <span className="chip chip-warn">{t({ en: "removed", hi: "हटाया", bn: "সরানো" })}</span> : d.id !== creds.deviceId && <button className="btn btn-no !min-h-12" onClick={async () => { if (confirm(t({ en: `Remove ${d.name}? It will stop syncing the next time it connects. Entries it already sent stay.`, hi: `${d.name} हटाएँ? अगली बार जुड़ने पर वो भेजना बंद कर देगा। जो भेज चुका वो रहेगा।`, bn: `${d.name} সরাবেন? পরের বার যুক্ত হলে আর সিঙ্ক করবে না। যা আগে পাঠিয়েছে তা থাকবে।` }))) { await revokeDevice(d.id); load(); } }}><ShieldOff size={18} />{t({ en: "Remove", hi: "हटाओ", bn: "সরাও" })}</button>}</div>)}
+          {devs?.map((d) => <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3"><div className="min-w-0 flex-1"><p className="truncate font-bold">{d.name} <span className="font-normal text-ink-3">· {d.member} ({d.role === "owner" ? t({ en: "owner", hi: "मालिक", bn: "মালিক" }) : t({ en: "helper", hi: "हेल्पर", bn: "সহকারী" })})</span></p><p className="text-sm text-ink-3">{t({ en: "last sync", hi: "आख़िरी भेजा", bn: "শেষ পাঠানো" })}: {ago(d.lastSyncAt)}</p></div>
+            {d.revoked ? <><span className="chip chip-warn">{t({ en: "removed", hi: "हटाया", bn: "সরানো" })}</span>{creds.mode === "hub" && d.remote && <button className="btn btn-ghost !min-h-12" data-testid="allow-again" onClick={async () => { if (confirm(t({ en: `Allow ${d.name} again? It can sync again, and entries it could not send will come in.`, hi: `${d.name} को फिर अनुमति दें? यह फिर सिंक करेगा और जो एंट्री नहीं भेज पाया वे आ जाएँगी।`, bn: `${d.name}-কে আবার অনুমতি দেবে? এটি আবার সিঙ্ক করবে, আর যা পাঠাতে পারেনি তা আসবে।` }))) { await restoreDevice(d.id); load(); } }}><ShieldCheck size={18} />{t({ en: "Allow again", hi: "फिर अनुमति दो", bn: "আবার অনুমতি দাও" })}</button>}</> : d.id !== creds.deviceId && <button className="btn btn-no !min-h-12" onClick={async () => { if (confirm(t({ en: `Remove ${d.name}? It will stop syncing the next time it connects. Entries it already sent stay.`, hi: `${d.name} हटाएँ? अगली बार जुड़ने पर वो भेजना बंद कर देगा। जो भेज चुका वो रहेगा।`, bn: `${d.name} সরাবেন? পরের বার যুক্ত হলে আর সিঙ্ক করবে না। যা আগে পাঠিয়েছে তা থাকবে।` }))) { await revokeDevice(d.id); load(); } }}><ShieldOff size={18} />{t({ en: "Remove", hi: "हटाओ", bn: "সরাও" })}</button>}</div>)}
           {creds.mode === "hub" && <><OwnerConnect newHelper={false} /><OwnerConnect newHelper /></>}
           {creds.mode !== "hub" && <AddHelper />}
-          <p className="text-sm text-ink-3">{t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
+          <p className="text-sm text-ink-3">{creds.mode === "hub" ? t({ en: "A removed phone gets nothing new and its entries are no longer taken. What it already has stays on it: it can still open its own saved data.", hi: "हटाए गए फ़ोन को कुछ नया नहीं मिलता और उसकी एंट्री नहीं ली जातीं। जो उसमें पहले से है वह उसी में रहता है और खुल सकता है।", bn: "সরানো ফোন নতুন কিছু পায় না, তার এন্ট্রিও আর নেওয়া হয় না। যা আগে থেকে আছে তা সেই ফোনেই থাকে, খোলা যায়।" }) : t({ en: "A removed phone is blocked when it next reaches the shop computer. While it is offline it can still open its own saved data.", hi: "हटाया गया फ़ोन दुकान के कंप्यूटर से जुड़ते ही रुक जाता है। ऑफ़लाइन रहते वो अपना सेव डेटा खोल सकता है।", bn: "সরানো ফোন দোকানের কম্পিউটারে যুক্ত হলেই বন্ধ হয়ে যাবে। অফলাইনে থাকলে সে শুধু নিজের সেভ করা তথ্য খুলতে পারবে।" })}</p></section>)}
       {role === "owner" && creds.mode !== "peer" && <HelperPermissions />}
       {creds.mode !== "hub" && creds.mode !== "peer" && <Reveal><MyLogin /></Reveal>}{/* no shop computer in these modes: there is no account to show */}
       <InstallCard />
