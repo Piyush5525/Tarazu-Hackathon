@@ -1,6 +1,6 @@
 // Real-browser judge scenario: two isolated browser profiles (separate IndexedDB), a real production server with SQLite, real offline mode.
 // Run:  npm run build && node e2e/judge.mjs
-import { btn, expectEq, keys, launch, phone, sleep, startServer, waitText, BASE, signup, login } from "./lib.mjs";
+import { btn, expectEq, keys, launch, phone, sleep, startServer, waitText, BASE, signup, login, until } from "./lib.mjs";
 
 const server = await startServer(); const browser = await launch();
 const t0 = Date.now(); const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
@@ -30,7 +30,7 @@ try {
   expectEq("initial: owner sees Maggi", await stockOf(O), 100); expectEq("initial: owner sees Ramesh due", await dueOf(O), 1000);
   // let the service worker finish precaching before cutting the network
   await O.page.goto(BASE + "/counter"); await H.page.goto(BASE + "/counter");
-  for (const P of [O, H]) await P.page.waitForFunction(async () => { const r = await navigator.serviceWorker?.getRegistration(); return !!r?.active && (await caches.keys()).length > 0; }, null, { timeout: 30000 });
+  for (const P of [O, H]) await until(P.page, async () => { const r = await navigator.serviceWorker?.getRegistration(); return !!r?.active && (await caches.keys()).length > 0; }, null, { timeout: 30000 });
   await sleep(3000);
 
   // ---- both phones lose connectivity ----

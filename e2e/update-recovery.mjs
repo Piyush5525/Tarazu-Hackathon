@@ -2,7 +2,7 @@
 // 1) the open page must still be able to open its other screens and Tara; 2) if the files are really gone, the person sees a plain
 // "Open again" screen (never a blank "Application error"), it never reloads in a loop, and saved entries are still there.
 import http from "node:http";
-import { btn, expectEq, launch, phone, sleep, startServer, signup, waitText, BASE, PORT } from "./lib.mjs";
+import { btn, expectEq, launch, phone, sleep, startServer, signup, waitText, BASE, PORT, until } from "./lib.mjs";
 const BEHIND = PORT + 400, server = await startServer({ PORT: String(BEHIND) }), browser = await launch();
 let updated = false, lost = false; // lost: only the Batches screen's own file is missing
 // after the "deploy": a different sw.js, and every old script file is 404
@@ -20,10 +20,10 @@ try {
   await signup(page, { shop: "Test Kirana", name: "Meena" });
   await page.goto(BASE + "/customers"); await btn(page, /^New/).click(); await page.getByLabel("Name", { exact: true }).fill("Ramesh"); await btn(page, /Save customer/).click(); await waitText(page, /Ramesh/);
   await page.goto(BASE + "/counter");
-  await page.waitForFunction(async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 40; }, null, { timeout: 40000 });
+  await until(page, async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 40; }, null, { timeout: 40000 });
   updated = true; loads = 0;
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
-  await page.waitForFunction(async () => (await caches.keys()).includes("tarazu-shell-next-build") && (await navigator.serviceWorker.getRegistration()).active?.state === "activated" && !(await navigator.serviceWorker.getRegistration()).installing, null, { timeout: 40000 });
+  await until(page, async () => (await caches.keys()).includes("tarazu-shell-next-build") && (await navigator.serviceWorker.getRegistration()).active?.state === "activated" && !(await navigator.serviceWorker.getRegistration()).installing, null, { timeout: 40000 });
   await sleep(500); expectEq("the version before is kept for open pages", await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("tarazu-shell-")).length), 2);
   await page.getByRole("button", { name: "Tara", exact: true }).click(); const box = page.getByRole("textbox", { name: "Tara" }); await box.fill("who owes the most"); await page.keyboard.press("Enter");
   await page.locator(".tz-msg:not(.tz-me)").last().getByText(/Nobody owes|Total due/i).waitFor({ timeout: 10000 }); console.log("  ok  Tara answers after the update");

@@ -24,6 +24,7 @@
     "harness:build": "node native/harness/build.mjs",
     "test:e2e:workflows": "node e2e/workflows.mjs",
     "test:e2e:remote": "node e2e/remote.mjs",
+    "test:e2e:public-update": "node e2e/public-update.mjs",
     "test:e2e:recovery": "node e2e/recovery.mjs",
     "test:e2e:large": "node --import tsx e2e/large-shop.mts",
     "test:e2e:closed-app": "node e2e/closed-app.mjs",

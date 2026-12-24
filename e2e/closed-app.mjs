@@ -1,14 +1,14 @@
 // THE APP IS CLOSED: installable, opens without internet after being closed, and a helper's sale made offline is sent by the service worker
 // when the internet is back although no page is open. Chrome's own "sync" event is given by DevTools here: when a real phone fires it is up to Chrome.
 // Run: npm run build && node e2e/closed-app.mjs   (APP_URL and RELAY_URL test the public app and the deployed relay)
-import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText } from "./lib.mjs";
+import { BASE, btn, expectEq, keys, launch, sleep, startAlone, startServer, waitText, until } from "./lib.mjs";
 import { farPhone, RELAY, startRelay } from "./far.mjs";
 const relay = await startRelay(), server = await startServer(), browser = await launch(), all = []; let failed = false;
 const phone = async (n) => { const D = await farPhone(browser, n); all.push(D); return D; }, go = async (D, u) => { await D.page.goto(BASE + u); await sleep(500); };
 const sheet = (D) => D.page.locator('[role="dialog"]').last(), idle = (D) => D.page.waitForFunction(() => !document.querySelector('[data-testid="remote-sync"]')?.disabled, null, { timeout: 25000 });
 const sync = async (D) => { await go(D, "/devices"); await D.page.getByTestId("remote-sync").waitFor(); await idle(D); await D.page.getByTestId("remote-sync").click(); await sleep(300); await idle(D); await sleep(300); };
 const stockOf = async (D) => { await go(D, "/stock"); await waitText(D.page, /Maggi/); return Number(/(-?\d+) packet/.exec(await D.page.locator("button", { hasText: "Maggi" }).first().innerText())?.[1]); };
-const saved = (D) => D.page.waitForFunction(async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 100; }, null, { timeout: 60000 });
+const saved = (D) => until(D.page, async () => { const k = (await caches.keys()).find((x) => x.startsWith("tarazu-shell-")); return !!navigator.serviceWorker.controller && !!k && (await (await caches.open(k)).keys()).length > 100; }, null, { timeout: 60000 });
 try {
   const O = await phone("owner"); await O.open("/"); await startAlone(O.page); await saved(O);
   const cdp = await O.ctx.newCDPSession(O.page), { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors"); expectEq("Chrome would install it", installabilityErrors.filter((e) => e.errorId !== "in-incognito").length, 0);
