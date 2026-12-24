@@ -20,8 +20,11 @@ export async function openRoom(env: Env, c: Caller, now: number) {
   return { room: c.room };
 }
 /** The owner switched the internet connection off: forget everything about this shop. */
-export async function closeRoom(env: Env, m: Member) {
+export async function closeRoom(env: Env, m: Member, b: Record<string, unknown> = {}) {
   ownerOnly(m);
+  // with a backup the room itself stays (its name, the main phone, the recovery key), but no helper, letter or invitation does
+  if (b.keepBackup === true) { await env.DB.batch([env.DB.prepare("DELETE FROM mail WHERE room = ?").bind(m.room), env.DB.prepare("DELETE FROM invites WHERE room = ?").bind(m.room), env.DB.prepare("DELETE FROM devices WHERE room = ? AND role <> 'owner'").bind(m.room)]); return { closed: true }; }
+  if (env.VAULT) await env.VAULT.batch(["parts", "versions"].map((t) => env.VAULT!.prepare(`DELETE FROM ${t} WHERE room = ?`).bind(m.room)));
   await env.DB.batch(["mail WHERE room", "invites WHERE room", "devices WHERE room", "rooms WHERE id"].map((w) => env.DB.prepare(`DELETE FROM ${w} = ?`).bind(m.room)));
   return { closed: true };
 }

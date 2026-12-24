@@ -8,6 +8,8 @@ export interface Env {
   DB: D1;
   /** per network address, only for the open doors (new shop, find an invitation, ask to join) */ RL_OPEN?: RateLimit;
   /** per phone, for everything else */ RL_PHONE?: RateLimit;
+  /** locked backups, in a database of their own; absent = no backups here */ VAULT?: D1;
+  /** the most shops with a backup, and the most one shop may store */ MAX_VAULTS?: string; MAX_SHOP_BYTES?: string;
   /** the most shops this relay will hold */ MAX_ROOMS?: string;
   /** the most messages that may wait for one phone */ MAX_WAITING?: string;
   /** set to "1" only on a developer's computer: adds D1's own row counts to each answer */ SHOW_COST?: string;

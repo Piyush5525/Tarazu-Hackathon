@@ -9,7 +9,9 @@
   "observability": { "enabled": true, "head_sampling_rate": 0.1 },
   "d1_databases": [
     // database_id: put the id printed by `npm run db:create` here. It is a name, not a secret.
-    { "binding": "DB", "database_name": "tarazu-sync-relay", "database_id": "9b135bd1-b0bb-4c87-b77b-1e4aff79f00a", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "tarazu-sync-relay", "database_id": "9b135bd1-b0bb-4c87-b77b-1e4aff79f00a", "migrations_dir": "migrations" },
+    // locked backups, apart from the post box so that they can never fill it up. Free plan: 500 MB a database
+    { "binding": "VAULT", "database_name": "tarazu-backup", "database_id": "e3860867-44cc-4429-a1a4-cd85f8169bfa", "migrations_dir": "migrations-backup" }
   ],
   // run beside the database (this one is in Seoul). Calls from India may enter Cloudflare in Europe on the free plan, and each request asks the
   // database a few times; without this every question crosses the world. If `npm run db:create` puts yours elsewhere, change it or remove it.
@@ -18,7 +20,7 @@
     { "name": "RL_OPEN", "namespace_id": "71001", "simple": { "limit": 30, "period": 60 } },
     { "name": "RL_PHONE", "namespace_id": "71002", "simple": { "limit": 120, "period": 60 } }
   ],
-  "vars": { "MAX_ROOMS": "200", "MAX_WAITING": "2000" },
+  "vars": { "MAX_ROOMS": "200", "MAX_WAITING": "2000", "MAX_VAULTS": "40", "MAX_SHOP_BYTES": "10000000" },
   // once a day, 21:30 UTC = 03:00 in India
   "triggers": { "crons": ["30 21 * * *"] }
 }

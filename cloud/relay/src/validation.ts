@@ -7,6 +7,11 @@ export const isRoom = (x: unknown): x is string => typeof x === "string" && /^r_
 export const isId = (x: unknown): x is string => typeof x === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(x);
 export const isLookup = (x: unknown): x is string => typeof x === "string" && /^[A-Z2-9]{4}$/.test(x);
 
+export const isHash = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+export const isHolder = (x: unknown): x is string => typeof x === "string" && /^h_[0-9a-f]{32}$/.test(x);
+/** locked content: a 24-byte number used once, then the content. The relay can check only its alphabet. */
+export const isSealed = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{48}\.[A-Za-z0-9_-]{16,}$/.test(x);
+
 export function need<T>(ok: (x: unknown) => x is T, x: unknown): T { if (!ok(x)) throw new Refuse(400, "bad_input"); return x; }
 
 export function ids(x: unknown): string[] {

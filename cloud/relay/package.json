@@ -5,11 +5,11 @@
   "type": "module",
   "description": "Post box for sealed messages between the phones of one shop (Cloudflare Worker + D1).",
   "scripts": {
-    "dev": "wrangler d1 migrations apply tarazu-sync-relay --local && wrangler dev --local --port 8799 --var SHOW_COST:1",
+    "dev": "wrangler d1 migrations apply tarazu-sync-relay --local && wrangler d1 migrations apply tarazu-backup --local && wrangler dev --local --port 8799 --var SHOW_COST:1",
     "check": "wrangler deploy --dry-run",
     "login": "wrangler login",
-    "db:create": "wrangler d1 create tarazu-sync-relay",
-    "db:migrate": "wrangler d1 migrations apply tarazu-sync-relay --remote",
+    "db:create": "wrangler d1 create tarazu-sync-relay && wrangler d1 create tarazu-backup",
+    "db:migrate": "wrangler d1 migrations apply tarazu-sync-relay --remote && wrangler d1 migrations apply tarazu-backup --remote",
     "deploy": "wrangler deploy",
     "smoke": "cd ../.. && tsx cloud/relay/tests/smoke.ts"
   },

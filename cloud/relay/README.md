@@ -43,4 +43,4 @@ A phone waiting for the owner's yes can fetch only its own letters.
 | Invitation | Works for 15 minutes, deleted a day later |
 | Unanswered request to join | 7 days |
 
-Design: [architecture](../../docs/REMOTE_SYNC_ARCHITECTURE.md) · [security](../../docs/REMOTE_SYNC_SECURITY.md) · [cost](../../docs/REMOTE_SYNC_COST_ESTIMATE.md)
+Design: [architecture](../../docs/INTERNET_SYNC_ARCHITECTURE.md) · [security](../../docs/REMOTE_SYNC_SECURITY.md) · [cost](../../docs/SCALABILITY_AND_COST_REPORT.md)

@@ -69,3 +69,10 @@ docs/screenshots/
 
 # the public showcase site, collected by docs/showcase/tools/site.mjs
 /_site/
+
+# the public app: a copy of the source to build from, and the finished files (npm run build:public)
+.public-build/
+cloud/app/site/
+
+# wrangler keeps the account name and temporary files here
+**/.wrangler/

@@ -1,7 +1,7 @@
 // Who is asking? Every request is signed with the phone's own Ed25519 key. There is no password, token or shared secret to leak.
 import { digestText, HEAD, LIMITS, requestText, roomText } from "../../../shared/core/sync/relay-api";
 import { Refuse, type Env, type RateLimit } from "./env";
-import { isKey, isRoom } from "./validation";
+import { isHolder, isKey, isRoom } from "./validation";
 
 const te = new TextEncoder();
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -9,25 +9,27 @@ const bytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseI
 export const sha = async (s: string) => crypto.subtle.digest("SHA-256", te.encode(s));
 export const roomOf = async (ownerPub: string) => "r_" + hex(await sha(roomText(ownerPub))).slice(0, 32);
 
-export type Caller = { pub: string; room: string };
+export type Caller = { pub: string; room: string; holder?: string };
 /** Checks the signature and the time. It says which KEY is calling, not yet what that key may do. */
 export async function caller(req: Request, path: string, body: string, now: number): Promise<Caller> {
-  const pub = req.headers.get(HEAD.key), room = req.headers.get(HEAD.room), time = Number(req.headers.get(HEAD.time)), sig = req.headers.get(HEAD.sig) ?? "";
-  if (!isKey(pub) || !isRoom(room) || !Number.isSafeInteger(time) || !/^[0-9a-f]{128}$/.test(sig)) throw new Refuse(401, "not_signed");
+  const pub = req.headers.get(HEAD.key), room = req.headers.get(HEAD.room), time = Number(req.headers.get(HEAD.time)), sig = req.headers.get(HEAD.sig) ?? "", holder = req.headers.get(HEAD.holder) ?? undefined;
+  if (!isKey(pub) || !isRoom(room) || !Number.isSafeInteger(time) || !/^[0-9a-f]{128}$/.test(sig) || (holder !== undefined && !isHolder(holder))) throw new Refuse(401, "not_signed");
   if (Math.abs(now - time) > LIMITS.clockMs) throw new Refuse(401, "clock", { now });
-  const text = digestText("relay", requestText(req.method, path, room, time, hex(await sha(body))));
+  const text = digestText("relay", requestText(req.method, path, room, time, hex(await sha(body)), holder));
   let ok = false;
   try { ok = await crypto.subtle.verify("Ed25519", await crypto.subtle.importKey("raw", bytes(pub), "Ed25519", false, ["verify"]), bytes(sig), await sha(text)); } catch { /* not a valid key */ }
   if (!ok) throw new Refuse(401, "bad_signature");
-  return { pub, room };
+  return { pub, room, holder };
 }
 
-export type Member = Caller & { role: "owner" | "helper"; status: "pending" | "active" };
+export type Member = Caller & { role: "owner" | "helper"; status: "pending" | "active"; /** an owner's phone that was replaced: it may only hand over what it still has */ replaced?: { base: number } };
 /** The key must belong to this room and must not have been removed. */
 export async function member(env: Env, c: Caller, now: number): Promise<Member> {
-  const d = await env.DB.prepare("SELECT role, status, seen_at FROM devices WHERE room = ? AND pub = ?").bind(c.room, c.pub).first<{ role: Member["role"]; status: string; seen_at: number }>();
+  const d = await env.DB.prepare("SELECT d.role, d.status, d.seen_at, r.holder, r.base FROM devices d JOIN rooms r ON r.id = d.room WHERE d.room = ? AND d.pub = ?").bind(c.room, c.pub).first<{ role: Member["role"]; status: string; seen_at: number; holder: string | null; base: number | null }>();
   if (!d) throw new Refuse(403, "unknown_phone");
   if (d.status === "revoked") throw new Refuse(403, "revoked");
+  // the owner's key alone is not enough once the shop has a named main phone: the phone that was replaced holds the same key
+  if (d.role === "owner" && d.holder && d.holder !== c.holder) return { ...c, role: "owner", status: "active", replaced: { base: d.base ?? 0 } };
   if (now - d.seen_at > 3_600_000) await env.DB.prepare("UPDATE devices SET seen_at = ? WHERE room = ? AND pub = ?").bind(now, c.room, c.pub).run();
   return { ...c, role: d.role, status: d.status as Member["status"] };
 }

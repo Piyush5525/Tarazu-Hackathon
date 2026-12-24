@@ -23,7 +23,7 @@ export async function send(env: Env, me: Member, b: Record<string, unknown>, now
   const mails = b.mails.map((x) => mail(x, me.pub)), to = [...new Set(mails.map((m) => m.to))];
   // a helper's phone can write to the owner's phone and to nobody else
   const rows = (await env.DB.prepare(`SELECT pub, role, status FROM devices WHERE room = ? AND pub IN (${to.map(() => "?").join(",")})`).bind(me.room, ...to).all<{ pub: string; role: string; status: string }>()).results;
-  const okTo = new Set(rows.filter((r) => r.status !== "revoked" && r.role !== me.role).map((r) => r.pub)), max = Number(env.MAX_WAITING ?? 2000), full = new Set<string>();
+  const okTo = new Set(rows.filter((r) => r.status !== "revoked" && (me.replaced ? r.pub === me.pub : r.role !== me.role)).map((r) => r.pub)), max = Number(env.MAX_WAITING ?? 2000), full = new Set<string>();
   for (const t of okTo) {
     // stops reading at the limit, so a full box costs no more to check than the limit itself
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM mail WHERE room = ? AND recipient = ? AND taken_at IS NULL LIMIT ?)").bind(me.room, t, max).first<{ n: number }>();
