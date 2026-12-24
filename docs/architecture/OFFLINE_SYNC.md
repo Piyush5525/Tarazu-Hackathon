@@ -4,12 +4,13 @@ How two phones that worked apart end up with the same book. Seven of these situa
 
 <img src="../showcase/assets/animations/sync.svg" width="1000" alt="Two phones start with 100 packets, sell 10 and 20 while offline, then exchange entries through the shop computer and both show 70.">
 
-## Three ways to connect
+## Four ways to connect
 
 | Way | Needs | Status |
 |---|---|---|
 | Shop computer | The shop's Wi-Fi or the laptop's hotspot. No internet | Working in browser tests |
 | Owner's phone as server | Both phones on the same Wi-Fi or hotspot | Working in browser tests |
+| Internet relay | Internet on each phone, not at the same time. For shops where the owner's phone is the main phone ([design](../REMOTE_SYNC_ARCHITECTURE.md)) | Working in browser tests, also on Cloudflare |
 | Bluetooth or Wi-Fi Direct | A native module | Simulated in tests only. Never compiled or run |
 
 None of these has been tried on two real phones yet.
@@ -57,7 +58,7 @@ stateDiagram-v2
   Synced --> [*]
 ```
 
-With no connection, an entry stays in "Waiting" and is tried again.
+With no connection, an entry stays in "Waiting" and is tried again. Over the internet relay it says "Sent, waiting for the owner's phone" until that phone accepts it.
 
 ## Worked example
 
@@ -101,6 +102,6 @@ A phone can receive an edit to a customer whose own entry is still on another ph
 - **A customer who never arrives.** If the phone that added a customer is lost before it syncs, an edit from another phone stays waiting.
 
 - **Wiped before syncing.** If a phone is wiped before its entries reached the shop computer, restoring its backup after a new login does not bring them back. A new login is a new phone, and a phone does not send another phone's entries. If the original phone still exists, its entries arrive when it syncs. Fixing this needs a change to the sync rules.
-- **Phone as server.** The direct link ends when the page closes, so the two phones swap codes again each time they meet. The owner's phone then holds the only shared copy, so save a backup file.
+- **Phone as server.** The direct link ends when the page closes, so the two phones swap codes again each time they meet, unless the internet connection is on. The owner's phone then holds the only shared copy, so save a backup file.
 - **UPI answers.** Two different answers about one UPI payment stay side by side. The owner can cancel the entry.
 - **Live notices.** The server can send live notices of new entries. The app does not use them yet and checks on a timer instead.

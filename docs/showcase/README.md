@@ -41,7 +41,7 @@ The balances, stock and Tara's replies were recorded by running the real ledger,
 
 [The workflow](../../.github/workflows/showcase-pages.yml) publishes the page when this folder changes on `main`, or when someone runs it from the **Actions** tab. It does not touch the app. The page is public.
 
-It needs one setting, once, from the repository owner: **Settings**, then **Pages**, then **Source: GitHub Actions**. GitHub does not let a workflow switch this on by itself.
+It is live at <https://piyush5525.github.io/Tarazu-Hackathon/>. A copy of the repository needs one setting, once: **Settings**, then **Pages**, then **Source: GitHub Actions**. GitHub does not let a workflow switch this on by itself.
 
 Only the page, its script, its style sheet, its fonts and the project's own screenshots are published. [site.mjs](tools/site.mjs) copies them by name and stops if a file is missing, a path would not work under `/Tarazu-Hackathon/`, or something looks like a key.
 

@@ -146,6 +146,16 @@ Conflicts, recovery and known limits: [Offline sync](docs/architecture/OFFLINE_S
 
 </details>
 
+### Phones in different towns
+
+The two phones never need to be online together, and no shop computer is needed. When the owner switches it on, entries travel as sealed letters through a small post box on the internet. It cannot read them, and only the owner's phone accepts them.
+
+- An entry says "sent, waiting for the owner's phone" until that phone has really accepted it.
+- If the post box is down, both phones keep selling and send later.
+- Nothing syncs while the app is closed. It is not a backup.
+
+Tested with Chrome windows and made-up shops on a real Cloudflare relay, not yet on real phones. [How it works](docs/REMOTE_SYNC_ARCHITECTURE.md) · [Security](docs/REMOTE_SYNC_SECURITY.md) · [Results](docs/HYBRID_SYNC_TEST_RESULTS.md) · [Cost](docs/REMOTE_SYNC_COST_ESTIMATE.md)
+
 ## Six floors, one app
 
 <div align="center">
@@ -303,6 +313,8 @@ Details: [ML architecture](docs/architecture/ML_ARCHITECTURE.md) and the [voice 
 
 No test failed. 21 were skipped because they need files that are not in Git ([list](docs/FINAL_APPLICATION_AUDIT.md)). Recorded on 23 and 24 December 2026 on one Windows 11 laptop with Node 24 and Chrome 159. The phones were Chrome windows at phone size. One strict speech test, on raw audio, matches 6 of 8 sentences and stays failing on purpose.
 
+The internet connection between phones was added after that, with 62 more unit tests and its own browser script: [results](docs/HYBRID_SYNC_TEST_RESULTS.md).
+
 **Try the judge scenario.** Start with 100 Maggi at ₹10, and Ramesh owes ₹1,000. Offline, the owner sells 10 on credit, and the helper sells 20 for cash and collects ₹300. After reconnecting, both phones show 70 packets, ₹800 due, ₹300 in sales and ₹500 in cash. [Script](docs/judge-script.md).
 
 <details>
@@ -316,6 +328,7 @@ No test failed. 21 were skipped because they need files that are not in Git ([li
 | `npm run test:https` | The shop's own certificate. Needs `npm run cert` |
 | `npm run test:e2e` | Judge scenario, Hindi journey, install, scan, report, import, workflows |
 | `npm run test:e2e:finance-sync` | Money and sync on two phones, checked against the test's own arithmetic |
+| `npm run test:e2e:remote` | Two and three phones that meet only through the internet relay. Needs `npm ci --prefix cloud/relay` |
 | `npm run test:e2e:refund-ways` | A UPI sale refunded in cash and the reverse, on every screen that shows money |
 | `npm run test:e2e:customer-edit` | Editing a customer on two phones |
 | `npm run test:e2e:tara` | Preview, Yes, No, refusals, no network call |
@@ -362,6 +375,7 @@ Full steps: [Windows setup](docs/setup-windows.md) · [Developer setup](docs/dev
 | Backend | Node.js 24, Next.js route handlers | HTTPS server on the shop's Wi-Fi |
 | Database | SQLite, built into Node.js | The shop's shared copy |
 | Sync | Push and pull over HTTPS, or WebRTC | Exchange entries between phones |
+| Internet post box | Cloudflare Worker and D1, optional | Sealed letters between phones that are far apart |
 | Security | scrypt passwords, hashed tokens, private certificate, zod checks | Login and safe input |
 | Forecasting | Tree models in JavaScript, Web Worker | Estimates on the phone |
 | Speech | ONNX Runtime Web 1.31.1, IndicConformer INT8 | Hindi and Bengali, experimental |
@@ -381,6 +395,7 @@ shared/         TypeScript used by both sides
   core/ledger     entries, the book, conflicts, sync
   core/shop       billing commands, barcodes, batches, returns
   ai/tara         Tara's rules        ai/speech   offline speech
+cloud/relay/    the optional internet post box (Cloudflare Worker)
 Tarazu_ML/      System A code, and research for Systems A, B and C
 tools/asr/      speech model evaluation. Models are not in Git
 tests/  e2e/    unit tests, and browser tests in real Chrome
@@ -396,7 +411,9 @@ docs/           guides, reports, previews and the 3D showcase
 - **Rights reach a phone when it syncs.** If the owner switches a right off while the helper is offline, that phone learns it at the next sync. Anything saved before then is refused by the shop computer.
 - **Voice licences** have not been reviewed by a person, so voice is not ready for real shops.
 - **Bengali** cannot save entries by typing or voice.
-- **Entries are not signed by the app yet.** The server and tests support signatures, but the app does not register a key.
+- **Entries are signed only over the internet connection.** With the shop computer, the server supports signatures but the app does not register a key.
+- **No public address for the app.** Each phone must open it once from the shop computer, or from a server you set up.
+- **The internet connection** works for shops where the owner's phone is the main phone, not with a shop computer.
 - **Bluetooth sync** is only simulated in tests.
 - **Cash totals** cover customers only: sales, old dues and returns. Money paid to suppliers or spent is not taken out.
 - **UPI** is the shopkeeper's word. There is no bank check, by design.
@@ -407,7 +424,7 @@ docs/           guides, reports, previews and the 3D showcase
 1. Run the phone checklist on two real Android phones.
 2. Review the voice model licences.
 3. Bring back unsynced entries after a phone is wiped.
-4. Turn on signed entries in the app.
+4. Turn on signed entries with the shop computer too.
 5. Try Tarazu with a real shopkeeper and measure forecasts against real sales.
 6. Allow Bengali to save, after a native speaker has checked it.
 

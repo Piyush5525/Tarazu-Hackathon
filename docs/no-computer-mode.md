@@ -11,6 +11,8 @@ Two ways to run Tarazu. Both keep every phone fully usable with no internet.
 
 Same rules in both: append-only events, per-device sequence numbers, duplicate and gap handling, quarantine, owner-only `RESOLUTION`, no cost data to a helper, competing absolute edits kept side by side. The owner's phone runs `shared/core/ledger/hub.ts`, which mirrors `backend/src/store.ts`; the helper uses the unchanged `syncOnce`.
 
+**Phones in different places:** the owner can also switch on an internet connection. See [sync between phones that are far apart](REMOTE_SYNC_ARCHITECTURE.md).
+
 ## How it works
 1. `hub.ts` (pure): invites, devices, push/pull over the owner's own event log. The log cursor is the owner's IndexedDB row number.
 2. `frames.ts` (pure): the connect code (compressed offer/answer, about 700 characters, fits a QR) and message framing.
