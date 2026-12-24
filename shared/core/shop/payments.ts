@@ -23,15 +23,13 @@ export function paymentSummary(book: Projection, from = 0, to = Number.MAX_SAFE_
 export type UpiItem = { eventId: string; kind: "SALE" | "PAYMENT"; amountPaise: number; source: string; status: "unreconciled" | "matched" | "failed" | "conflicting"; at: number };
 /** The bill that a kept (smaller) bill replaced: kept bill's opId -> the return that made it. */
 const keptBy = (book: Projection) => { const m = new Map<string, Ev>(); for (const e of book.events) if (e.data.k === "REVERSAL" && e.data.refund?.keptSaleOpId) m.set(e.data.refund.keptSaleOpId, e); return m; };
-/** The owner's bank check for a UPI entry. A bill made smaller by a return is the same payment, so it keeps the answer given on the first bill. */
+/** The owner's bank check for a UPI entry. A bill made smaller by a return is still the same one payment, so an answer given on the first bill or
+ *  on any smaller one that followed it counts for all of them: a payment that never arrived did not arrive for the returned part either. */
 function verdicts(book: Projection): (e: Ev) => UpiItem["status"] {
   const by = new Map<string, Set<string>>(), kept = keptBy(book);
-  for (const e of book.events) if (e.data.k === "PAY_RECONCILE" && e.actorRole === "owner") (by.get(e.data.targetId) ?? by.set(e.data.targetId, new Set()).get(e.data.targetId)!).add(e.data.status);
-  return (e) => {
-    const said = new Set<string>(), seen = new Set<string>();
-    for (let cur: Ev | undefined = e; cur && !seen.has(cur.id);) { seen.add(cur.id); for (const v of by.get(cur.id) ?? []) said.add(v); const r: Ev | undefined = kept.get(cur.opId); cur = r?.data.k === "REVERSAL" ? book.byId.get(r.data.targetId) : undefined; }
-    return !said.size ? "unreconciled" : said.size > 1 ? "conflicting" : said.has("matched") ? "matched" : "failed";
-  };
+  const first = (e: Ev): string => { const seen = new Set<string>(); let cur = e; for (;;) { seen.add(cur.id); const r = cur.data.k === "SALE" ? kept.get(cur.opId) : undefined, b = r?.data.k === "REVERSAL" ? book.byId.get(r.data.targetId) : undefined; if (!b || seen.has(b.id)) return cur.id; cur = b; } };
+  for (const e of book.events) if (e.data.k === "PAY_RECONCILE" && e.actorRole === "owner") { const t = book.byId.get(e.data.targetId), k = t ? first(t) : e.data.targetId; (by.get(k) ?? by.set(k, new Set()).get(k)!).add(e.data.status); }
+  return (e) => { const said = by.get(first(e)); return !said?.size ? "unreconciled" : said.size > 1 ? "conflicting" : said.has("matched") ? "matched" : "failed"; };
 }
 /** Every UPI record and where it stands. A recorded UPI payment is the shopkeeper's word until a PAY_RECONCILE says matched; two different verdicts are shown as conflicting, never merged. */
 export function upiReconciliation(book: Projection): UpiItem[] {

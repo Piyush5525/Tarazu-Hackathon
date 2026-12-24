@@ -2,6 +2,7 @@
 // Phase 2 (assistant, predictions) should call this, never recompute money itself.
 import { mulDiv } from "./money";
 import { moneyFlow, type MoneyFlow } from "../shop/payments";
+import { costRule } from "../shop/profit";
 import { project, summarize, type Projection } from "./project";
 import type { Ev } from "./types";
 
@@ -26,6 +27,7 @@ export function buildReport(events: Iterable<Ev>, opts: { from?: number; to?: nu
   const s = summarize(book, from, to);
   const inRange = (e: Ev) => e.at >= from && e.at < to;
   const byActor = new Map<string, Report["byActor"][number]>(), daily = new Map<string, { salesPaise: number; bills: number }>();
+  const cost = costRule(book); // the one buying-cost rule of the app: the owner's screens and Tara say the same profit
   let gross = 0, counted = 0, nocost = 0;
   for (const e of book.events) {
     if (!inRange(e)) continue;
@@ -36,9 +38,8 @@ export function buildReport(events: Iterable<Ev>, opts: { from?: number; to?: nu
       a.salesPaise += e.data.totalPaise;
       const d = daily.get(day(e.at)) ?? { salesPaise: 0, bills: 0 }; d.salesPaise += e.data.totalPaise; d.bills++; daily.set(day(e.at), d);
       for (const l of e.data.lines) {
-        const cost = book.products.get(l.productId)?.costPaise, rb = book.products.get(l.productId)?.rateBase ?? l.rateBase;
-        if (cost === undefined) { nocost++; continue; }
-        gross += l.linePaise - mulDiv(l.qtyBase, cost, rb); counted++;
+        const c = cost(l.productId); if (!c) { nocost++; continue; }
+        gross += l.linePaise - mulDiv(l.qtyBase, c.v, c.q); counted++;
       }
     }
     if (e.data.k === "PAYMENT" && live) a.paymentsPaise += e.data.amountPaise;
@@ -49,7 +50,7 @@ export function buildReport(events: Iterable<Ev>, opts: { from?: number; to?: nu
   for (const [id, st] of book.stock) {
     const p = book.products.get(id); if (!p) continue;
     if (st.value <= p.lowStockBase) low.push({ productId: id, name: p.name, stockBase: st.value, minBase: p.lowStockBase });
-    if (opts.withCost) { if (p.costPaise === undefined) unvalued++; else { valuation += mulDiv(Math.max(0, st.value), p.costPaise, p.rateBase); valued++; } }
+    if (opts.withCost) { const c = cost(id); if (!c) unvalued++; else { valuation += mulDiv(Math.max(0, st.value), c.v, c.q); valued++; } }
   }
   const dues = [...book.due].map(([customerId, st]) => ({ customerId, name: book.customers.get(customerId)?.name ?? customerId, duePaise: st.value, disputed: st.disputed })).filter((d) => d.duePaise !== 0).sort((a, b) => b.duePaise - a.duePaise || (a.customerId < b.customerId ? -1 : 1));
   return {
