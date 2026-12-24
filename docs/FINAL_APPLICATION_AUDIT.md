@@ -193,7 +193,7 @@ Python: `tools/asr/test_indic_frontend.py` passes.
 - **Backup after a wipe** (section 4).
 - **Desktop target sizes** (section 6).
 - **Limits in the teammate's report** ([FRONTEND_COMPLETION_REPORT.md](FRONTEND_COMPLETION_REPORT.md)):
-  - UPI refunds are stored as cash with a reason.
+  - UPI refunds are stored as cash with a reason. Since 24 December the reason is read back everywhere, and cash and UPI totals use it ([details](REFUND_MONEY_FLOW.md)).
   - "Two answers" on one UPI payment cannot be resolved.
   - Cost of goods is an average.
   - Helpers see no profit even with permission.

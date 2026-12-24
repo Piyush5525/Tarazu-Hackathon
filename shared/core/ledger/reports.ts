@@ -1,12 +1,15 @@
 // Server-side business reports, all derived from the same event set and the same project() the phones use. Integer paise only.
 // Phase 2 (assistant, predictions) should call this, never recompute money itself.
 import { mulDiv } from "./money";
+import { moneyFlow, type MoneyFlow } from "../shop/payments";
 import { project, summarize, type Projection } from "./project";
 import type { Ev } from "./types";
 
 export type Report = {
   from: number | null; to: number | null; eventCount: number;
   sales: { totalPaise: number; cashPaise: number; creditPaise: number; count: number };
+  /** cash and UPI that came in and went back, the same figures the phones show. `cashCollected` below only splits the bills that still stand. */
+  money: MoneyFlow;
   cashCollected: { saleCashPaise: number; repaymentsPaise: number; totalPaise: number };
   outstanding: { totalPaise: number; advancePaise: number; byCustomer: { customerId: string; name: string; duePaise: number; disputed: boolean }[] };
   inventory: { lowStock: { productId: string; name: string; stockBase: number; minBase: number }[]; valuationPaise: number; valuedItems: number; unvaluedItems: number };
@@ -46,12 +49,13 @@ export function buildReport(events: Iterable<Ev>, opts: { from?: number; to?: nu
   for (const [id, st] of book.stock) {
     const p = book.products.get(id); if (!p) continue;
     if (st.value <= p.lowStockBase) low.push({ productId: id, name: p.name, stockBase: st.value, minBase: p.lowStockBase });
-    if (opts.withCost) { if (p.costPaise === undefined) unvalued++; else { valuation += Math.max(0, mulDiv(st.value, p.costPaise, p.rateBase)); valued++; } }
+    if (opts.withCost) { if (p.costPaise === undefined) unvalued++; else { valuation += mulDiv(Math.max(0, st.value), p.costPaise, p.rateBase); valued++; } }
   }
   const dues = [...book.due].map(([customerId, st]) => ({ customerId, name: book.customers.get(customerId)?.name ?? customerId, duePaise: st.value, disputed: st.disputed })).filter((d) => d.duePaise !== 0).sort((a, b) => b.duePaise - a.duePaise || (a.customerId < b.customerId ? -1 : 1));
   return {
     from: Number.isFinite(from) ? from : null, to: Number.isFinite(to) ? to : null, eventCount: book.events.length,
     sales: { totalPaise: s.salesPaise, cashPaise: s.cashSalesPaise, creditPaise: s.salesPaise - s.cashSalesPaise, count: s.saleCount },
+    money: moneyFlow(book, from, to),
     cashCollected: { saleCashPaise: s.cashSalesPaise, repaymentsPaise: s.paymentsPaise, totalPaise: s.cashInPaise },
     outstanding: { totalPaise: s.outstandingPaise, advancePaise: s.advancePaise, byCustomer: dues },
     inventory: { lowStock: low.sort((a, b) => (a.productId < b.productId ? -1 : 1)), valuationPaise: valuation, valuedItems: valued, unvaluedItems: unvalued },

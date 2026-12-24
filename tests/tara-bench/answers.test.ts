@@ -42,3 +42,11 @@ describe("corrections and missing words", () => {
     const s = await benchShop(), x = textCtx(s, "bn"); expect(questionText({ code: "x", params: {}, question: { en: "Which one?" } } as never, "bn").length).toBeGreaterThan(0); expect(notDoneText(x, "never_seen_code").length).toBeGreaterThan(0);
   });
 });
+
+describe("Bengali names with an ending", () => {
+  it("answers about that one customer, and still says so when the name is not known", async () => {
+    const { s, say } = await talk(); s.owner.make({ k: "CUSTOMER_ALIAS", customerId: s.id.Ramesh, alias: "রমেশ", op: "add" } as never);
+    const want = await say("Ramesh ka kitna baaki hai"); for (const q of ["রমেশের কত বাকি", "রমেশ কত বাকি"]) expect(await say(q)).toBe(want);
+    const n = s.owner.book.events.length, no = await say("সুরেশের কত বাকি"); expect(no).not.toContain("Ramesh"); expect(s.owner.book.events.length).toBe(n);
+  });
+});

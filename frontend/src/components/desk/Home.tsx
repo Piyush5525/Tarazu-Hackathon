@@ -13,6 +13,7 @@ import { useShop } from "@/core/ledger/client";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { insights } from "@/core/ledger/insights";
+import { moneyMoves } from "@/core/shop/payments";
 import { ACTIONS } from "./Desk";
 import Roll from "./Roll";
 
@@ -67,13 +68,14 @@ export default function DeskHome() {
     for (const e of book.events) {
       if (book.status.get(e.id) !== "applied") continue;
       const s = by.get(mid(e.at)), x = e.data;
-      if (x.k === "PAYMENT") { if (s) { s.got += x.amountPaise; s.owe -= x.amountPaise; } }
+      if (x.k === "PAYMENT") { if (s) s.owe -= x.amountPaise; }
       else if (x.k === "CREDIT_GIVEN") { if (s) s.owe += x.amountPaise; }
       else if (x.k === "SALE") {
-        if (s) { s.paise += x.totalPaise; s.cash += x.paidPaise; s.got += x.paidPaise; s.owe += x.totalPaise - x.paidPaise; s.bills++; }
+        if (s) { s.paise += x.totalPaise; s.cash += x.paidPaise; s.owe += x.totalPaise - x.paidPaise; s.bills++; }
         if (e.at >= m0.getTime()) { month.paise += x.totalPaise; month.cash += x.paidPaise; }
       }
     }
+    for (const m of moneyMoves(book)) if (!m.notReceived) { const s = by.get(mid(m.at)); if (s) s.got += m.paise; } // money that came in, less what was given back that day
     const owe = [...book.due].filter(([id, s]) => s.value > 0 && book.customers.has(id)).map(([id, s]) => ({ id, name: book.customers.get(id)!.name, paise: s.value })).sort((a, b) => b.paise - a.paise);
     const goods = [...book.products.values()].map((p) => ({ p, left: book.stock.get(p.productId)?.value ?? p.openingBase ?? 0 }));
     return { days, month, owe, goods, i: insights(book, Date.now()) };

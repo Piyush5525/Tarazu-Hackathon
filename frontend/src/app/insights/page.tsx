@@ -10,7 +10,7 @@ import { useBook, useRole } from "@/core/ledger/hooks";
 import { insights, SLOW_DAYS } from "@/core/ledger/insights";
 import { PageHero } from "@/components/motion";
 import SalesChart from "@/components/tarazu/SalesChart";
-import { paymentSummary } from "@/core/shop/payments";
+import { moneyFlow, paymentSummary } from "@/core/shop/payments";
 
 // System A runs in a Web Worker; its code is only fetched when this page opens.
 const SystemAPanel = dynamic(() => import("@/components/tarazu/SystemA"), { ssr: false });
@@ -21,7 +21,7 @@ const DAY = 86_400_000;
 export default function Insights() {
   const t = useT(), book = useBook(), role = useRole(), { money, qty, nd, lang } = useFmt();
   const i = useMemo(() => (book ? insights(book, Date.now()) : null), [book]);
-  const pm = useMemo(() => { if (!book) return null; const d = new Date(); d.setHours(0, 0, 0, 0); return paymentSummary(book, d.getTime()); }, [book]);
+  const pm = useMemo(() => { if (!book) return null; const d = new Date(); d.setHours(0, 0, 0, 0); return { ...paymentSummary(book, d.getTime()), flow: moneyFlow(book, d.getTime()) }; }, [book]);
   if (!book || !i || !pm) return null;
   const name = (id: string) => productName(book.products.get(id), lang);
   const cust = (id: string) => book.customers.get(id)?.name ?? "?";
@@ -47,11 +47,12 @@ export default function Insights() {
       <section className="card grid grid-cols-[minmax(0,1fr)] gap-2 p-4" aria-label="money today">
         <h2 className="text-xl font-semibold">{t({ en: "Money today, by how it came", hi: "आज के पैसे, किस तरह आए", bn: "আজকের টাকা, কীভাবে এলো" })}</h2>
         <div className="grid grid-cols-3 gap-2">
-          {[{ I: Banknote, l: t({ en: "Cash", hi: "नकद", bn: "নগদ" }), v: pm.cashPaise + pm.repaidCashPaise }, { I: Smartphone, l: "UPI", v: pm.upiPaise + pm.repaidUpiPaise }, { I: BookOpen, l: t({ en: "Udhaar on bills", hi: "बिल पर उधार", bn: "বিলে বাকি" }), v: pm.udhaarGivenPaise }].map(({ I, l, v }) => (
+          {[{ I: Banknote, l: t({ en: "Cash", hi: "नकद", bn: "নগদ" }), v: pm.flow.cash.netPaise }, { I: Smartphone, l: "UPI", v: pm.flow.upi.netPaise }, { I: BookOpen, l: t({ en: "Udhaar on bills", hi: "बिल पर उधार", bn: "বিলে বাকি" }), v: pm.udhaarGivenPaise }].map(({ I, l, v }) => (
             <div key={l} className="min-w-0 rounded-2xl border border-line bg-white p-3 max-[389px]:p-2"><p className="flex items-center gap-1 text-sm font-bold text-ink-3"><I size={16} />{l}</p><p className="num mt-1 text-xl font-bold max-[389px]:text-base">{money(v)}</p></div>))}
         </div>
+        {pm.flow.total.refundedPaise > 0 && <p className="text-sm font-semibold text-ink-2">{t({ en: `Already taken out: ${money(pm.flow.cash.refundedPaise)} given back in cash, ${money(pm.flow.upi.refundedPaise)} by UPI.`, hi: `पहले ही घटाया: ${money(pm.flow.cash.refundedPaise)} नकद लौटाए, ${money(pm.flow.upi.refundedPaise)} UPI से।`, bn: `আগেই বাদ: ${money(pm.flow.cash.refundedPaise)} নগদ ফেরত, ${money(pm.flow.upi.refundedPaise)} UPI-তে।` })}</p>}
         {pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise > 0 && <p className="text-sm text-ink-3">{t({ en: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} was written before cash or UPI was asked, so it is not in either box.`, hi: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} नकद/UPI पूछे जाने से पहले लिखा गया, इसलिए किसी डिब्बे में नहीं।`, bn: `${money(pm.unlabelledPaidPaise + pm.unlabelledRepaidPaise)} নগদ/UPI জিজ্ঞেস করার আগে লেখা, তাই কোনো ঘরে নেই।` })}</p>}
-        {pm.upiPaise + pm.repaidUpiPaise > 0 && <p className="text-sm text-ink-3">{t({ en: "UPI is as told by the person at the counter; the bank has not confirmed it.", hi: "UPI काउंटर पर बताए अनुसार है; बैंक ने पुष्टि नहीं की।", bn: "UPI কাউন্টারে বলা অনুযায়ী; ব্যাংক নিশ্চিত করেনি।" })}</p>}
+        {pm.flow.upi.receivedPaise > 0 && <p className="text-sm text-ink-3">{t({ en: "UPI is as told by the person at the counter; the bank has not confirmed it.", hi: "UPI काउंटर पर बताए अनुसार है; बैंक ने पुष्टि नहीं की।", bn: "UPI কাউন্টারে বলা অনুযায়ী; ব্যাংক নিশ্চিত করেনি।" })}</p>}
       </section>
 
       {role === "owner" && <Link href="/owner" className="card flex min-h-[72px] items-center gap-3 p-4"><IndianRupee size={26} className="shrink-0 text-gold-deep" /><span className="min-w-0 flex-1"><b className="block text-lg">{t({ en: "Profit and UPI check", hi: "मुनाफ़ा और UPI जाँच", bn: "লাভ ও UPI দেখা" })}</b><span className="text-sm text-ink-3">{t({ en: "Only you can see this", hi: "सिर्फ़ आप देख सकते हैं", bn: "শুধু আপনি দেখতে পান" })}</span></span><ChevronRight size={22} className="shrink-0" /></Link>}

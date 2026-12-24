@@ -90,6 +90,13 @@ const bySound = (book: Book, words: string[]): string | null => {
   return hit.size === 1 ? [...hit][0] : null;
 };
 
+/** Bengali joins its endings to the name: "রমেশের" is "of Ramesh". Only for questions, and only when exactly one known customer is meant. */
+function bengaliName(book: Book, words: string[]): string | null {
+  if (!words.every((w) => /[\u0980-\u09ff]/.test(w))) return null; const last = words[words.length - 1], hit = new Set<string>();
+  for (const end of ["\u09c7র", "\u09dfের", "র", "কে"]) if (last.length > end.length + 1 && last.endsWith(end)) for (const c of findEntities([...words.slice(0, -1), last.slice(0, -end.length)].join(" "), book, {}).customers) if (c.resolution === "exact" && c.chosen) hit.add(c.chosen.customerId);
+  return hit.size === 1 ? [...hit][0] : null;
+}
+
 /** `wrote`: the safety layer found a data-changing request in the sentence. Then only a clear question is taken as one. */
 export function readQuestion(text: string, book: Book, today: string, wrote: boolean): ReadReading | null {
   const toks = tokenize(text), H = pad(toks); if (!toks.length || toks.length > 24) return null;
@@ -133,6 +140,7 @@ export function readQuestion(text: string, book: Book, today: string, wrote: boo
   if (items.length) return null;                                             // several items, or one that is only half named: ask
   if (has(BALANCE) && !(day && has(P("diya|diye|gaya|gave|given|दिया|দিয়েছি")))) {
     // "Ganesh ka kitna baaki hai": the list of everybody is not the answer to a question about one person
+    const owner = left.length ? bengaliName(book, left) : null; if (owner) return out("GET_BALANCE", { customerId: owner });
     return left.length ? out("GET_BALANCE", {}, { unknown: { what: "customer", name: left.join(" ") } }) : asks || has(P("total|kul|sab|sabka|dues|customer|market|कुल|सब|মোট|সব")) ? out("GET_BALANCE") : null;
   }
   if (has(BALANCE)) return left.length ? null : out("GET_SALES", range, { focus: "credit", ...days });

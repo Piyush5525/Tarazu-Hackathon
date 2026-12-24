@@ -14,6 +14,7 @@ import { mulDiv, inr } from "../ledger/money";
 import { summarize, type Projection } from "../ledger/project";
 import type { PayInfo, Role } from "../ledger/types";
 import { auditAccounts, refundsOf } from "./accounting";
+import { moneyFlow } from "./payments";
 import { isUnbatched, projectBatches } from "./batches";
 import { currentPolicy, policyViolations, refundBlockedLocally } from "./policy";
 import type { CatalogueStore } from "./catalogue";
@@ -246,14 +247,12 @@ const HANDLERS: { [K in CommandName]: (c: Ctx, i: z.output<(typeof SCHEMAS)[K]>)
     const out: Record<string, unknown> = { ...pick(summarize(c.book, a.from, a.to)) };
     const refunds = refundsOf(c.book).filter((r) => r.at >= a.from && r.at < a.to && r.structured);
     out.refundsPaise = refunds.reduce((s, r) => s + (r.rec?.amountPaise ?? 0), 0); out.refundCount = refunds.length;
-    // money that came in, by how the shopkeeper said it came. Old entries with no way written are counted apart, never guessed into cash.
-    const by = { cash: 0, upi: 0, notWritten: 0 }; let udhaarBills = 0, udhaarPaise = 0;
-    for (const e of c.book.events) {
-      if (e.at < a.from || e.at >= a.to || c.book.reversedBy.has(e.id) || (e.data.k !== "SALE" && e.data.k !== "PAYMENT")) continue;
-      const got = e.data.k === "SALE" ? e.data.paidPaise : e.data.amountPaise; const how = e.data.pay?.method; by[how === "cash" || how === "upi" ? how : "notWritten"] += got;
-      if (e.data.k === "SALE" && e.data.totalPaise > e.data.paidPaise) { udhaarBills++; udhaarPaise += e.data.totalPaise - e.data.paidPaise; }
-    }
-    out.receivedCashPaise = by.cash; out.receivedUpiPaise = by.upi; out.receivedNotWrittenPaise = by.notWritten; out.udhaarSalesPaise = udhaarPaise; out.udhaarBills = udhaarBills;
+    // cash and UPI in and out: the one shared count, so Tara, Reports and the first screen can never disagree
+    const m = moneyFlow(c.book, a.from, a.to); let udhaarBills = 0, udhaarPaise = 0;
+    for (const e of c.book.events) if (e.data.k === "SALE" && e.at >= a.from && e.at < a.to && !c.book.reversedBy.has(e.id) && e.data.totalPaise > e.data.paidPaise) { udhaarBills++; udhaarPaise += e.data.totalPaise - e.data.paidPaise; }
+    Object.assign(out, { grossSalesPaise: m.grossSalesPaise, returnedGoodsPaise: m.returnedGoodsPaise, cashInPaise: m.total.receivedPaise, collectedPaise: m.total.repaidPaise, moneyBackPaise: m.total.refundedPaise, netMoneyPaise: m.total.netPaise,
+      receivedCashPaise: m.cash.receivedPaise, refundedCashPaise: m.cash.refundedPaise, netCashPaise: m.cash.netPaise, receivedUpiPaise: m.upi.receivedPaise, refundedUpiPaise: m.upi.refundedPaise, netUpiPaise: m.upi.netPaise,
+      receivedNotWrittenPaise: m.notWritten.receivedPaise, refundedNotWrittenPaise: m.notWritten.refundedPaise, upiNotReceivedPaise: m.upiNotReceivedPaise, udhaarSalesPaise: udhaarPaise, udhaarBills });
     if (i.by === "day") { const days: Record<string, { salesPaise: number; bills: number }> = {}; for (const e of c.book.events) if (e.data.k === "SALE" && !c.book.reversedBy.has(e.id) && e.at >= a.from && e.at < a.to) { const d = (days[dayOf(e.at, c.tz)] ??= { salesPaise: 0, bills: 0 }); d.salesPaise += e.data.totalPaise; d.bills++; } out.days = days; }
     return { preview: { title: "sales report", numbers: out as never, warnings: c.book.conflicts.some((x) => x.open) ? ["OPEN_CONFLICTS_EXIST"] : [], blocking: [] } };
   },

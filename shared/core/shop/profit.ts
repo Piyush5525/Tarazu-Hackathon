@@ -7,7 +7,7 @@ import { mulDiv } from "../ledger/money";
 import type { Projection } from "../ledger/project";
 import { projectBatches } from "./batches";
 import { refundsOf } from "./accounting";
-import { paymentSummary, type ModeTotals } from "./payments";
+import { moneyFlow, paymentSummary, type ModeTotals, type MoneyFlow } from "./payments";
 
 export type ProductProfit = { productId: string; qtyBase: number; revenuePaise: number; costedRevenuePaise: number; costPaise: number; /** null = no buying cost known for any of it */ profitPaise: number | null; marginBps: number | null; uncostedPaise: number };
 export type DayProfit = { day: string; at: number; revenuePaise: number; profitPaise: number; uncostedPaise: number; bills: number };
@@ -21,7 +21,7 @@ export type ProfitReport = {
   products: ProductProfit[]; days: DayProfit[];
   losses: Loss[]; lossPaise: number; lossUnvalued: number;
   refunds: { count: number; moneyBackPaise: number; udhaarCutPaise: number; salesCutPaise: number };
-  modes: ModeTotals; collectedPaise: number;
+  /** how the standing bills were settled */ modes: ModeTotals; /** cash and UPI in and out */ money: MoneyFlow; collectedPaise: number;
   outstandingPaise: number; advancePaise: number;
 };
 
@@ -79,6 +79,6 @@ export function profitReport(book: Projection, viewer: "owner" | "helper", from:
     products: [...prod.values()].sort((a, b) => (b.profitPaise ?? -Infinity) - (a.profitPaise ?? -Infinity) || b.revenuePaise - a.revenuePaise || (a.productId < b.productId ? -1 : 1)),
     days: [...days.values()].sort((a, b) => a.at - b.at),
     losses, lossPaise: losses.reduce((a, l) => a + l.paise, 0), lossUnvalued: losses.reduce((a, l) => a + l.unvalued, 0),
-    refunds, modes, collectedPaise: modes.repaidCashPaise + modes.repaidUpiPaise + modes.unlabelledRepaidPaise, outstandingPaise: outstanding, advancePaise: advance,
+    refunds, modes, money: moneyFlow(book, from, to), collectedPaise: modes.repaidCashPaise + modes.repaidUpiPaise + modes.unlabelledRepaidPaise, outstandingPaise: outstanding, advancePaise: advance,
   };
 }

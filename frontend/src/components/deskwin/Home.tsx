@@ -13,6 +13,7 @@ import { describe } from "@/core/ledger/describe";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
 import { insights } from "@/core/ledger/insights";
+import { moneyMoves } from "@/core/shop/payments";
 import { ACTIONS } from "./Desk";
 
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--dw-serif", display: "swap" });
@@ -63,7 +64,7 @@ function Gauge({ share }: { share: number }) {
   );
 }
 
-function Spark({ v }: { v: number[] }) { const m = Math.max(1, ...v), p = v.map((n, i): [number, number] => [4 + (i * 252) / Math.max(1, v.length - 1), 32 - (n / m) * 26]), l = curve(p); return <svg className="dw-spark" viewBox="0 0 260 36" preserveAspectRatio="none" aria-hidden="true"><path d={`${l}L256 36L4 36Z`} fill="url(#dw-fill)" /><path d={l} fill="none" stroke="#ffd35a" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>; }
+function Spark({ v }: { v: number[] }) { const m = Math.max(1, ...v), p = v.map((n, i): [number, number] => [4 + (i * 252) / Math.max(1, v.length - 1), 32 - (Math.max(0, n) / m) * 26]), l = curve(p); return <svg className="dw-spark" viewBox="0 0 260 36" preserveAspectRatio="none" aria-hidden="true"><path d={`${l}L256 36L4 36Z`} fill="url(#dw-fill)" /><path d={l} fill="none" stroke="#ffd35a" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>; }
 /** A bar split into parts. The parts are also named in the line under it. */
 function Split({ parts }: { parts: [number, string][] }) { const all = parts.reduce((a, [n]) => a + n, 0); return <span className="dw-split" aria-hidden="true">{all > 0 && parts.map(([n, c], i) => n > 0 && <i key={i} style={{ flexGrow: n, background: c }} />)}</span>; }
 
@@ -82,10 +83,11 @@ export default function DeskHome() {
     for (const e of book.events) {
       if (book.status.get(e.id) !== "applied" || (e.data.k !== "SALE" && e.data.k !== "PAYMENT")) continue;
       const s = by.get(mid(e.at));
-      if (e.data.k === "PAYMENT") { if (s) s.got += e.data.amountPaise; continue; }
-      if (s) { s.paise += e.data.totalPaise; s.cash += e.data.paidPaise; s.got += e.data.paidPaise; s.bills++; }
+      if (e.data.k === "PAYMENT") { continue; }
+      if (s) { s.paise += e.data.totalPaise; s.cash += e.data.paidPaise; s.bills++; }
       if (e.at >= m0.getTime()) { month.paise += e.data.totalPaise; month.cash += e.data.paidPaise; month.bills++; }
     }
+    for (const m of moneyMoves(book)) if (!m.notReceived) { const s = by.get(mid(m.at)); if (s) s.got += m.paise; } // money that came in, less what was given back that day
     const owe = [...book.due].filter(([id, s]) => s.value > 0 && book.customers.has(id)).map(([id, s]) => ({ id, name: book.customers.get(id)!.name, paise: s.value })).sort((a, b) => b.paise - a.paise);
     const goods = [...book.products.values()].map((p) => ({ p, left: book.stock.get(p.productId)?.value ?? p.openingBase ?? 0 }));
     return { days, month, owe, goods, i: insights(book, Date.now()) };

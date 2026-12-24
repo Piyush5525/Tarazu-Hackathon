@@ -430,7 +430,8 @@ export type Summary = {
   saleCount: number; paymentCount: number; outstandingPaise: number; advancePaise: number; lowStock: string[]; openConflicts: number;
 };
 
-/** All from effective events only. A repayment is never counted as revenue. */
+/** All from effective events only. A repayment is never counted as revenue. `cashSalesPaise` is the paid part (cash and UPI) of the bills that still stand and
+ *  `cashInPaise` adds repayments. They do not know how a refund went back: for cash and UPI in hand use `moneyFlow` (shop/payments.ts). */
 export function summarize(p: Projection, from = -Infinity, to = Infinity): Summary {
   let sales = 0, cashSales = 0, credit = 0, pays = 0, sc = 0, pc = 0;
   for (const e of p.events) {

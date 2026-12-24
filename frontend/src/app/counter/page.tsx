@@ -13,6 +13,7 @@ import { useShop } from "@/core/ledger/client";
 import { describe } from "@/core/ledger/describe";
 import { productName, useFmt } from "@/core/ledger/fmt";
 import { useBook } from "@/core/ledger/hooks";
+import { moneyFlow } from "@/core/shop/payments";
 import { useTxn, type TxnKind } from "@/components/retail/Txn";
 
 const HomeMac = dynamic(() => import("@/components/desk/Home"), { ssr: false, loading: () => null }), HomeWin = dynamic(() => import("@/components/deskwin/Home"), { ssr: false, loading: () => null });
@@ -24,9 +25,11 @@ export default function Counter() {
   const day = useMemo(() => { // same rule as the Report page: today's sales that still stand
     if (!book) return null;
     const d = new Date(); d.setHours(0, 0, 0, 0);
-    let paise = 0, cash = 0, upi = 0, udhaar = 0, bills = 0; // UPI is not cash: it is counted on its own
-    for (const e of book.events) if (e.data.k === "SALE" && e.at >= d.getTime() && book.status.get(e.id) === "applied") { paise += e.data.totalPaise; if (e.data.pay?.method === "upi") upi += e.data.paidPaise; else cash += e.data.paidPaise; udhaar += e.data.totalPaise - e.data.paidPaise; bills++; }
-    return { paise, cash, upi, udhaar, bills };
+    let paise = 0, udhaar = 0, bills = 0;
+    for (const e of book.events) if (e.data.k === "SALE" && e.at >= d.getTime() && book.status.get(e.id) === "applied") { paise += e.data.totalPaise; udhaar += e.data.totalPaise - e.data.paidPaise; bills++; }
+    // UPI is not cash: it is counted on its own. Money given back today is taken out the way it was given back, so a UPI sale refunded in cash lowers the cash.
+    const f = moneyFlow(book, d.getTime()), back = f.cash.refundedPaise + f.upi.refundedPaise > 0;
+    return { paise, cash: f.cash.fromSalesPaise - f.cash.refundedPaise, upi: f.upi.fromSalesPaise - f.upi.refundedPaise, showUpi: f.upi.fromSalesPaise > 0 || f.upi.refundedPaise > 0, back, udhaar, bills };
   }, [book]);
   if (!book || !day) return null;
   if (wide) return isMac() ? <HomeMac /> : <HomeWin />; // computers get the wide first screen
@@ -50,7 +53,7 @@ export default function Counter() {
   return (
     <div className="tz-counter mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
       <Band tone="counter" title={t({ en: "Sold today", hi: "आज की बिक्री", bn: "আজকের বিক্রি" })} big={money(day.paise)}
-        sub={t({ en: `${n} ${day.bills === 1 ? "sale" : "sales"}, ${money(day.cash)} in cash${day.upi ? `, ${money(day.upi)} by UPI` : ""}`, hi: `${n} बिक्री, ${money(day.cash)} नकद${day.upi ? `, ${money(day.upi)} UPI` : ""}`, bn: `${n}টি বিক্রি, ${money(day.cash)} নগদ${day.upi ? `, ${money(day.upi)} UPI` : ""}` })}
+        sub={t({ en: `${n} ${day.bills === 1 ? "sale" : "sales"}, ${money(day.cash)} in cash${day.showUpi ? `, ${money(day.upi)} by UPI` : ""}${day.back ? ", after money given back" : ""}`, hi: `${n} बिक्री, ${money(day.cash)} नकद${day.showUpi ? `, ${money(day.upi)} UPI` : ""}${day.back ? ", लौटाए पैसे घटाकर" : ""}`, bn: `${n}টি বিক্রি, ${money(day.cash)} নগদ${day.showUpi ? `, ${money(day.upi)} UPI` : ""}${day.back ? ", ফেরত টাকা বাদে" : ""}` })}
         facts={[{ label: t({ en: "In cash", hi: "नकद", bn: "নগদ" }), value: money(day.cash) }, { label: t({ en: "On udhaar", hi: "उधार पर", bn: "বাকিতে" }), value: money(day.udhaar) }, { label: t({ en: "Sales", hi: "बिक्री", bn: "বিক্রি" }), value: n }]}
         mini={t({ en: `${money(day.paise)} today`, hi: `आज ${money(day.paise)}`, bn: `আজ ${money(day.paise)}` })} />
       <WhatChanged />

@@ -29,7 +29,8 @@ export default function MoneyReport({ rep }: { rep: ProfitReport }) {
   const known = rep.products.filter((p) => p.profitPaise !== null), list = by === "best" ? known : [...known].reverse(), shown = all ? list : list.slice(0, 5);
   const Row = ({ l, v, tone = "", strong }: { l: React.ReactNode; v: string; tone?: string; strong?: boolean }) => <div className={`flex justify-between gap-3 py-1.5 ${strong ? "font-bold" : ""}`}><span className="min-w-0">{l}</span><span className={`num shrink-0 font-bold ${tone}`}>{v}</span></div>;
   const why: Record<string, LT> = { expired: { en: "Date passed", hi: "तारीख़ निकली", bn: "তারিখ পেরিয়েছে" }, damaged: { en: "Damaged", hi: "ख़राब", bn: "নষ্ট" }, write_off: { en: "Lost", hi: "खोया", bn: "হারানো" } };
-  const paidIn = rep.modes.cashPaise + rep.modes.upiPaise + rep.modes.unlabelledPaidPaise;
+  const upiLostSales = rep.revenuePaise - rep.modes.cashPaise - rep.modes.upiPaise - rep.modes.unlabelledPaidPaise - rep.modes.udhaarGivenPaise; // UPI bills the owner did not find in the bank
+  const F = rep.money, ways = ([["cash", { en: "Cash", hi: "नकद", bn: "নগদ" }], ["upi", { en: "UPI", hi: "UPI", bn: "UPI" }], ["notWritten", { en: "Cash or UPI not written", hi: "नकद या UPI नहीं लिखा", bn: "নগদ না UPI লেখা নেই" }]] as [("cash" | "upi" | "notWritten"), LT][]).filter(([k]) => k !== "notWritten" || F.notWritten.receivedPaise || F.notWritten.refundedPaise);
   return (
     <>
       <section className="card grid gap-2 p-4" aria-label="three spans"><h2 className="text-xl font-semibold">{t({ en: "Sales and profit", hi: "बिक्री और मुनाफ़ा", bn: "বিক্রি ও লাভ" })}</h2>
@@ -60,13 +61,25 @@ export default function MoneyReport({ rep }: { rep: ProfitReport }) {
         </section>
       </>}
 
-      <section className="card p-4" aria-label="money by mode"><h2 className="text-xl font-semibold">{t({ en: "How the money came", hi: "पैसे कैसे आए", bn: "টাকা কীভাবে এলো" })}</h2>
+      <section className="card p-4" aria-label="cash and upi"><h2 className="text-xl font-semibold">{t({ en: "Cash and UPI: came, gave back, left", hi: "नकद और UPI: आया, लौटाया, बचा", bn: "নগদ ও UPI: এলো, ফেরত, থাকল" })}</h2>
+        {ways.map(([k, l]) => <div key={k} data-way={k} className="mt-2 divide-y divide-[#102c23]/10 border-t-2 border-line pt-1"><p className="py-1.5 font-bold">{t(l)}</p>
+          <Row l={t({ en: "Came from customers", hi: "ग्राहकों से आया", bn: "গ্রাহকের থেকে এলো" })} v={money(F[k].receivedPaise)} />
+          {F[k].refundedPaise > 0 && <Row l={t({ en: "Given back for returns", hi: "वापसी पर लौटाया", bn: "ফেরতে দেওয়া" })} v={`− ${money(F[k].refundedPaise)}`} tone="text-terracotta" />}
+          <Row strong l={t({ en: "Left", hi: "बचा", bn: "থাকল" })} v={money(F[k].netPaise)} tone={F[k].netPaise < 0 ? "text-terracotta" : "text-verdigris"} /></div>)}
+        {F.upiNotReceivedPaise > 0 && <p className="mt-2 text-sm font-semibold text-terracotta">{t({ en: `${money(F.upiNotReceivedPaise)} of UPI is not counted: you did not find it in the bank.`, hi: `UPI के ${money(F.upiNotReceivedPaise)} नहीं गिने: आपको बैंक में नहीं मिले।`, bn: `UPI-র ${money(F.upiNotReceivedPaise)} ধরা হয়নি: ব্যাংকে পাওয়া যায়নি।` })}</p>}
+        <p className="mt-2 text-sm text-ink-3">{t({ en: "Money given back counts on the day it was given. What you paid to suppliers or spent is not taken out.", hi: "लौटाया पैसा उसी दिन गिना है जिस दिन दिया। सप्लायर को दिया या ख़र्च किया पैसा नहीं घटाया।", bn: "ফেরত টাকা যেদিন দেওয়া হয়েছে সেদিনই ধরা। সাপ্লায়ারকে দেওয়া বা খরচ বাদ দেওয়া হয়নি।" })}</p>
+      </section>
+
+      <section className="card p-4" aria-label="money by mode"><h2 className="text-xl font-semibold">{t({ en: "How the sales were paid", hi: "बिक्री के पैसे कैसे मिले", bn: "বিক্রির টাকা কীভাবে এলো" })}</h2>
+        {F.returnedGoodsPaise > 0 && <div className="mt-1 divide-y divide-[#102c23]/10 border-b-2 border-line pb-1">
+          <Row l={t({ en: "Sold at first", hi: "पहले बिका", bn: "প্রথমে বিক্রি" })} v={money(F.grossSalesPaise)} /><Row l={t({ en: "Came back from these bills", hi: "इन बिलों से वापस आया", bn: "এই বিলগুলো থেকে ফেরত" })} v={`− ${money(F.returnedGoodsPaise)}`} tone="text-terracotta" /></div>}
         <div className="mt-1 divide-y divide-[#102c23]/10">
           <Row l={t({ en: "Sales paid in cash", hi: "नकद बिक्री", bn: "নগদ বিক্রি" })} v={money(rep.modes.cashPaise)} />
           <Row l={t({ en: "Sales paid by UPI", hi: "UPI बिक्री", bn: "UPI বিক্রি" })} v={money(rep.modes.upiPaise)} />
           {rep.modes.unlabelledPaidPaise > 0 && <Row l={t({ en: "Paid, cash or UPI not written", hi: "मिले, नकद या UPI नहीं लिखा", bn: "পাওয়া, নগদ না UPI লেখা নেই" })} v={money(rep.modes.unlabelledPaidPaise)} />}
+          {upiLostSales > 0 && <Row l={t({ en: "UPI not found in the bank", hi: "UPI बैंक में नहीं मिला", bn: "UPI ব্যাংকে পাওয়া যায়নি" })} v={money(upiLostSales)} tone="text-terracotta" />}
           <Row l={t({ en: "Sales on udhaar", hi: "उधार पर बिक्री", bn: "বাকিতে বিক্রি" })} v={money(rep.modes.udhaarGivenPaise)} tone="text-bahi" />
-          <Row strong l={t({ en: "All sales", hi: "कुल बिक्री", bn: "মোট বিক্রি" })} v={money(paidIn + rep.modes.udhaarGivenPaise)} />
+          <Row strong l={t({ en: "All sales after returns", hi: "वापसी के बाद कुल बिक्री", bn: "ফেরতের পর মোট বিক্রি" })} v={money(rep.revenuePaise)} />
         </div>
         <div className="mt-3 divide-y divide-[#102c23]/10 border-t-2 border-line pt-1">
           <Row l={<>{t({ en: "Old udhaar paid back", hi: "पुराना उधार वापस आया", bn: "পুরনো বাকি শোধ" })}<span className="block text-sm text-ink-3">{t({ en: "not a sale, so not in the profit", hi: "यह बिक्री नहीं, इसलिए मुनाफ़े में नहीं", bn: "এটা বিক্রি নয়, তাই লাভে নেই" })}</span></>} v={money(rep.collectedPaise)} />

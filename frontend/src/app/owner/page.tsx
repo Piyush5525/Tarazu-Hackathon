@@ -11,7 +11,7 @@ import { PageHero } from "@/components/motion";
 import { Field, inputCls } from "@/components/retail/primitives";
 import MoneyReport, { HelperRefund } from "@/components/retail/MoneyReport";
 import { profitReport } from "@/core/shop/profit";
-import { upiReconciliation } from "@/core/shop/payments";
+import { moneyFlow, upiReconciliation } from "@/core/shop/payments";
 import { shopDay, tzOffsetMin } from "@/lib/shop";
 
 const DAY = 86_400_000;
@@ -24,13 +24,15 @@ export default function Owner() {
     const mid = new Date(); mid.setHours(0, 0, 0, 0);
     const from = range === "today" ? mid.getTime() : range === "7" ? mid.getTime() - 6 * DAY : range === "30" ? mid.getTime() - 29 * DAY : range === "month" ? new Date(mid.getFullYear(), mid.getMonth(), 1).getTime() : range === "pick" ? (from0 ? local(from0) : mid.getTime()) : -Infinity;
     const to = range === "pick" && to0 ? local(to0) + DAY : Infinity; // the last day chosen is counted whole
-    return { ...summarize(book, from, to), from, to };
+    return { ...summarize(book, from, to), money: moneyFlow(book, from, to), from, to };
   }, [book, range, from0, to0]);
   const rep = useMemo(() => (book && s ? profitReport(book, role, s.from === -Infinity ? 0 : s.from, s.to, tzOffsetMin()) : null), [book, s, role]);
   const waiting = useMemo(() => (book && role === "owner" ? upiReconciliation(book).filter((x) => x.status === "unreconciled" || x.status === "conflicting") : []), [book, role]);
   if (!book || !s) return null;
   if (role !== "owner") return <p className="mx-auto max-w-xl rounded-2xl bg-ivory-2 p-4 text-lg font-semibold">{t({ en: "This page is for the owner only.", hi: "यह पन्ना सिर्फ़ मालिक के लिए है।", bn: "এই পাতা শুধু মালিকের জন্য।" })}</p>;
-  const say = t({ en: `Sales ${money(s.salesPaise)}. Money received, cash and UPI, ${money(s.cashInPaise)}, of which ${money(s.collectedPaise)} was old udhaar paid back. New udhaar given ${money(s.newCreditPaise)}. Customers owe you ${money(s.outstandingPaise)} in all.`, hi: `बिक्री ${money(s.salesPaise)}। नकद और UPI मिलाकर ${money(s.cashInPaise)} मिले, जिसमें ${money(s.collectedPaise)} पुराना उधार वापस आया। नया उधार ${money(s.newCreditPaise)}। कुल ${money(s.outstandingPaise)} ग्राहकों से लेना है।`, bn: `বিক্রি ${money(s.salesPaise)}। নগদ ও UPI মিলিয়ে ${money(s.cashInPaise)} পাওয়া।` });
+  const M = s.money.total; // cash and UPI together, from the same count Tara uses
+  const back = M.refundedPaise ? t({ en: ` ${money(M.refundedPaise)} was given back, so ${money(M.netPaise)} is left.`, hi: ` ${money(M.refundedPaise)} लौटाए, तो ${money(M.netPaise)} बचे।`, bn: ` ${money(M.refundedPaise)} ফেরত গেছে, তাই ${money(M.netPaise)} থাকল।` }) : "";
+  const say = t({ en: `Sales ${money(s.salesPaise)}. Money received, cash and UPI, ${money(M.receivedPaise)}, of which ${money(M.repaidPaise)} was old udhaar paid back.${back} New udhaar given ${money(s.newCreditPaise)}. Customers owe you ${money(s.outstandingPaise)} in all.`, hi: `बिक्री ${money(s.salesPaise)}। नकद और UPI मिलाकर ${money(M.receivedPaise)} मिले, जिसमें ${money(M.repaidPaise)} पुराना उधार वापस आया।${back} नया उधार ${money(s.newCreditPaise)}। कुल ${money(s.outstandingPaise)} ग्राहकों से लेना है।`, bn: `বিক্রি ${money(s.salesPaise)}। নগদ ও UPI মিলিয়ে ${money(M.receivedPaise)} পাওয়া।${back}` });
   const Card = ({ icon: I, label, v, sub, tone = "" }: { icon: typeof Banknote; label: string; v: string; sub?: string; tone?: string }) => (
     <div className="card min-w-0 p-4 max-[359px]:p-3"><p className="flex items-center gap-2 text-sm font-bold text-ink-3"><I size={18} />{label}</p><p className={`num mt-1 text-3xl font-bold max-[429px]:text-2xl max-[359px]:text-xl ${tone}`}>{v}</p>{sub && <p className="text-sm text-ink-3">{sub}</p>}</div>
   );
@@ -44,9 +46,9 @@ export default function Owner() {
       <Speak text={say} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Card icon={ShoppingBag} label={t({ en: "Sales", hi: "बिक्री", bn: "বিক্রি" })} v={money(s.salesPaise)} sub={`${s.saleCount} ${t({ en: "bills", hi: "बिल", bn: "বিল" })}`} />
-        <Card icon={Banknote} label={t({ en: "Money received", hi: "पैसे मिले", bn: "টাকা পেয়েছি" })} v={money(s.cashInPaise)} sub={t({ en: `${money(s.cashSalesPaise)} sales + ${money(s.collectedPaise)} old dues`, hi: `${money(s.cashSalesPaise)} बिक्री + ${money(s.collectedPaise)} पुराना बाकी`, bn: `${money(s.cashSalesPaise)} বিক্রি + ${money(s.collectedPaise)} পুরনো বাকি` })} tone="text-verdigris" />
+        <Card icon={Banknote} label={t({ en: "Money received", hi: "पैसे मिले", bn: "টাকা পেয়েছি" })} v={money(M.receivedPaise)} sub={t({ en: `${money(M.fromSalesPaise)} sales + ${money(M.repaidPaise)} old dues`, hi: `${money(M.fromSalesPaise)} बिक्री + ${money(M.repaidPaise)} पुराना बाकी`, bn: `${money(M.fromSalesPaise)} বিক্রি + ${money(M.repaidPaise)} পুরনো বাকি` }) + (M.refundedPaise ? t({ en: `. Gave back ${money(M.refundedPaise)}, left ${money(M.netPaise)}`, hi: `। लौटाए ${money(M.refundedPaise)}, बचे ${money(M.netPaise)}`, bn: `। ফেরত ${money(M.refundedPaise)}, থাকল ${money(M.netPaise)}` }) : "")} tone="text-verdigris" />
         <Card icon={HandCoins} label={t({ en: "New udhaar given", hi: "नया उधार दिया", bn: "নতুন বাকি" })} v={money(s.newCreditPaise)} tone="text-bahi" />
-        <Card icon={Receipt} label={t({ en: "Old dues collected", hi: "पुराना बाकी वसूला", bn: "পুরনো বাকি আদায়" })} v={money(s.collectedPaise)} sub={`${s.paymentCount} ${t({ en: "payments (not counted as sales)", hi: "पेमेंट (बिक्री में नहीं गिने)", bn: "পেমেন্ট" })}`} />
+        <Card icon={Receipt} label={t({ en: "Old dues collected", hi: "पुराना बाकी वसूला", bn: "পুরনো বাকি আদায়" })} v={money(M.repaidPaise)} sub={`${s.paymentCount} ${t({ en: "payments (not counted as sales)", hi: "पेमेंट (बिक्री में नहीं गिने)", bn: "পেমেন্ট" })}`} />
         <Card icon={HandCoins} label={t({ en: "Customers owe you", hi: "ग्राहकों से लेना", bn: "গ্রাহকের কাছে পাবেন" })} v={money(s.outstandingPaise)} sub={s.advancePaise ? t({ en: `plus ${money(s.advancePaise)} advance you hold`, hi: `और ${money(s.advancePaise)} एडवांस आपके पास`, bn: `আর ${money(s.advancePaise)} অগ্রিম` }) : undefined} tone="text-bahi" />
         <Card icon={TrendingUp} label={t({ en: "Gross profit", hi: "सकल मुनाफ़ा", bn: "মোট লাভ" })} v={rep && rep.costedRevenuePaise > 0 ? money(rep.grossProfitPaise) : "—"} sub={!rep || rep.bills === 0 ? t({ en: "no sales in these days", hi: "इन दिनों बिक्री नहीं", bn: "এই দিনে বিক্রি নেই" }) : rep.complete ? t({ en: "sales minus buying cost", hi: "बिक्री में से ख़रीद घटाकर", bn: "বিক্রি থেকে কেনা দাম বাদ" }) : t({ en: "not complete: some buying costs are missing", hi: "पूरा नहीं: कुछ ख़रीद भाव नहीं लिखे", bn: "সম্পূর্ণ নয়: কিছু কেনা দাম নেই" })} tone={rep && rep.grossProfitPaise < 0 ? "text-terracotta" : ""} />
       </div>

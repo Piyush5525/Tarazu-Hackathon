@@ -20,9 +20,9 @@ The return screen asked for cash or UPI but began on cash, History did not show 
 
 The refund record still holds the word `cash` in one internal field, with the real choice beside it. A phone on an older version would reject a new word there, and the two books would stop matching. This version already reads `upi` in that field, so a later version can start writing it. Use `refundVia()` and never the field itself.
 
-**Known limit:** if a UPI sale is refunded in cash, Tara's "cash received" and "UPI received" show only what is left on the bill. They do not show cash that left the drawer.
+**Fixed later the same day:** cash and UPI totals now take a refund out of the way it was given back, on every screen. [Details](REFUND_MONEY_FLOW.md).
 
-## Checks
+## Checks (at the end of the night)
 
 - Unit tests: 1,350 passed, 21 skipped because they need files that are not in Git.
 - Browser tests in real Chrome: all 22 suites passed, including the three voice suites.
